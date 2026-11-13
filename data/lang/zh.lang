@@ -1,50 +1,14 @@
-﻿msgid "&"
-msgstr "&"
-
-msgid "16:9 Correction"
-msgstr "16:9 校正"
-
-msgid "7z decompression failed: Archive contains too many files"
-msgstr "7z 解压缩失败：压缩包内有很多文件"
-
-msgid "7z decompression failed: Failed to read file data"
-msgstr "7z 解压缩失败：读取文件失败"
-
-msgid "7z decompression failed: File is corrupt"
-msgstr "7z 解压缩失败：文件损坏了"
-
-msgid "7z decompression failed: File is corrupt (CRC mismatch)"
-msgstr "7z 解压缩失败：文件损坏了（CRC 不匹配）"
-
-msgid "7z decompression failed: File uses too high of compression settings (dictionary size is too large)"
-msgstr "7z 解压缩失败：压缩包原始文件过大"
-
-msgid "7z decompression failed: File uses unsupported compression settings"
-msgstr "7z 解压缩失败：使用了不支持的压缩设置"
-
 msgid "A (Rapid)"
 msgstr "A（连发）"
 
-msgid "Additional coding"
-msgstr "额外的编码"
-
 msgid "Additional improvements"
 msgstr "其他优化"
-
-msgid "Aim Offscreen"
-msgstr "不显示瞄准准星"
-
-msgid "An update is available!"
-msgstr "有一个新的版本！"
-
-msgid "Append Auto to .SAV Files"
-msgstr "自动添加到 .SAV 文件"
 
 msgid "Are you sure that you want to reset this game? Any unsaved progress will be lost."
 msgstr "确定重置游戏吗？未保存的进度将丢失。"
 
 msgid "Are you sure that you want to reset your mappings?"
-msgstr "确定要重置你的控制器设定吗？"
+msgstr "确定要重置按键映射吗？"
 
 msgid "Are you sure that you want to reset your settings?"
 msgstr "确定要重置你的设定吗？"
@@ -55,26 +19,11 @@ msgstr "插图"
 msgid "Artwork Folder"
 msgstr "插图目录"
 
-msgid "AspiringSquire's Real palette"
-msgstr "AspiringSquire 的真实调色板"
-
-msgid "Attempting to determine load device..."
-msgstr "正在试图从设备中读取…"
-
-msgid "Attempting to determine save device..."
-msgstr "正在试图向设备中写入…"
-
 msgid "Auto"
 msgstr "自动"
 
 msgid "Auto Detect"
 msgstr "自动检测"
-
-msgid "Auto Load"
-msgstr "自动读取"
-
-msgid "Auto Save"
-msgstr "自动保存"
 
 msgid "Automatic"
 msgstr "自动"
@@ -93,9 +42,6 @@ msgstr "两者"
 
 msgid "Brazilian Portuguese"
 msgstr "巴西葡萄牙语"
-
-msgid "Button Mapping"
-msgstr "按键映射"
 
 msgid "Button Mappings"
 msgstr "按键映射"
@@ -127,35 +73,20 @@ msgstr "繁体中文"
 msgid "Choose Game"
 msgstr "选择游戏"
 
-msgid "Chris Covell's palette"
-msgstr "Chris Covell 的调色板"
-
 msgid "Classic Controller"
 msgstr "传统控制器"
 
 msgid "Close"
 msgstr "关闭"
 
-msgid "Coding"
-msgstr "编码"
-
 msgid "Coding & menu design"
 msgstr "编码 & 菜单设计"
-
-msgid "Compressed GBA files are not supported!"
-msgstr "不支持压缩的 GBA 文件！"
 
 msgid "Connecting to network share..."
 msgstr "正在连接网络共享文件…"
 
-msgid "Controles"
-msgstr "控制装置"
-
 msgid "Controller"
 msgstr "控制器"
-
-msgid "Cover View"
-msgstr "封面预览"
 
 msgid "Covers"
 msgstr "封面"
@@ -163,20 +94,11 @@ msgstr "封面"
 msgid "Covers Folder"
 msgstr "封面目录"
 
-msgid "CrashMan's palette"
-msgstr "CrashMan 的调色板"
-
 msgid "Credits"
 msgstr "作者信息"
 
 msgid "Cropping"
 msgstr "裁切"
-
-msgid "Crosshair"
-msgstr "十字准线"
-
-msgid "Cursor"
-msgstr "光标"
 
 msgid "Data DVD"
 msgstr "数据 DVD"
@@ -193,38 +115,17 @@ msgstr "预设（右摇杆）"
 msgid "Delete"
 msgstr "删除"
 
-msgid "Delete File"
-msgstr "删除文件"
-
-msgid "Delete this save file? Deleted files can not be restored."
-msgstr "确定删除存档文件吗？已删除的文件无法恢复。"
-
 msgid "Directory name is too long!"
 msgstr "目录名过长！"
 
 msgid "Disabled"
 msgstr "关闭"
 
-msgid "DISABLED"
-msgstr "关闭"
-
-msgid "Display Virtual Memory"
-msgstr "显示虚拟内存"
-
-msgid "distributed, or modified under the terms of the"
-msgstr "在以下的条件下发布、修改"
-
-msgid "Don't Save"
-msgstr "不保存"
-
 msgid "Down"
 msgstr "下"
 
 msgid "DOWN"
 msgstr "下"
-
-msgid "Downloading..."
-msgstr "下载中…"
 
 msgid "dsbomb, others"
 msgstr "duxiuxing/fceugx-cn"
@@ -235,16 +136,10 @@ msgstr "荷兰语"
 msgid "DVD"
 msgstr "DVD 光盘"
 
-msgid "Empty or invalid ZIP file!"
-msgstr "空或不正确的 ZIP 文件！"
-
 msgid "Emulation"
 msgstr "模拟设置"
 
 msgid "Enabled"
-msgstr "启动"
-
-msgid "ENABLED"
 msgstr "启动"
 
 msgid "English"
@@ -295,18 +190,6 @@ msgstr "磁盘驱动器 BIOS 文件是无效的！"
 msgid "FDS BIOS file not found!"
 msgstr "磁盘驱动器 BIOS 文件没有找到！"
 
-msgid "Filtered"
-msgstr "已过滤"
-
-msgid "Filtered (Sharp)"
-msgstr "锐化过滤"
-
-msgid "Filtered (Soft)"
-msgstr "柔化过滤"
-
-msgid "Filtering"
-msgstr "滤镜"
-
 msgid "Fire"
 msgstr "开火"
 
@@ -322,20 +205,11 @@ msgstr "法语"
 msgid "Game Genie"
 msgstr "游戏金手指"
 
-msgid "Game Genie DISABLED"
-msgstr "游戏金手指关闭"
-
-msgid "Game Genie ENABLED"
-msgstr "游戏金手指启动"
-
 msgid "Game Genie ROM not found!"
 msgstr "找不到游戏金手指的 ROM！"
 
 msgid "Game Settings"
 msgstr "游戏设定"
-
-msgid "Game Settings - Button Mappings"
-msgstr "游戏设定 - 按键映射"
 
 msgid "Game Settings - Cheats"
 msgstr "游戏设定 - 金手指"
@@ -349,29 +223,11 @@ msgstr "游戏速度"
 msgid "GameCube Controller"
 msgstr "GameCube 控制器"
 
-msgid "GB Screen Palette"
-msgstr "GB 屏幕调色板"
-
-msgid "GBA Fixed Pixel Ratio"
-msgstr "GBA 固定像素比例"
-
-msgid "GBA Frameskip"
-msgstr "GBA 跳帧"
-
-msgid "GBA Screen Zoom"
-msgstr "GBA 画面缩放"
-
 msgid "German"
 msgstr "德语"
 
 msgid "Go Back"
 msgstr "返回"
-
-msgid "Hardware (GB/GBC)"
-msgstr "硬件（GB/GBC）"
-
-msgid "Hide RAM Saving"
-msgstr "隐藏 RAM 保存"
 
 msgid "HOME"
 msgstr "HOME 键"
@@ -394,41 +250,14 @@ msgstr "投币"
 msgid "Insert Coin / Switch Disk"
 msgstr "投币 / 切换磁盘驱动器"
 
-msgid "Invalid file size!"
-msgstr "无效的文件大小！"
-
 msgid "Invalid game file!"
 msgstr "无效的游戏文件！"
-
-msgid "Invalid network settings - Check settings.xml."
-msgstr "无效的网络设定 - 检查 settings.xml。"
-
-msgid "Invalid network settings - Share IP is blank."
-msgstr "无效的网络设定 - 共享 IP 为空。"
-
-msgid "Invalid network settings - Share name is blank."
-msgstr "无效的网络设定 - 共享名为空。"
-
-msgid "Invalid save file"
-msgstr "无效的保存文件"
-
-msgid "Invalid state file"
-msgstr "无效的状态文件"
 
 msgid "Italian"
 msgstr "意大利语"
 
 msgid "Japanese"
 msgstr "日本语"
-
-msgid "Justifier"
-msgstr "Justifier 光枪"
-
-msgid "Justifier - GameCube Controller"
-msgstr "Justifier 光枪 - GameCube 控制器"
-
-msgid "Justifier - Wiimote"
-msgstr "Justifier 光枪 - Wii 右手柄"
 
 msgid "Korean"
 msgstr "韩国语"
@@ -442,17 +271,11 @@ msgstr "L+R+开始键 / 1+2+加号键"
 msgid "Language"
 msgstr "语言"
 
-msgid "Languages Folder"
-msgstr "语言目录"
-
 msgid "Left"
 msgstr "左"
 
 msgid "LEFT"
 msgstr "左"
-
-msgid "Left Button"
-msgstr "左按键"
 
 msgid "libogc / devkitPPC"
 msgstr "libogc / devkitPPC"
@@ -466,17 +289,8 @@ msgstr "读取设备"
 msgid "Load Folder"
 msgstr "读取目录"
 
-msgid "Load Game"
-msgstr "读取游戏"
-
-msgid "Loading"
-msgstr "读取"
-
 msgid "Loading DVD..."
 msgstr "从 DVD 读取中…"
-
-msgid "Loading patch..."
-msgstr "从 Patch 读取中…"
 
 msgid "Loading..."
 msgstr "读取中…"
@@ -484,23 +298,8 @@ msgstr "读取中…"
 msgid "Logo"
 msgstr "图形标识"
 
-msgid "Loopy's palette"
-msgstr "Loopy 的调色板"
-
 msgid "Main Menu"
 msgstr "主菜单"
-
-msgid "Maintain Aspect Ratio"
-msgstr "保持宽高比例"
-
-msgid "Match GC Controls"
-msgstr "匹配 GC 控制器"
-
-msgid "Match Wii Controls"
-msgstr "匹配 Wii 控制器"
-
-msgid "Matthew Conte's palette"
-msgstr "Matthew Conte 的调色板"
 
 msgid "Maximum filepath length reached!"
 msgstr "文件路径长度达到最大！"
@@ -508,17 +307,11 @@ msgstr "文件路径长度达到最大！"
 msgid "Menu"
 msgstr "菜单"
 
-msgid "Menu artwork"
-msgstr "菜单图片"
-
 msgid "Menu sound"
 msgstr "菜单音乐"
 
 msgid "Menu Toggle"
 msgstr "菜单开关"
-
-msgid "MESS palette"
-msgstr "MESS 调色板"
 
 msgid "Minus"
 msgstr "减号键"
@@ -562,14 +355,8 @@ msgstr "不存在保存的数据！"
 msgid "No disc inserted!"
 msgstr "没有插入光盘！"
 
-msgid "No game saves found."
-msgstr "不存在保存的游戏存档。"
-
-msgid "No SRAM data to save!"
-msgstr "不存在保存的 SRAM 数据！"
-
 msgid "None"
-msgstr "无" 
+msgstr "无"
 
 msgid "NTSC"
 msgstr "NTSC 制式"
@@ -577,26 +364,11 @@ msgstr "NTSC 制式"
 msgid "NTSC (480i)"
 msgstr "NTSC 制式（480i）"
 
-msgid "Nunchuk"
-msgstr "Wii 左手柄"
-
 msgid "Off"
-msgstr "关闭"
-
-msgid "OFF"
 msgstr "关闭"
 
 msgid "Official Site: https://github.com/dborth/fceugx"
 msgstr "官方网址：https://github.com/duxiuxing/fceugx-cn"
-
-msgid "Official Site: https://github.com/dborth/snes9xgx"
-msgstr "官方网址：https://github.com/duxiuxing/snes9xgx-cn"
-
-msgid "Official Site: https://github.com/dborth/vbagx"
-msgstr "官方网址：https://github.com/duxiuxing/vbagx-cn"
-
-msgid "Offset from UTC (hours)"
-msgstr "UTC 的时差（小时）"
 
 msgid "OK"
 msgstr "确定"
@@ -604,38 +376,17 @@ msgstr "确定"
 msgid "On"
 msgstr "开启"
 
-msgid "ON"
-msgstr "开启"
-
-msgid "Original"
-msgstr "原始"
-
 msgid "Original FCE"
 msgstr "最初版的 FCE"
 
 msgid "Original (240p)"
 msgstr "原生 240p"
 
-msgid "Other Mappings"
-msgstr "其他映射"
-
 msgid "Out of memory!"
 msgstr "内存不足！"
 
 msgid "Out of memory: too many files!"
 msgstr "内存不足：文件过多！"
-
-msgid "P1"
-msgstr "P1"
-
-msgid "P2"
-msgstr "P2"
-
-msgid "P3"
-msgstr "P3"
-
-msgid "P4"
-msgstr "P4"
 
 msgid "PAL"
 msgstr "PAL 制式"
@@ -649,18 +400,6 @@ msgstr "PAL 制式（60Hz）"
 msgid "Palette"
 msgstr "调色板"
 
-msgid "Palette saved"
-msgstr "调色板保存了"
-
-msgid "Partial Stretch"
-msgstr "部分拉伸"
-
-msgid "PasoFami/99 palette"
-msgstr "PasoFami/99 调色板"
-
-msgid "Pause"
-msgstr "暂停"
-
 msgid "Please Wait"
 msgstr "请稍候"
 
@@ -672,27 +411,6 @@ msgstr "+"
 
 msgid "Portuguese"
 msgstr "葡萄牙语"
-
-msgid "Power off Wii"
-msgstr "关闭 Wii 主机"
-
-msgid "Preferences saved"
-msgstr "设定保存了"
-
-msgid "Press any button on the Classic Controller now. Press Home to clear the existing mapping."
-msgstr "按下传统手柄任意键（按 HOME 键清空映射）"
-
-msgid "Press any button on the GameCube Controller now. Press Home or the C-Stick in any direction to clear the existing mapping."
-msgstr "按下 GC 手柄任意键（按 HOME 键或 C 摇杆任意方向键清空映射）"
-
-msgid "Press any button on the GameCube Controller now. Press the C-Stick in any direction to clear the existing mapping."
-msgstr "按下 GC 手柄任意键（按 C 摇杆任意方向键清空映射）"
-
-msgid "Press any button on the Wiimote now. Press Home to clear the existing mapping."
-msgstr "按下 Wii 右手柄任意键（按 HOME 键清空映射）"
-
-msgid "Press any button on the Wiimote or Nunchuk now. Press Home to clear the existing mapping."
-msgstr "按下 Wii 左手柄或右手柄任意键（按 HOME 键清空映射）"
 
 msgid "Preview Image"
 msgstr "预览图片"
@@ -709,20 +427,11 @@ msgstr "退出游戏"
 msgid "Quit this game? Any unsaved progress will be lost."
 msgstr "退出游戏吗？未保存的进度将丢失。"
 
-msgid "Quor's palette"
-msgstr "Quor 的调色板"
-
 msgid "R TRIG"
 msgstr "R 扳机"
 
-msgid "RAM saving is not available for FDS games!"
-msgstr "磁盘驱动器游戏，不能以 RAM 保存！"
-
 msgid "Reboot"
 msgstr "重新启动"
-
-msgid "Rendering"
-msgstr "描绘"
 
 msgid "Reset"
 msgstr "重置"
@@ -731,13 +440,10 @@ msgid "Reset Game"
 msgstr "重置游戏"
 
 msgid "Reset Mappings"
-msgstr "重置按键设定"
+msgstr "重置按键映射"
 
 msgid "Reset Settings"
 msgstr "重置设定"
-
-msgid "Reset this game? Any unsaved progress will be lost."
-msgstr "重置游戏吗？未保存的进度将丢失。"
 
 msgid "Retry"
 msgstr "重试"
@@ -754,14 +460,8 @@ msgstr "右"
 msgid "RIGHT"
 msgstr "右"
 
-msgid "Right Button"
-msgstr "右按键"
-
 msgid "Rumble"
 msgstr "振动"
-
-msgid "Save"
-msgstr "保存"
 
 msgid "Save a new Preview Screenshot? Current Screenshot image will be overwritten."
 msgstr "保存一个新的预览截图吗？当前的截图将会被覆盖。"
@@ -772,38 +472,14 @@ msgstr "保存的设备"
 msgid "Save failed!"
 msgstr "保存失败！"
 
-msgid "Save file not found"
-msgstr "未找到保存的文件"
-
 msgid "Save Folder"
 msgstr "保存的目录"
-
-msgid "Save Game"
-msgstr "保存游戏"
-
-msgid "Save RAM and State?"
-msgstr "保存 RAM 和状态吗？"
-
-msgid "Save SRAM and State?"
-msgstr "保存 SRAM 和状态吗？"
-
-msgid "Save State?"
-msgstr "保存状态吗？"
 
 msgid "Save successful"
 msgstr "保存成功"
 
-msgid "Saving"
-msgstr "保存"
-
-msgid "Saving preferences..."
-msgstr "保存中…"
-
 msgid "Saving..."
 msgstr "保存中…"
-
-msgid "Scaling"
-msgstr "缩放"
 
 msgid "Screen Position"
 msgstr "画面位置"
@@ -835,9 +511,6 @@ msgstr "SD Gecko 金手指槽位 A"
 msgid "SD Gecko Slot B"
 msgstr "SD Gecko 金手指槽位 B"
 
-msgid "Seek error!"
-msgstr "读取错误！"
-
 msgid "Select"
 msgstr "选择键"
 
@@ -847,65 +520,8 @@ msgstr "设定"
 msgid "Settings - Menu"
 msgstr "设定 - 菜单"
 
-msgid "Settings - Network"
-msgstr "设定 - 网络"
-
-msgid "Settings - Saving & Loading"
-msgstr "设定 - 保存 & 读取"
-
 msgid "Shift"
 msgstr "Shift"
-
-msgid "Simp_chinese"
-msgstr "简体中文"
-
-msgid "SMB Share IP"
-msgstr "SMB 共享 IP"
-
-msgid "SMB Share Name"
-msgstr "SMB 共享名"
-
-msgid "SMB Share Password"
-msgstr "SMB 共享密码"
-
-msgid "SMB Share Username"
-msgstr "SMB 共享用户名"
-
-msgid "SNES Controller"
-msgstr "超任控制器"
-
-msgid "SNES Controller - Classic Controller"
-msgstr "超任控制器 - 传统控制器"
-
-msgid "SNES Controller - GameCube Controller"
-msgstr "超任控制器 - GameCube 控制器"
-
-msgid "SNES Controller - Nunchuk + Wiimote"
-msgstr "超任控制器 - Wii 左右手柄"
-
-msgid "SNES Controller - Wiimote"
-msgstr "超任控制器 - Wii 右手柄"
-
-msgid "SNES Controllers (2)"
-msgstr "超任控制器（2）"
-
-msgid "SNES Controllers (4)"
-msgstr "超任控制器（4）"
-
-msgid "SNES Mouse"
-msgstr "超任鼠标"
-
-msgid "SNES Mouse - GameCube Controller"
-msgstr "超任鼠标 - GameCube 控制器"
-
-msgid "SNES Mouse - Wiimote"
-msgstr "超任鼠标 - Wii 右手柄"
-
-msgid "Snes9x - Copyright (c) Snes9x Team 1996 - 2023"
-msgstr "Snes9x - 版权（C）Snes9x 开发小组 1996 - 2023"
-
-msgid "Snes9x GX GameCube"
-msgstr "GitHub 上的 Snes9x GX"
 
 msgid "SoftDev, askot,"
 msgstr "dborth/fceugx"
@@ -919,38 +535,11 @@ msgstr "西班牙语"
 msgid "Sprite Limit"
 msgstr "画面限制"
 
-msgid "SRAM file not found"
-msgstr "未找到 SRAM 文件"
-
 msgid "Start"
 msgstr "开始键"
 
 msgid "START"
 msgstr "START"
-
-msgid "State"
-msgstr "状态"
-
-msgid "State file not found"
-msgstr "未找到状态文件"
-
-msgid "Stretch to Fit"
-msgstr "适当的伸缩"
-
-msgid "Super Game Boy border"
-msgstr "GB 的边缘"
-
-msgid "Super Scope"
-msgstr "超任光枪"
-
-msgid "Superscope"
-msgstr "超任光枪"
-
-msgid "Superscope - GameCube Controller"
-msgstr "超任光枪 - GameCube 控制器"
-
-msgid "Superscope - Wiimote"
-msgstr "超任光枪 - Wii 右手柄"
 
 msgid "The current IOS has been altered (fake-signed). Functionality and/or stability may be adversely affected."
 msgstr "当前 IOS 已被篡改，软件功能或稳定性可能会受到影响。"
@@ -961,20 +550,11 @@ msgstr "当前 IOS 不被支持，软件功能或稳定性可能会受到影响�
 msgid "This software is open source and may be copied, distributed, or modified"
 msgstr "依据 GNU 通用公共许可证（GPL）第 2 版的条款，"
 
-msgid "Trad_chinese"
-msgstr "繁体中文"
-
 msgid "Turbo Mode"
 msgstr "Turbo 模式"
 
 msgid "Turbo Mode Button"
 msgstr "Turbo 模式按键"
-
-msgid "Turbo Off"
-msgstr "关闭连发"
-
-msgid "Turbo On"
-msgstr "开启连发"
 
 msgid "Turkish"
 msgstr "土耳其语"
@@ -982,29 +562,14 @@ msgstr "土耳其语"
 msgid "Unable to initialize network!"
 msgstr "无法初始化网络！"
 
-msgid "Unable to locate a load device!"
-msgstr "无法定位读取的设备！"
-
-msgid "Unable to locate a save device!"
-msgstr "无法定位保存的设备！"
-
-msgid "Unable to open state!"
-msgstr "无法打开状态！"
-
 msgid "under the terms of the GNU General Public License (GPL) Version 2."
 msgstr "本软件是开源的，可以进行复制、分发或修改。"
-
-msgid "Unfiltered"
-msgstr "没有过滤"
 
 msgid "Unknown file type!"
 msgstr "无法识别的文件类型！"
 
 msgid "Unrecognized DVD format."
 msgstr "无法识别的 DVD 格式。"
-
-msgid "Unrecognized file extension!"
-msgstr "无法识别的文件扩展名！"
 
 msgid "Up"
 msgstr "上"
@@ -1014,21 +579,6 @@ msgstr "上"
 
 msgid "Up One Level"
 msgstr "向上返回一层"
-
-msgid "Update Available"
-msgstr "有可用的更新"
-
-msgid "Update failed!"
-msgstr "更新失败！"
-
-msgid "Update later"
-msgstr "以后更新"
-
-msgid "Update now"
-msgstr "现在更新"
-
-msgid "Update successful!"
-msgstr "更新成功！"
 
 msgid "USB"
 msgstr "USB 装置"
@@ -1045,27 +595,6 @@ msgstr "垂直方向"
 msgid "Video"
 msgstr "图像"
 
-msgid "Video Mode"
-msgstr "图像模式"
-
-msgid "VM16: Unknown page type!"
-msgstr "VM16：未知的页面型态！"
-
-msgid "VM32: Unknown page type!"
-msgstr "VM32：未知的页面型态！"
-
-msgid "VM8: Unknown page type!"
-msgstr "VM8：未知的页面型态！"
-
-msgid "VS Castlevania palette"
-msgstr "VS Castlevania 调色板"
-
-msgid "VS Dr. Mario palette"
-msgstr "VS Dr. Mario 调色板"
-
-msgid "VS SMB/VS Ice Climber palette"
-msgstr "VS SMB/VS Ice Climber 调色板"
-
 msgid "Wii U Pro Controller"
 msgstr "Wii U Pro 控制器"
 
@@ -1075,20 +604,584 @@ msgstr "Wii 右手柄"
 msgid "Wiimote Orientation"
 msgstr "Wii 右手柄方向"
 
-msgid "WiiU Pro controller"
-msgstr "WiiU Pro 控制器"
-
 msgid "Yes"
 msgstr "是"
-
-msgid "Zaphod's VS Castlevania palette"
-msgstr "Zaphod's VS Castlevania 调色板"
-
-msgid "Zaphod's VS SMB palette"
-msgstr "Zaphod's VS SMB 调色板"
 
 msgid "Zapper"
 msgstr "光枪"
 
 msgid "Zapper Crosshair"
 msgstr "光枪十字准线"
+
+msgid " "
+msgstr ""
+
+msgid "%s saved"
+msgstr "%s 已保存"
+
+msgid "%s updated"
+msgstr "%s 已更新"
+
+msgid "%s uses %s"
+msgstr "%s 使用 %s"
+
+msgid "%s uses the default: %s"
+msgstr "%s 预设为：%s"
+
+msgid "%s will do nothing"
+msgstr "%s 将不执行任何操作"
+
+msgid "%s will do nothing."
+msgstr "%s 将不执行任何操作。"
+
+msgid "2xBR"
+msgstr ""
+
+msgid "2xBR-lv1"
+msgstr ""
+
+msgid "7z decompression failed: %s"
+msgstr "7z 解压缩失败：%s"
+
+msgid "A changes what %s does"
+msgstr "按 A 键更改 %s 的功能"
+
+msgid "A chooses the controller to map"
+msgstr "按 A 键选择要映射的控制器"
+
+msgid "A chooses the device being emulated"
+msgstr "按 A 键选择要模拟的设备"
+
+msgid "A puts these buttons back to their defaults"
+msgstr "按 A 键将这些按键恢复为预设值"
+
+msgid "AUTO"
+msgstr "自动"
+
+msgid "All %d backup slots are in use. Delete one to make room."
+msgstr "全部 %d 个备份位置均已占用。请删除一个以腾出空间。"
+
+msgid "All 99 snapshot slots are in use. Delete one to make room."
+msgstr "全部 99 个快照位置均已占用。请删除一个以腾出空间。"
+
+msgid "Archive contains too many files."
+msgstr "压缩文件中的文件过多。"
+
+msgid "Aspect Ratio Correction"
+msgstr "宽高比例校正"
+
+msgid "Auto Snapshot"
+msgstr "自动快照"
+
+msgid "Autosave"
+msgstr "自动存档"
+
+msgid "BUTTONS"
+msgstr "按键"
+
+msgid "Backup %d"
+msgstr "备份 %d"
+
+msgid "Backups"
+msgstr "备份"
+
+msgid "Bilinear Filtering"
+msgstr "双线性过滤"
+
+msgid "Buttons"
+msgstr "按键"
+
+msgid "CONTROLLER"
+msgstr "控制器"
+
+msgid "Cancelling..."
+msgstr "正在取消…"
+
+msgid "Cartridge Save"
+msgstr "卡带存档"
+
+msgid "Cartridge Save not found"
+msgstr "找不到卡带存档"
+
+msgid "Cartridge Saves are not available for FDS games!"
+msgstr "FDS 游戏不支持卡带存档！"
+
+msgid "Cheats (none)"
+msgstr "金手指（无）"
+
+msgid "Check settings.xml."
+msgstr "请检查 settings.xml。"
+
+msgid "Choose 'Pressed button', then press the button you want on the %s."
+msgstr "选择“按下的按键”，然后在 %s 上按下你想要的按键。"
+
+msgid "Composite Direct (FBX)"
+msgstr ""
+
+msgid "Copy the cartridge's save now"
+msgstr "立即复制卡带存档"
+
+msgid "Copy, or restore one of %d"
+msgstr "复制，或从 %d 个备份中恢复一个"
+
+msgid "D-PAD"
+msgstr "方向键"
+
+msgid "DDT"
+msgstr ""
+
+msgid "Delete %s?"
+msgstr "删除 %s？"
+
+msgid "Dendy"
+msgstr ""
+
+msgid "Device not found!"
+msgstr "找不到设备！"
+
+msgid "Digital Prime (FBX)"
+msgstr ""
+
+msgid "EMULATING"
+msgstr "模拟中"
+
+msgid "Empty"
+msgstr "空"
+
+msgid "Empty until you play"
+msgstr "开始游戏后才会有内容"
+
+msgid "Error loading font!"
+msgstr "读取字体时发生错误！"
+
+msgid "Failed to read file data."
+msgstr "无法读取文件数据。"
+
+msgid "File is corrupt (CRC mismatch)."
+msgstr "文件已损坏（CRC 不匹配）。"
+
+msgid "File is corrupt."
+msgstr "文件已损坏。"
+
+msgid "File uses too high of compression settings (dictionary size is too large)."
+msgstr "文件使用的压缩设置过高（字典大小过大）。"
+
+msgid "File uses unsupported compression settings."
+msgstr "文件使用了不支持的压缩设置。"
+
+msgid "Four Score: up to four players."
+msgstr "Four Score：最多四名玩家。"
+
+msgid "Game Settings - Emulation"
+msgstr "游戏设定 - 模拟"
+
+msgid "General Mappings"
+msgstr "通用映射"
+
+msgid "Go back to where you left off"
+msgstr "回到上次离开的地方"
+
+msgid "Hardware Softening"
+msgstr "硬件柔化"
+
+msgid "Home clears it."
+msgstr "按 HOME 键清除。"
+
+msgid "Home or the C-Stick clears it."
+msgstr "按 HOME 键或 C 摇杆清除。"
+
+msgid "Invalid network settings - %s"
+msgstr "无效的网络设置 - %s"
+
+msgid "It is not being updated in the current Save Mode. This can't be undone."
+msgstr "当前存档模式下不会更新它。此操作无法撤销。"
+
+msgid "It will be overwritten with your progress right now."
+msgstr "它将立即被你当前的进度覆盖。"
+
+msgid "Jump back to this moment"
+msgstr "跳回此时刻"
+
+msgid "Jump to this moment"
+msgstr "跳转到此时刻"
+
+msgid "Like a real console: the game's own save is kept for you, and the game starts fresh each time."
+msgstr "就像真实的主机：游戏自带的存档会保留，且每次都从头开始游戏。"
+
+msgid "Magnum (FBX)"
+msgstr ""
+
+msgid "Make Backup"
+msgstr "创建备份"
+
+msgid "Make a copy of the save"
+msgstr "创建存档的副本"
+
+msgid "Manual"
+msgstr "手动"
+
+msgid "Manual Snapshot"
+msgstr "手动快照"
+
+msgid "More than one NES ROM found in this file. Only files with one ROM are supported."
+msgstr "此文件中包含多个 NES ROM。仅支持只含一个 ROM 的文件。"
+
+msgid "Move over a button to see what it uses"
+msgstr "移到按键上即可查看其用途"
+
+msgid "Move over a kind to see its choices"
+msgstr "移到类别上即可查看其选项"
+
+msgid "NES Classic (FBX-FS)"
+msgstr ""
+
+msgid "NES Zapper light gun."
+msgstr "红白机光枪。"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "Network share not connected!"
+msgstr "网络共享未连接！"
+
+msgid "New Snapshot"
+msgstr "新快照"
+
+msgid "Next time you open this game it starts from its Cartridge Save, or from the beginning. This can't be undone."
+msgstr "下次打开此游戏时，将从其卡带存档开始，或从头开始。此操作无法撤销。"
+
+msgid "No NES ROMs found in this file."
+msgstr "此文件中找不到 NES ROM。"
+
+msgid "No game save file"
+msgstr "无游戏存档文件"
+
+msgid "No image"
+msgstr "无图片"
+
+msgid "No snapshots yet"
+msgstr "暂无快照"
+
+msgid "Not saved yet"
+msgstr "尚未保存"
+
+msgid "Not updated while Save Mode is Cartridge Save."
+msgstr "存档模式为卡带存档时不会更新。"
+
+msgid "Not updated while Save Mode is Manual."
+msgstr "存档模式为手动时不会更新。"
+
+msgid "Nothing is saved or loaded unless you do it yourself."
+msgstr "除非你亲自操作，否则不会保存或读取任何内容。"
+
+msgid "Now: %s"
+msgstr "当前：%s"
+
+msgid "Nunchuk + Wiimote"
+msgstr "Wii 左手柄 + Wii 右手柄"
+
+msgid "OTHER"
+msgstr "其他"
+
+msgid "Optional save point"
+msgstr "可选存档点"
+
+msgid "Output Mode"
+msgstr "输出模式"
+
+msgid "Overwrite with your progress"
+msgstr "用你的进度覆盖"
+
+msgid "PC-10"
+msgstr ""
+
+msgid "PVM Style D93 (FBX)"
+msgstr ""
+
+msgid "Password"
+msgstr "密码"
+
+msgid "Paused"
+msgstr "已暂停"
+
+msgid "Picks up exactly where you left off, as if you never turned the console off."
+msgstr "从你离开的地方原样继续，就像从未关闭过主机一样。"
+
+msgid "Player %d"
+msgstr "玩家 %d"
+
+msgid "Player Mapping - Controller %d"
+msgstr "玩家映射 - 控制器 %d"
+
+msgid "Playing from"
+msgstr "从此开始"
+
+msgid "PocketNES save file has more than one Cartridge Save."
+msgstr "PocketNES 存档文件中有多个卡带存档。"
+
+msgid "PocketNES save file has no Cartridge Save."
+msgstr "PocketNES 存档文件中没有卡带存档。"
+
+msgid "Power Off Wii"
+msgstr "关闭 Wii 主机"
+
+msgid "Press a button on the %s now."
+msgstr "现在请在 %s 上按下一个按键。"
+
+msgid "Pressed button"
+msgstr "按下的按键"
+
+msgid "RAPID FIRE"
+msgstr "连发"
+
+msgid "Remembers the exact moment, so you"
+msgstr "记住这一刻，"
+
+msgid "Remove this backup"
+msgstr "移除此备份"
+
+msgid "Remove this snapshot"
+msgstr "移除此快照"
+
+msgid "Replace"
+msgstr "替换"
+
+msgid "Replace %s?"
+msgstr "替换 %s？"
+
+msgid "Replace with your progress now"
+msgstr "现在用你的进度替换"
+
+msgid "Restore"
+msgstr "恢复"
+
+msgid "Restored Wii VC"
+msgstr ""
+
+msgid "SD in SP2"
+msgstr ""
+
+msgid "SYSTEM"
+msgstr "系统"
+
+msgid "Save Mode"
+msgstr "存档模式"
+
+msgid "Save Mode: %s"
+msgstr "存档模式：%s"
+
+msgid "Save Now"
+msgstr "立即保存"
+
+msgid "Save this moment"
+msgstr "保存此刻"
+
+msgid "Saved %s"
+msgstr "保存于 %s"
+
+msgid "Saved inside your snapshots"
+msgstr "保存在你的快照中"
+
+msgid "Saved when you leave the game, or when you save it."
+msgstr "离开游戏或保存时会保存。"
+
+msgid "Saved when you leave the game, or when you update it."
+msgstr "离开游戏或更新时会保存。"
+
+msgid "Saves"
+msgstr "存档"
+
+msgid "Saves when you do"
+msgstr "手动保存"
+
+msgid "Scale2x"
+msgstr ""
+
+msgid "Scanline Overlay"
+msgstr "扫描线叠加"
+
+msgid "Scanlines"
+msgstr "扫描线"
+
+msgid "Settings - Network Share"
+msgstr "设定 - 网络共享"
+
+msgid "Settings - Storage"
+msgstr "设定 - 存储"
+
+msgid "Share IP is blank."
+msgstr "共享 IP 为空。"
+
+msgid "Share name is blank."
+msgstr "共享名称为空。"
+
+msgid "Sharp"
+msgstr "锐利"
+
+msgid "Smooth (FBX)"
+msgstr ""
+
+msgid "Snapshot"
+msgstr "快照"
+
+msgid "Snapshot %d"
+msgstr "快照 %d"
+
+msgid "Snapshot not found"
+msgstr "找不到快照"
+
+msgid "Soft"
+msgstr "柔和"
+
+msgid "Sony CXA"
+msgstr ""
+
+msgid "Start fresh next time"
+msgstr "下次重新开始"
+
+msgid "Storage"
+msgstr "存储"
+
+msgid "Storage device not found!"
+msgstr "找不到存储设备！"
+
+msgid "Swedish"
+msgstr "瑞典语"
+
+msgid "The Auto Snapshot couldn't be loaded. The Cartridge Save was loaded instead."
+msgstr "无法读取自动快照，已改为读取卡带存档。"
+
+msgid "The Auto Snapshot couldn't be loaded. The game starts from the beginning."
+msgstr "无法读取自动快照，游戏将从头开始。"
+
+msgid "The Snapshot couldn't be loaded"
+msgstr "无法读取该快照"
+
+msgid "This can't be undone."
+msgstr "此操作无法撤销。"
+
+msgid "This game doesn't have its own save feature. Use snapshots to save."
+msgstr "此游戏没有自带的存档功能。请使用快照来保存。"
+
+msgid "This is the snapshot you started from. This can't be undone."
+msgstr "这是你开始游戏时使用的快照。此操作无法撤销。"
+
+msgid "Turbo mode and the menu toggle"
+msgstr "Turbo 模式和菜单开关"
+
+msgid "Two controllers, for one or two players."
+msgstr "两个控制器，供一人或两人使用。"
+
+msgid "USB Mass Storage 2"
+msgstr "USB 大容量存储装置 2"
+
+msgid "USB Mass Storage 3"
+msgstr "USB 大容量存储装置 3"
+
+msgid "USB Storage 1"
+msgstr "USB 存储 1"
+
+msgid "USB Storage 2"
+msgstr "USB 存储 2"
+
+msgid "USB Storage 3"
+msgstr "USB 存储 3"
+
+msgid "USB drive 2 not found!"
+msgstr "找不到 USB 设备 2！"
+
+msgid "USB drive 3 not found!"
+msgstr "找不到 USB 设备 3！"
+
+msgid "USING"
+msgstr "使用中"
+
+msgid "Unable to mount device."
+msgstr "无法挂载设备。"
+
+msgid "Unassign"
+msgstr "取消指定"
+
+msgid "Unsupported drive format. Use FAT32, exFAT or NTFS."
+msgstr "不支持的驱动器格式。请使用 FAT32、exFAT 或 NTFS。"
+
+msgid "Unsupported format - FAT32 is recommended."
+msgstr "不支持的格式 - 建议使用 FAT32。"
+
+msgid "Unsupported format - please use FAT32/exFAT."
+msgstr "不支持的格式 - 请使用 FAT32/exFAT。"
+
+msgid "Unsupported format."
+msgstr "不支持的格式。"
+
+msgid "Unsupported language!"
+msgstr "不支持的语言！"
+
+msgid "Update"
+msgstr "更新"
+
+msgid "Upscaling"
+msgstr "放大算法"
+
+msgid "Use the saved file in the game"
+msgstr "在游戏中使用保存的文件"
+
+msgid "Use this as the cartridge's save"
+msgstr "将此用作卡带存档"
+
+msgid "Username"
+msgstr "用户名"
+
+msgid "Waiting for a button..."
+msgstr "正在等待按键…"
+
+msgid "Wavebeam"
+msgstr ""
+
+msgid "What should %s use?"
+msgstr "%s 要使用什么？"
+
+msgid "Which controller is being emulated?"
+msgstr "要模拟哪个控制器？"
+
+msgid "Which controller is being mapped?"
+msgstr "要映射哪个控制器？"
+
+msgid "Which device is being emulated?"
+msgstr "要模拟哪个设备？"
+
+msgid "Wii U Gamepad"
+msgstr ""
+
+msgid "Wii Virtual Console"
+msgstr "Wii 虚拟主机"
+
+msgid "Write the save to its file"
+msgstr "将存档写入其文件"
+
+msgid "ZAPPER"
+msgstr "光枪"
+
+msgid "can jump back to it any time."
+msgstr "方便你随时跳回。"
+
+msgid "gg.rom has no graphics data!"
+msgstr "gg.rom 中没有图形数据！"
+
+msgid "gg.rom is not a Game Genie ROM!"
+msgstr "gg.rom 不是游戏金手指 ROM！"
+
+msgid "gg.rom is not a valid Game Genie ROM!"
+msgstr "gg.rom 不是有效的游戏金手指 ROM！"
+
+msgid "gg.rom is too small!"
+msgstr "gg.rom 太小了！"
+
+msgid "hq2x"
+msgstr ""
+
+msgid "hq2x Bold"
+msgstr ""
+
+msgid "hq2x Soft"
+msgstr ""

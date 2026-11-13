@@ -56,7 +56,7 @@ enum
 	ICON_SMB
 };
 
-extern char romFilename[];
+extern char romFilename[MAXJOLIET + 1];
 extern bool loadingFile;
 extern char szname[MAXPATHLEN];
 extern bool inSz;
@@ -74,14 +74,15 @@ int OpenGameList();
 void AutoDetectDevices();
 int autoSaveMethod();
 int FileSortCallback(const void *f1, const void *f2);
-void StripExt(char* returnstring, char * inputstring);
+void StripExt(char* returnstring, const char * inputstring);
 bool IsSz();
 void ResetBrowser();
 bool AddBrowserEntry();
 int AddDeviceListing();
 bool IsDeviceRoot(char * path);
 void GetDefaultFolderPath(char * fullPath, const char * folderName);
-void MakeFilePathForFolderPath(char * filepath, int device, const char * folder);
+//! false (with filepath emptied) when the path does not fit
+__attribute__((warn_unused_result)) bool MakeFilePathForFolderPath(char * filepath, int device, const char * folder);
 int BrowserLoadSz();
 int BrowserChangeFolder();
 int BrowserLoadFile();

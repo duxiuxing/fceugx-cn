@@ -31,6 +31,7 @@ void InitFileOpThreads();
 
 void ArmDeviceChecking();
 void UpdateDeviceCheckingArm();
+void RequestStopDeviceChecking();
 void StopDeviceChecking();
 
 struct DeviceCheckingScope
@@ -41,11 +42,12 @@ struct DeviceCheckingScope
 	DeviceCheckingScope & operator=(const DeviceCheckingScope &) = delete;
 
 	void update() { UpdateDeviceCheckingArm(); }
+	//! Start leaving without waiting: call as soon as the decision to leave is made, then leave() when ready
+	void beginLeave() { RequestStopDeviceChecking(); }
 	void leave() { StopDeviceChecking(); }
 };
 
 void HaltParseThread();
-void MountAllFAT();
 bool FindDevice(char * filepath, int * device);
 char * StripDevice(char * path);
 bool ChangeInterface(int device, bool silent);

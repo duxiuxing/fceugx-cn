@@ -1,68 +1,20 @@
-msgid "&"
-msgstr "&"
-
-msgid "16:9 Correction"
-msgstr 16:9 Correctie"
-
-msgid "7z decompression failed: Archive contains too many files"
-msgstr "7z uitpakken mislukt: te veel bestanden in het archief"
-
-msgid "7z decompression failed: Failed to read file data"
-msgstr "7z uitpakken mislukt: fout bij het lezen van het bestand"
-
-msgid "7z decompression failed: File is corrupt"
-msgstr "7z uitpakken mislukt: bestand is corrupt"
-
-msgid "7z decompression failed: File is corrupt (CRC mismatch)"
-msgstr "7z uitpakken mislukt: bestand is corrupt (CRC komt niet overeen)"
-
-msgid "7z decompression failed: File uses too high of compression settings (dictionary size is too large)"
-msgstr "7z uitpakken mislukt: bestand gebruikt een te hoge compressie (woordenboek is te groot)"
-
-msgid "7z decompression failed: File uses unsupported compression settings"
-msgstr "7z uitpakken mislukt: bestand gebruikt niet ondersteunde compressie instellingen"
-
 msgid "A (Rapid)"
 msgstr "A (Snel)"
-
-msgid "Additional coding"
-msgstr "Overige programmering"
-
-msgid "Aim Offscreen"
-msgstr "Richt buiten het scherm"
-
-msgid "An update is available!"
-msgstr "Een update is beschikbaar!"
 
 msgid "Are you sure that you want to reset this game? Any unsaved progress will be lost."
 msgstr "Weet je zeker dat je het spel wilt herstarten? Niet opgeslagen gegevens zullen verloren gaan."
 
 msgid "Are you sure that you want to reset your mappings?"
-msgstr "Weet je zeker dat je de controller instellingen wilt wissen?"
+msgstr "Weet je zeker dat je de knoppentoewijzing wilt resetten?"
 
 msgid "Are you sure that you want to reset your settings?"
 msgstr "Weet je zeker dat je de instellingen wilt wissen?"
-
-msgid "Maintain Aspect Ratio"
-msgstr "Behoud Beeldverhouding"
-
-msgid "Attempting to determine load device..."
-msgstr "Poging om het laadapparaat te bepalen..."
-
-msgid "Attempting to determine save device..."
-msgstr "Poging om het opslagapparaat te bepalen..."
 
 msgid "Auto"
 msgstr "Auto"
 
 msgid "Auto Detect"
 msgstr "Automatisch Detecteren"
-
-msgid "Auto Load"
-msgstr "Automatisch Openen"
-
-msgid "Auto Save"
-msgstr "Automatisch Opslaan"
 
 msgid "Automatic (Recommended)"
 msgstr "Automatisch (Aanbevolen)"
@@ -76,11 +28,8 @@ msgstr "Terug"
 msgid "Both"
 msgstr "Beide"
 
-msgid "Button Mapping"
-msgstr "Controller Instelling"
-
 msgid "Button Mappings"
-msgstr "Controller Instellingen"
+msgstr "Knoppentoewijzing"
 
 msgid "Cancel"
 msgstr "Annuleren"
@@ -106,23 +55,14 @@ msgstr "Traditionele Controller"
 msgid "Close"
 msgstr "Sluiten"
 
-msgid "Coding"
-msgstr "Programmering"
-
 msgid "Coding & menu design"
 msgstr "Programmering & menu ontwerp"
-
-msgid "Compressed GBA files are not supported!"
-msgstr "Gecomprimeerde GBA bestanden worden niet ondersteund!"
 
 msgid "Connecting to network share..."
 msgstr "Verbinden met gedeelde map..."
 
 msgid "Controller"
 msgstr "Controller"
-
-msgid "Cover View"
-msgstr "Omslag Weergave"
 
 msgid "Covers Folder"
 msgstr "Omslagmap"
@@ -132,12 +72,6 @@ msgstr "Credits"
 
 msgid "Cropping"
 msgstr "Bijsnijden"
-
-msgid "Crosshair"
-msgstr "Crosshair"
-
-msgid "Cursor"
-msgstr "Cursor"
 
 msgid "Data DVD"
 msgstr "DVD-ROM"
@@ -151,35 +85,17 @@ msgstr "Mapnaam is te lang!"
 msgid "Disabled"
 msgstr "Uitgeschakeld"
 
-msgid "DISABLED"
-msgstr "UITGESCHAKELD"
-
-msgid "distributed, or modified under the terms of the"
-msgstr "uitgegeven, of bewerkt onder regels van de"
-
-msgid "Don't Save"
-msgstr "Niet Opslaan"
-
 msgid "Down"
 msgstr "Omlaag"
 
 msgid "DOWN"
 msgstr "OMLAAG"
 
-msgid "Downloading..."
-msgstr "Bezig met downloaden..."
-
 msgid "Dutch"
 msgstr "Nederlands"
 
-msgid "Empty or invalid ZIP file!"
-msgstr "Leeg of beschadigd ZIP bestand!"
-
 msgid "Enabled"
 msgstr "Ingeschakeld"
-
-msgid "ENABLED"
-msgstr "INGESCHAKELD"
 
 msgid "English"
 msgstr "Engels"
@@ -226,29 +142,17 @@ msgstr "FDS BIOS bestand is verkeerd!"
 msgid "FDS BIOS file not found!"
 msgstr "FDS BIOS bestand kan niet gevonden worden!"
 
-msgid "Filtered"
-msgstr "Gefilterd"
-
-msgid "Filtering"
-msgstr "Filteren"
-
 msgid "Fire"
 msgstr "Vuren"
 
 msgid "French"
 msgstr "Frans"
 
-msgid "GBA Screen Zoom"
-msgstr "GBA Scherm Zoomen"
-
 msgid "Game Genie ROM not found!"
 msgstr "Game Genie ROM niet gevonden!"
 
 msgid "Game Settings"
 msgstr "Spelinstellingen"
-
-msgid "Game Settings - Button Mappings"
-msgstr "Spelinstellingen - Controller Configuratie"
 
 msgid "Game Settings - Cheats"
 msgstr "Spelinstellingen - Cheats"
@@ -259,20 +163,11 @@ msgstr "Spelinstellingen - Video"
 msgid "Game Timing"
 msgstr "Spel Timen"
 
-msgid "Game Genie DISABLED"
-msgstr "Game Genie UITGESCHAKELD"
-
-msgid "Game Genie ENABLED"
-msgstr "Game Genie INGESCHAKELD"
-
 msgid "GameCube Controller"
 msgstr "GameCube Controller"
 
 msgid "German"
 msgstr "Duits"
-
-msgid "GNU General Public License (GPL) Version 2."
-msgstr "GNU General Public License (GPL) Versie 2."
 
 msgid "Go Back"
 msgstr "Ga Terug"
@@ -292,41 +187,14 @@ msgstr "Munt inwerpen"
 msgid "Insert Coin / Switch Disk"
 msgstr "Munt inwerpen / Disk wisselen"
 
-msgid "Invalid file size!"
-msgstr "Verkeerde bestandsgrootte!"
-
 msgid "Invalid game file!"
 msgstr "Verkeerd spelbestand!"
-
-msgid "Invalid network settings - Check settings.xml."
-msgstr "Verkeerde netwerk instellingen - Controleer settings.xml."
-
-msgid "Invalid network settings - Share IP is blank."
-msgstr "Verkeerde netwerk instellingen - Gedeeld ip adres is niet opgegeven."
-
-msgid "Invalid network settings - Share name is blank."
-msgstr "Verkeerde netwerk instellingen - Gedeelde map is niet opgegeven."
-
-msgid "Invalid save file"
-msgstr "Ongeldig opslagbestand"
-
-msgid "Invalid state file"
-msgstr "Ongeldige status bestand"
 
 msgid "Italian"
 msgstr "Italiaans"
 
 msgid "Japanese"
 msgstr "Japans"
-
-msgid "Justifier"
-msgstr "Konami Justifier"
-
-msgid "Justifier - GameCube Controller"
-msgstr "Konami Justifier - GameCube Controller"
-
-msgid "Justifier - Wiimote"
-msgstr "Konami Justifier - Wiimote"
 
 msgid "Korean"
 msgstr "Koreaans"
@@ -337,17 +205,11 @@ msgstr "L"
 msgid "Language"
 msgstr "Taal"
 
-msgid "Languages Folder"
-msgstr "Talenmap"
-
 msgid "Left"
 msgstr "Links"
 
 msgid "LEFT"
 msgstr "LINKS"
-
-msgid "Left Button"
-msgstr "Knop Links"
 
 msgid "Load"
 msgstr "Openen"
@@ -358,17 +220,8 @@ msgstr "Open Apparaat"
 msgid "Load Folder"
 msgstr "Open Map"
 
-msgid "Load Game"
-msgstr "Spel starten"
-
-msgid "Loading"
-msgstr "Laden"
-
 msgid "Loading DVD..."
 msgstr "Bezig met DVD laden..."
-
-msgid "Loading patch..."
-msgstr "Bezig met patch laden..."
 
 msgid "Loading..."
 msgstr "Bezig met laden..."
@@ -376,20 +229,8 @@ msgstr "Bezig met laden..."
 msgid "Main Menu"
 msgstr "Hoofdmenu"
 
-msgid "Match GC Controls"
-msgstr "Gelijk aan GC besturing"
-
-msgid "Match Wii Controls"
-msgstr "Gelijk aan Wii besturing"
-
-msgid "Maximum filepath length reached!"
-msgid "Maximale bestandspad lengte berijkt!"
-
 msgid "Menu"
 msgstr "Menu"
-
-msgid "Menu artwork"
-msgstr "Menu artwork"
 
 msgid "Menu sound"
 msgstr "Menu geluid"
@@ -407,7 +248,7 @@ msgid "NES Controller"
 msgstr "NES Controller"
 
 msgid "NES Controllers (2)"
-msgstr "NES COntrollers (2)"
+msgstr "NES Controllers (2)"
 
 msgid "NES Controllers (4)"
 msgstr "NES Controllers (4)"
@@ -425,10 +266,7 @@ msgid "New"
 msgstr "Nieuw"
 
 msgid "New Snapshot"
-msgstr "Nieuw Snapshot"
-
-msgid "New SRAM"
-msgstr "Nieuw SRAM"
+msgstr "Nieuwe snapshot"
 
 msgid "No"
 msgstr "Nee"
@@ -439,20 +277,11 @@ msgstr "Geen data om op te slaan!"
 msgid "No disc inserted!"
 msgstr "Geen schijf ingevoerd!"
 
-msgid "No SRAM data to save!"
-msgstr "Geen SRAM om op te slaan!"
-
-msgid "No game saves found."
-msgstr "Geen opgeslagen spellen gevonden."
-
 msgid "None"
 msgstr "Geen"
 
 msgid "NTSC (480i)"
 msgstr "NTSC (480i)"
-
-msgid "Nunchuk"
-msgstr "Nunchuk"
 
 msgid "Off"
 msgstr "Uit"
@@ -460,20 +289,11 @@ msgstr "Uit"
 msgid "Official Site: https://github.com/dborth/fceugx"
 msgstr "Officiële Website: https://github.com/dborth/fceugx"
 
-msgid "Official Site: https://github.com/dborth/snes9xgx"
-msgstr "Officiële Website: https://github.com/dborth/snes9xgx"
-
-msgid "Official Site: https://github.com/dborth/vbagx"
-msgstr "Officiële Website: https://github.com/dborth/vbagx"
-
 msgid "OK"
 msgstr "OK"
 
 msgid "On"
 msgstr "Aan"
-
-msgid "Original"
-msgstr "Origineel"
 
 msgid "Out of memory!"
 msgstr "Te weinig geheugen!"
@@ -481,32 +301,11 @@ msgstr "Te weinig geheugen!"
 msgid "Out of memory: too many files!"
 msgstr "Te weinig geheugen: te veel bestanden!"
 
-msgid "P1"
-msgstr "P1"
-
-msgid "P2"
-msgstr "P2"
-
-msgid "P3"
-msgstr "P3"
-
-msgid "P4"
-msgstr "P4"
-
 msgid "PAL (50Hz)"
 msgstr "PAL (50Hz)"
 
 msgid "PAL (60Hz)"
 msgstr "PAL (60Hz)"
-
-msgid "Palette saved"
-msgstr "Kleurenpalet opgeslagen"
-
-msgid "Partial Stretch"
-msgstr "Gedeeltelijk Uitgerekt"
-
-msgid "Pause"
-msgstr "Pauze"
 
 msgid "Please Wait"
 msgstr "Even geduld"
@@ -516,27 +315,6 @@ msgstr "PLUS"
 
 msgid "Portuguese"
 msgstr "Portugees"
-
-msgid "Power off Wii"
-msgstr "Wii uitschakelen"
-
-msgid "Preferences saved"
-msgstr "Instellingen opgeslagen"
-
-msgid "Press any button on the Classic Controller now. Press Home to clear the existing mapping."
-msgstr "Druk op een knop op de Tradionele Controller. Druk op Home om de instelling te wissen."
-
-msgid "Press any button on the GameCube Controller now. Press Home or the C-Stick in any direction to clear the existing mapping."
-msgstr "Druk op een knop op de GameCube Controller. Druk op Home of beweeg de C-stick om de instelling te wissen."
-
-msgid "Press any button on the GameCube Controller now. Press the C-Stick in any direction to clear the existing mapping."
-msgstr "Druk op een knop op de GameCube Controller. Beweeg de C-stick om de instelling te wissen."
-
-msgid "Press any button on the Wiimote now. Press Home to clear the existing mapping."
-msgstr "Druk op een knop op de Wiimote. Druk op Home om de instelling te wissen."
-
-msgid "Press any button on the Wiimote or Nunchuk now. Press Home to clear the existing mapping."
-msgstr "Druk op een knop op de Wiimote of Nunchuck. Druk op Home om de instelling te wissen."
 
 msgid "Progressive (480p)"
 msgstr "Progressief (480p)"
@@ -550,14 +328,8 @@ msgstr "Spel stoppen? Niet opgeslagen gegevens zullen verloren gaan."
 msgid "R TRIG"
 msgstr "R"
 
-msgid "RAM saving is not available for FDS games!"
-msgstr "RAM opslaan is niet beschikbaar voor FDS spellen!"
-
 msgid "Reboot"
 msgstr "Herstart"
-
-msgid "Rendering"
-msgstr "Renderen"
 
 msgid "Reset"
 msgstr "Reset"
@@ -565,11 +337,8 @@ msgstr "Reset"
 msgid "Reset Game"
 msgstr "Herstart Spel"
 
-msgid "Reset this game? Any unsaved progress will be lost."
-msgstr "Herstart dit spel? Niet opgeslagen gegevens zullen verloren gaan."
-
 msgid "Reset Mappings"
-msgstr "Reset Controllers"
+msgstr "Toewijzing resetten"
 
 msgid "Reset Settings"
 msgstr "Reset Instellingen"
@@ -589,14 +358,8 @@ msgstr "Rechts"
 msgid "RIGHT"
 msgstr "RECHTS"
 
-msgid "Right Button"
-msgstr "Knop Rechts"
-
 msgid "Rumble"
 msgstr "Tril"
-
-msgid "Save"
-msgstr "Opslaan"
 
 msgid "Save Device"
 msgstr "Opslaan Apparaat"
@@ -604,41 +367,14 @@ msgstr "Opslaan Apparaat"
 msgid "Save failed!"
 msgstr "Opslaan is mislukt!"
 
-msgid "Save file not found"
-msgstr "Opgeslagen bestand is niet gevonden"
-
 msgid "Save Folder"
 msgstr "Opslaan Map"
-
-msgid "Save Game"
-msgstr "Spel Opslaan"
-
-msgid "Save RAM and State?"
-msgstr "Geheugen en status opslaan?"
-
-msgid "Save Snapshot?"
-msgstr "Snapshot Opslaan?"
-
-msgid "Save SRAM and Snapshot?"
-msgstr "SRAM en Snapshot opslaan?"
-
-msgid "Save State?"
-msgstr "Status Opslaan?"
 
 msgid "Save successful"
 msgstr "Succesvol opgeslagen"
 
-msgid "Saving"
-msgstr "Opslaan"
-
-msgid "Saving preferences..."
-msgstr "Instellingen opslaan..."
-
 msgid "Saving..."
 msgstr "Bezig met opslaan..."
-
-msgid "Scaling"
-msgstr "Schaal"
 
 msgid "Screen Position"
 msgstr "Schermpositie"
@@ -649,20 +385,11 @@ msgstr "Zoomen"
 msgid "Select"
 msgstr "Selecteer"
 
-msgid "Seek error!"
-msgstr "Zoek fout!"
-
 msgid "Settings"
 msgstr "Instellingen"
 
 msgid "Settings - Menu"
 msgstr "Instellingen - Menu"
-
-msgid "Settings - Network"
-msgstr "Instellingen - Netwerk"
-
-msgid "Settings - Saving & Loading"
-msgstr "Instellingen - Laden & Opslaan"
 
 msgid "SD Card"
 msgstr "SD Kaart"
@@ -673,59 +400,8 @@ msgstr "Geen SD kaart gevonden!"
 msgid "Shift"
 msgstr "Shift"
 
-msgid "Simp_chinese"
-msgstr "Vereenvoudigd Chinees"
-
-msgid "SMB Share IP"
-msgstr "IP SMB Share"
-
-msgid "SMB Share Name"
-msgstr "SMB Share Naam"
-
-msgid "SMB Share Password"
-msgstr "SMB Share Wachtwoord"
-
-msgid "SMB Share Username"
-msgstr "SMB Share Gebruiker"
-
 msgid "Snapshot"
 msgstr "Snapshot"
-
-msgid "Snapshot (Auto)"
-msgstr "Snapshot (Auto)"
-
-msgid "SNES Controller"
-msgstr "SNES Controller"
-
-msgid "SNES Controllers (2)"
-msgstr "SNES Controllers (2)"
-
-msgid "SNES Controllers (4)"
-msgstr "SNES Controllers (4)"
-
-msgid "SNES Controller - Classic Controller"
-msgstr "SNES Controller - Classic Controller"
-
-msgid "SNES Controller - GameCube Controller"
-msgstr "SNES Controller - GameCube Controller"
-
-msgid "SNES Controller - Nunchuk + Wiimote"
-msgstr "SNES Controller - Nunchuk + Wiimote"
-
-msgid "SNES Controller - Wiimote"
-msgstr "SNES Controller - Wiimote"
-
-msgid "SNES Mouse"
-msgstr "SNES Muis"
-
-msgid "SNES Mouse - GameCube Controller"
-msgstr "SNES Muis - GameCube Controller"
-
-msgid "SNES Mouse - Wiimote"
-msgstr "SNES Muis - Wiimote"
-
-msgid "Snes9x - Copyright (c) Snes9x Team 1996 - 2023"
-msgstr "Snes9x - Copyright (c) Snes9x Team 1996 - 2023"
 
 msgid "Sound Effects Volume"
 msgstr "Volume Geluidseffecten"
@@ -736,59 +412,14 @@ msgstr "Spaans"
 msgid "Sprite Limit"
 msgstr "Sprite Limiet"
 
-msgid "SRAM file not found"
-msgstr "SRAM bestand niet gevonden"
-
-msgid "State"
-msgstr "Status"
-
-msgid "State (Auto)"
-msgstr "Status (Auto)"
-
-msgid "State file not found"
-msgstr "Status bestand niet gevonden"
-
-msgid "Stretch to Fit"
-msgstr "Uitrekken tot passend"
-
-msgid "Superscope"
-msgstr "Superscope"
-
-msgid "Superscope - GameCube Controller"
-msgstr "Superscope - GameCube Controller"
-
-msgid "Superscope - Wiimote"
-msgstr "Superscope - Wiimote"
-
-msgid "This software is open source and may be copied,"
-msgstr "Deze software is Open Source en mag gekopieerd worden,"
-
-msgid "Trad_chinese"
-msgstr "Traditioneel Chinees"
-
 msgid "Unable to initialize network!"
 msgstr "Kan netwerk niet initialiseren!"
-
-msgid "Unable to locate a load device!"
-msgstr "Kan laadapparaat niet vinden!"
-
-msgid "Unable to locate a save device!"
-msgstr "Kan opslagapparaat niet vinden!"
-
-msgid "Unable to open snapshot!"
-msgstr "Kan snapshot niet openen!"
-
-msgid "Unfiltered"
-msgstr "Ongefiltered"
 
 msgid "Unknown file type!"
 msgstr "Onbekend bestandstype!"
 
 msgid "Unrecognized DVD format."
 msgstr "Onbekend DVD formaat."
-
-msgid "Unrecognized file extension!"
-msgstr "Onbekende bestandsextentie!"
 
 msgid "Up"
 msgstr "Omhoog"
@@ -798,21 +429,6 @@ msgstr "OMHOOG"
 
 msgid "Up One Level"
 msgstr "Eén Omhoog"
-
-msgid "Update Available"
-msgstr "Update beschikbaar"
-
-msgid "Update failed!"
-msgstr "Update mislukt!"
-
-msgid "Update later"
-msgstr "Later updaten"
-
-msgid "Update now"
-msgstr "Nu updaten"
-
-msgid "Update successful!"
-msgstr "Update succesvol!"
 
 msgid "USB drive not found!"
 msgstr "USB disk niet gevonden!"
@@ -826,14 +442,746 @@ msgstr "Vertikaal"
 msgid "Video"
 msgstr "Video"
 
-msgid "Video Mode"
-msgstr "Video Modus"
+msgid " "
+msgstr ""
 
-msgid "VM8: Unknown page type!"
-msgstr "VM8: Onbekende pagina type!"
+msgid "%s saved"
+msgstr "%s opgeslagen"
 
-msgid "VM16: Unknown page type!"
-msgstr "VM16: Onbekende pagina type!"
+msgid "%s updated"
+msgstr "%s bijgewerkt"
 
-msgid "VM32: Unknown page type!"
-msgstr "VM32: Onbekende pagina type!"
+msgid "%s uses %s"
+msgstr "%s gebruikt %s"
+
+msgid "%s uses the default: %s"
+msgstr "%s gebruikt de standaard: %s"
+
+msgid "%s will do nothing"
+msgstr "%s doet niets"
+
+msgid "%s will do nothing."
+msgstr "%s doet niets."
+
+msgid "2xBR"
+msgstr ""
+
+msgid "2xBR-lv1"
+msgstr ""
+
+msgid "7z decompression failed: %s"
+msgstr "Uitpakken van 7z mislukt: %s"
+
+msgid "A changes what %s does"
+msgstr "Met A wijzig je wat %s doet"
+
+msgid "A chooses the controller to map"
+msgstr "Met A kies je de controller om in te stellen"
+
+msgid "A chooses the device being emulated"
+msgstr "Met A kies je het geëmuleerde apparaat"
+
+msgid "A puts these buttons back to their defaults"
+msgstr "Met A zet je deze knoppen terug naar de standaard"
+
+msgid "AUTO"
+msgstr ""
+
+msgid "Additional improvements"
+msgstr "Overige verbeteringen"
+
+msgid "All %d backup slots are in use. Delete one to make room."
+msgstr "Alle %d back-upplaatsen zijn in gebruik. Verwijder er een om ruimte te maken."
+
+msgid "All 99 snapshot slots are in use. Delete one to make room."
+msgstr "Alle 99 snapshotplaatsen zijn in gebruik. Verwijder er een om ruimte te maken."
+
+msgid "Archive contains too many files."
+msgstr "Het archief bevat te veel bestanden."
+
+msgid "Artwork"
+msgstr "Artwork"
+
+msgid "Artwork Folder"
+msgstr "Artwork-map"
+
+msgid "Aspect Ratio Correction"
+msgstr "Correctie beeldverhouding"
+
+msgid "Auto Snapshot"
+msgstr "Auto-snapshot"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Autosave"
+msgstr "Auto-opslag"
+
+msgid "BUTTONS"
+msgstr "KNOPPEN"
+
+msgid "Backup %d"
+msgstr "Back-up %d"
+
+msgid "Backups"
+msgstr "Back-ups"
+
+msgid "Bilinear Filtering"
+msgstr "Bilineaire filtering"
+
+msgid "Brazilian Portuguese"
+msgstr "Braziliaans Portugees"
+
+msgid "Buttons"
+msgstr "Knoppen"
+
+msgid "CONTROLLER"
+msgstr ""
+
+msgid "Cancelling..."
+msgstr "Bezig met annuleren..."
+
+msgid "Cartridge Save"
+msgstr "Cartridge-opslag"
+
+msgid "Cartridge Save not found"
+msgstr "Cartridge-opslag niet gevonden"
+
+msgid "Cartridge Saves are not available for FDS games!"
+msgstr "Cartridge-opslag is niet beschikbaar voor FDS-spellen!"
+
+msgid "Catalan"
+msgstr "Catalaans"
+
+msgid "Cheats (none)"
+msgstr "Cheats (geen)"
+
+msgid "Check settings.xml."
+msgstr "Controleer settings.xml."
+
+msgid "Chinese (Simplified)"
+msgstr "Chinees (vereenvoudigd)"
+
+msgid "Chinese (Traditional)"
+msgstr "Chinees (traditioneel)"
+
+msgid "Choose 'Pressed button', then press the button you want on the %s."
+msgstr "Kies “Ingedrukte knop” en druk dan op de gewenste knop (%s)."
+
+msgid "Composite Direct (FBX)"
+msgstr ""
+
+msgid "Copy the cartridge's save now"
+msgstr "Cartridge-opslag nu kopiëren"
+
+msgid "Copy, or restore one of %d"
+msgstr "Kopieer of herstel een van de %d"
+
+msgid "Covers"
+msgstr "Omslagen"
+
+msgid "D-PAD"
+msgstr ""
+
+msgid "DDT"
+msgstr ""
+
+msgid "DVD"
+msgstr ""
+
+msgid "Default (All Enabled)"
+msgstr "Standaard (alles ingeschakeld)"
+
+msgid "Default (Right Stick)"
+msgstr "Standaard (rechter stick)"
+
+msgid "Delete"
+msgstr "Verwijderen"
+
+msgid "Delete %s?"
+msgstr "%s verwijderen?"
+
+msgid "Dendy"
+msgstr ""
+
+msgid "Device not found!"
+msgstr "Apparaat niet gevonden!"
+
+msgid "Digital Prime (FBX)"
+msgstr ""
+
+msgid "EMULATING"
+msgstr "GEËMULEERD"
+
+msgid "Empty"
+msgstr "Leeg"
+
+msgid "Empty until you play"
+msgstr "Leeg totdat je speelt"
+
+msgid "Emulation"
+msgstr "Emulatie"
+
+msgid "Error loading font!"
+msgstr "Fout bij het laden van het lettertype!"
+
+msgid "FCE Ultra GX GameCube"
+msgstr ""
+
+msgid "Failed to read file data."
+msgstr "Bestandsgegevens konden niet worden gelezen."
+
+msgid "File is corrupt (CRC mismatch)."
+msgstr "Het bestand is beschadigd (CRC-fout)."
+
+msgid "File is corrupt."
+msgstr "Het bestand is beschadigd."
+
+msgid "File uses too high of compression settings (dictionary size is too large)."
+msgstr "Het bestand gebruikt te hoge compressie-instellingen (de woordenboekgrootte is te groot)."
+
+msgid "File uses unsupported compression settings."
+msgstr "Het bestand gebruikt niet-ondersteunde compressie-instellingen."
+
+msgid "Font file is too large!"
+msgstr "Lettertypebestand is te groot!"
+
+msgid "Font file not found!"
+msgstr "Lettertypebestand niet gevonden!"
+
+msgid "Four Score: up to four players."
+msgstr "Four Score: tot vier spelers."
+
+msgid "Game Genie"
+msgstr ""
+
+msgid "Game Settings - Emulation"
+msgstr "Spelinstellingen - Emulatie"
+
+msgid "General Mappings"
+msgstr "Algemene toewijzing"
+
+msgid "Go back to where you left off"
+msgstr "Ga terug naar waar je was gebleven"
+
+msgid "HOME"
+msgstr ""
+
+msgid "Hardware Softening"
+msgstr "Hardwarematig verzachten"
+
+msgid "Home / Right Stick"
+msgstr "Home / rechter stick"
+
+msgid "Home clears it."
+msgstr "Home wist het."
+
+msgid "Home or the C-Stick clears it."
+msgstr "Home of de C-stick wist het."
+
+msgid "Invalid network settings - %s"
+msgstr "Ongeldige netwerkinstellingen - %s"
+
+msgid "It is not being updated in the current Save Mode. This can't be undone."
+msgstr "Het wordt in de huidige opslagmodus niet bijgewerkt. Dit kan niet ongedaan worden gemaakt."
+
+msgid "It will be overwritten with your progress right now."
+msgstr "Het wordt overschreven met je huidige voortgang."
+
+msgid "Jump back to this moment"
+msgstr "Spring terug naar dit moment"
+
+msgid "Jump to this moment"
+msgstr "Spring naar dit moment"
+
+msgid "L+R+Start / 1+2+Plus"
+msgstr ""
+
+msgid "Like a real console: the game's own save is kept for you, and the game starts fresh each time."
+msgstr "Zoals op een echte console: de eigen opslag van het spel blijft bewaard en het spel begint elke keer opnieuw."
+
+msgid "Logo"
+msgstr ""
+
+msgid "Magnum (FBX)"
+msgstr ""
+
+msgid "Make Backup"
+msgstr "Back-up maken"
+
+msgid "Make a copy of the save"
+msgstr "Een kopie van de opslag maken"
+
+msgid "Manual"
+msgstr "Handmatig"
+
+msgid "Manual Snapshot"
+msgstr "Handmatige snapshot"
+
+msgid "Maximum filepath length reached!"
+msgstr "Maximale lengte van bestandspad bereikt!"
+
+msgid "Menu Toggle"
+msgstr "Menu openen"
+
+msgid "Minus"
+msgstr ""
+
+msgid "More than one NES ROM found in this file. Only files with one ROM are supported."
+msgstr "Er is meer dan één NES-ROM in dit bestand gevonden. Alleen bestanden met één ROM worden ondersteund."
+
+msgid "Move over a button to see what it uses"
+msgstr "Ga met de cursor over een knop om te zien wat die gebruikt"
+
+msgid "Move over a kind to see its choices"
+msgstr "Ga met de cursor over een soort om de keuzes te zien"
+
+msgid "NES Classic (FBX-FS)"
+msgstr ""
+
+msgid "NES Zapper light gun."
+msgstr "NES Zapper-lichtpistool."
+
+msgid "NTSC"
+msgstr ""
+
+msgid "Name"
+msgstr "Naam"
+
+msgid "Network share not connected!"
+msgstr "Gedeelde map niet verbonden!"
+
+msgid "Next time you open this game it starts from its Cartridge Save, or from the beginning. This can't be undone."
+msgstr "De volgende keer dat je dit spel opent, begint het vanaf de cartridge-opslag of vanaf het begin. Dit kan niet ongedaan worden gemaakt."
+
+msgid "No NES ROMs found in this file."
+msgstr "Geen NES-ROM's gevonden in dit bestand."
+
+msgid "No game save file"
+msgstr "Geen opslagbestand van het spel"
+
+msgid "No image"
+msgstr "Geen afbeelding"
+
+msgid "No snapshots yet"
+msgstr "Nog geen snapshots"
+
+msgid "Not saved yet"
+msgstr "Nog niet opgeslagen"
+
+msgid "Not updated while Save Mode is Cartridge Save."
+msgstr "Wordt niet bijgewerkt zolang de opslagmodus “Cartridge-opslag” is."
+
+msgid "Not updated while Save Mode is Manual."
+msgstr "Wordt niet bijgewerkt zolang de opslagmodus “Handmatig” is."
+
+msgid "Nothing is saved or loaded unless you do it yourself."
+msgstr "Er wordt niets opgeslagen of geladen tenzij je het zelf doet."
+
+msgid "Now: %s"
+msgstr "Nu: %s"
+
+msgid "Nunchuk + Wiimote"
+msgstr ""
+
+msgid "OTHER"
+msgstr "OVERIG"
+
+msgid "Optional save point"
+msgstr "Optioneel opslagpunt"
+
+msgid "Original (240p)"
+msgstr ""
+
+msgid "Original FCE"
+msgstr ""
+
+msgid "Output Mode"
+msgstr "Uitvoermodus"
+
+msgid "Overwrite with your progress"
+msgstr "Overschrijven met je voortgang"
+
+msgid "PAL"
+msgstr ""
+
+msgid "PC-10"
+msgstr ""
+
+msgid "PVM Style D93 (FBX)"
+msgstr ""
+
+msgid "Palette"
+msgstr "Palet"
+
+msgid "Password"
+msgstr "Wachtwoord"
+
+msgid "Paused"
+msgstr "Gepauzeerd"
+
+msgid "Picks up exactly where you left off, as if you never turned the console off."
+msgstr "Gaat precies verder waar je gebleven was, alsof je de console nooit hebt uitgezet."
+
+msgid "Player %d"
+msgstr "Speler %d"
+
+msgid "Player Mapping - Controller %d"
+msgstr "Spelertoewijzing - Controller %d"
+
+msgid "Playing from"
+msgstr "Speelt vanaf"
+
+msgid "Plus"
+msgstr ""
+
+msgid "PocketNES save file has more than one Cartridge Save."
+msgstr "Het PocketNES-opslagbestand bevat meer dan één cartridge-opslag."
+
+msgid "PocketNES save file has no Cartridge Save."
+msgstr "Het PocketNES-opslagbestand bevat geen cartridge-opslag."
+
+msgid "Power Off Wii"
+msgstr "Wii uitschakelen"
+
+msgid "Press a button on the %s now."
+msgstr "Druk nu op een knop (%s)."
+
+msgid "Pressed button"
+msgstr "Ingedrukte knop"
+
+msgid "Preview Image"
+msgstr "Voorbeeldafbeelding"
+
+msgid "Preview Screenshot"
+msgstr "Voorbeeldscreenshot"
+
+msgid "RAPID FIRE"
+msgstr "SNELVUUR"
+
+msgid "Remembers the exact moment, so you"
+msgstr "Onthoudt precies dit moment, zodat je"
+
+msgid "Remove this backup"
+msgstr "Deze back-up verwijderen"
+
+msgid "Remove this snapshot"
+msgstr "Deze snapshot verwijderen"
+
+msgid "Replace"
+msgstr "Vervangen"
+
+msgid "Replace %s?"
+msgstr "%s vervangen?"
+
+msgid "Replace with your progress now"
+msgstr "Nu vervangen door je voortgang"
+
+msgid "Restore"
+msgstr "Herstellen"
+
+msgid "Restored Wii VC"
+msgstr ""
+
+msgid "SD"
+msgstr ""
+
+msgid "SD Gecko Slot A"
+msgstr ""
+
+msgid "SD Gecko Slot B"
+msgstr ""
+
+msgid "SD in SP2"
+msgstr ""
+
+msgid "START"
+msgstr ""
+
+msgid "SYSTEM"
+msgstr "SYSTEEM"
+
+msgid "Save Mode"
+msgstr "Opslagmodus"
+
+msgid "Save Mode: %s"
+msgstr "Opslagmodus: %s"
+
+msgid "Save Now"
+msgstr "Nu opslaan"
+
+msgid "Save a new Preview Screenshot? Current Screenshot image will be overwritten."
+msgstr "Een nieuwe voorbeeldscreenshot opslaan? De huidige screenshot wordt overschreven."
+
+msgid "Save this moment"
+msgstr "Dit moment opslaan"
+
+msgid "Saved %s"
+msgstr "Opgeslagen: %s"
+
+msgid "Saved inside your snapshots"
+msgstr "Opgeslagen in je snapshots"
+
+msgid "Saved when you leave the game, or when you save it."
+msgstr "Wordt opgeslagen wanneer je het spel verlaat of het opslaat."
+
+msgid "Saved when you leave the game, or when you update it."
+msgstr "Wordt opgeslagen wanneer je het spel verlaat of het bijwerkt."
+
+msgid "Saves"
+msgstr "Opslagen"
+
+msgid "Saves when you do"
+msgstr "Slaat op wanneer jij dat doet"
+
+msgid "Scale2x"
+msgstr ""
+
+msgid "Scanline Overlay"
+msgstr "Scanline-overlay"
+
+msgid "Scanlines"
+msgstr ""
+
+msgid "Screenshot"
+msgstr ""
+
+msgid "Screenshots"
+msgstr ""
+
+msgid "Screenshots Folder"
+msgstr "Screenshotmap"
+
+msgid "Settings - Network Share"
+msgstr "Instellingen - Gedeelde map"
+
+msgid "Settings - Storage"
+msgstr "Instellingen - Opslag"
+
+msgid "Share IP is blank."
+msgstr "Het IP-adres van de gedeelde map is leeg."
+
+msgid "Share name is blank."
+msgstr "De naam van de gedeelde map is leeg."
+
+msgid "Sharp"
+msgstr "Scherp"
+
+msgid "Smooth (FBX)"
+msgstr ""
+
+msgid "Snapshot %d"
+msgstr "Snapshot %d"
+
+msgid "Snapshot not found"
+msgstr "Snapshot niet gevonden"
+
+msgid "Soft"
+msgstr "Zacht"
+
+msgid "SoftDev, askot,"
+msgstr ""
+
+msgid "Sony CXA"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Start fresh next time"
+msgstr "Volgende keer opnieuw beginnen"
+
+msgid "Storage"
+msgstr "Opslag"
+
+msgid "Storage device not found!"
+msgstr "Opslagapparaat niet gevonden!"
+
+msgid "Swedish"
+msgstr "Zweeds"
+
+msgid "The Auto Snapshot couldn't be loaded. The Cartridge Save was loaded instead."
+msgstr "De auto-snapshot kon niet worden geladen. In plaats daarvan is de cartridge-opslag geladen."
+
+msgid "The Auto Snapshot couldn't be loaded. The game starts from the beginning."
+msgstr "De auto-snapshot kon niet worden geladen. Het spel begint vanaf het begin."
+
+msgid "The Snapshot couldn't be loaded"
+msgstr "De snapshot kon niet worden geladen"
+
+msgid "The current IOS has been altered (fake-signed). Functionality and/or stability may be adversely affected."
+msgstr "De huidige IOS is gewijzigd (fake-signed). Functionaliteit en/of stabiliteit kunnen negatief worden beïnvloed."
+
+msgid "The current IOS is unsupported. Functionality and/or stability may be adversely affected."
+msgstr "De huidige IOS wordt niet ondersteund. Functionaliteit en/of stabiliteit kunnen negatief worden beïnvloed."
+
+msgid "This can't be undone."
+msgstr "Dit kan niet ongedaan worden gemaakt."
+
+msgid "This game doesn't have its own save feature. Use snapshots to save."
+msgstr "Dit spel heeft geen eigen opslagfunctie. Gebruik snapshots om op te slaan."
+
+msgid "This is the snapshot you started from. This can't be undone."
+msgstr "Dit is de snapshot waarmee je bent gestart. Dit kan niet ongedaan worden gemaakt."
+
+msgid "This software is open source and may be copied, distributed, or modified"
+msgstr "Deze software is open source en mag worden gekopieerd, verspreid of aangepast"
+
+msgid "Turbo Mode"
+msgstr "Turbomodus"
+
+msgid "Turbo Mode Button"
+msgstr "Turbomodus-knop"
+
+msgid "Turbo mode and the menu toggle"
+msgstr "Turbomodus en menu openen"
+
+msgid "Turkish"
+msgstr "Turks"
+
+msgid "Two controllers, for one or two players."
+msgstr "Twee controllers, voor een of twee spelers."
+
+msgid "USB"
+msgstr ""
+
+msgid "USB Mass Storage 2"
+msgstr ""
+
+msgid "USB Mass Storage 3"
+msgstr ""
+
+msgid "USB Storage 1"
+msgstr "USB-opslag 1"
+
+msgid "USB Storage 2"
+msgstr "USB-opslag 2"
+
+msgid "USB Storage 3"
+msgstr "USB-opslag 3"
+
+msgid "USB drive 2 not found!"
+msgstr "USB disk 2 niet gevonden!"
+
+msgid "USB drive 3 not found!"
+msgstr "USB disk 3 niet gevonden!"
+
+msgid "USING"
+msgstr "GEBRUIKT"
+
+msgid "Unable to mount device."
+msgstr "Kan apparaat niet koppelen."
+
+msgid "Unassign"
+msgstr "Verwijderen"
+
+msgid "Unsupported drive format. Use FAT32, exFAT or NTFS."
+msgstr "Niet-ondersteund schijfformaat. Gebruik FAT32, exFAT of NTFS."
+
+msgid "Unsupported format - FAT32 is recommended."
+msgstr "Niet-ondersteund formaat - FAT32 wordt aanbevolen."
+
+msgid "Unsupported format - please use FAT32/exFAT."
+msgstr "Niet-ondersteund formaat - gebruik FAT32/exFAT."
+
+msgid "Unsupported format."
+msgstr "Niet-ondersteund formaat."
+
+msgid "Unsupported language!"
+msgstr "Taal niet ondersteund!"
+
+msgid "Update"
+msgstr "Bijwerken"
+
+msgid "Upscaling"
+msgstr "Opschalen"
+
+msgid "Use the saved file in the game"
+msgstr "Gebruik het opgeslagen bestand in het spel"
+
+msgid "Use this as the cartridge's save"
+msgstr "Gebruik dit als cartridge-opslag"
+
+msgid "Username"
+msgstr "Gebruikersnaam"
+
+msgid "Waiting for a button..."
+msgstr "Wachten op een knop..."
+
+msgid "Wavebeam"
+msgstr ""
+
+msgid "What should %s use?"
+msgstr "Wat moet %s gebruiken?"
+
+msgid "Which controller is being emulated?"
+msgstr "Welke controller wordt geëmuleerd?"
+
+msgid "Which controller is being mapped?"
+msgstr "Welke controller wordt ingesteld?"
+
+msgid "Which device is being emulated?"
+msgstr "Welk apparaat wordt geëmuleerd?"
+
+msgid "Wii U Gamepad"
+msgstr ""
+
+msgid "Wii U Pro Controller"
+msgstr ""
+
+msgid "Wii Virtual Console"
+msgstr ""
+
+msgid "Wiimote"
+msgstr ""
+
+msgid "Wiimote Orientation"
+msgstr "Wiimote-oriëntatie"
+
+msgid "Write the save to its file"
+msgstr "De opslag naar het bestand schrijven"
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "ZAPPER"
+msgstr ""
+
+msgid "Zapper"
+msgstr "Nintendo Zapper"
+
+msgid "Zapper Crosshair"
+msgstr "Zapper-crosshair"
+
+msgid "can jump back to it any time."
+msgstr "er op elk moment naar terug kunt springen."
+
+msgid "dsbomb, others"
+msgstr "dsbomb e.a."
+
+msgid "gg.rom has no graphics data!"
+msgstr "gg.rom bevat geen grafische gegevens!"
+
+msgid "gg.rom is not a Game Genie ROM!"
+msgstr "gg.rom is geen Game Genie ROM!"
+
+msgid "gg.rom is not a valid Game Genie ROM!"
+msgstr "gg.rom is geen geldige Game Genie ROM!"
+
+msgid "gg.rom is too small!"
+msgstr "gg.rom is te klein!"
+
+msgid "hq2x"
+msgstr ""
+
+msgid "hq2x Bold"
+msgstr ""
+
+msgid "hq2x Soft"
+msgstr ""
+
+msgid "libogc / devkitPPC"
+msgstr ""
+
+msgid "under the terms of the GNU General Public License (GPL) Version 2."
+msgstr "onder de voorwaarden van de GNU General Public License (GPL) versie 2."

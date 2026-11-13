@@ -1,44 +1,8 @@
-msgid "&"
-msgstr "&"
-
-msgid "16:9 Correction"
-msgstr "Correção 16:9"
-
-msgid "7z decompression failed: Archive contains too many files"
-msgstr "Falha na descompressão 7z: Arquivo contém arquivos demais"
-
-msgid "7z decompression failed: Failed to read file data"
-msgstr "Falha na descompressão 7z: Erro na leitura de dados do arquivo"
-
-msgid "7z decompression failed: File is corrupt"
-msgstr "Falha na descompressão 7z: Arquivo está corrompido"
-
-msgid "7z decompression failed: File is corrupt (CRC mismatch)"
-msgstr "Falha na descompressão 7z: Arquivo está corrompido (erro de CRC)"
-
-msgid "7z decompression failed: File uses too high of compression settings (dictionary size is too large)"
-msgstr "Falha na descompressão 7z: Arquivo usa parâmetros de compressão muito altos (o tamanho de dicionário é muito grande)"
-
-msgid "7z decompression failed: File uses unsupported compression settings"
-msgstr "Falha na descompressão 7z: Arquivo usa parâmetros não-suportados"
-
 msgid "A (Rapid)"
 msgstr "A (Rápido)"
 
 msgid "Additional improvements"
 msgstr "Melhorias adicionais"
-
-msgid "Aim Offscreen"
-msgstr "Mira por Fora da tela"
-
-msgid "An update is available!"
-msgstr "Uma atualização está disponível!"
-
-msgid "Append Auto to .SAV Files"
-msgstr "Juntar Auto para Arquivos .SAV"
-
-msgid "Apr"
-msgstr "Abr"
 
 msgid "Are you sure that you want to reset this game? Any unsaved progress will be lost."
 msgstr "Quer mesmo resetar esse jogo? Qualquer progresso não-salvo será perdido. "
@@ -55,29 +19,8 @@ msgstr "Ilustrações"
 msgid "Artwork Folder"
 msgstr "Pasta de Ilustrações"
 
-msgid "Audio"
-msgstr "Áudio"
-
-msgid "Maintain Aspect Ratio"
-msgstr "Preservar Proporção"
-
-msgid "Attempting to determine load device..."
-msgstr "Determinando o dispositivo de carregamento..."
-
-msgid "Attempting to determine save device..."
-msgstr "Determinando o dispositivo de jogo salvo..."
-
-msgid "Aug"
-msgstr "Ago"
-
 msgid "Auto Detect"
 msgstr "Auto Detectar"
-
-msgid "Auto Load"
-msgstr "Auto Carregar"
-
-msgid "Auto Save"
-msgstr "Auto Salvar"
 
 msgid "Automatic (Recommended)"
 msgstr "Automático (Recomendado)"
@@ -93,9 +36,6 @@ msgstr "Ambos"
 
 msgid "Brazilian Portuguese"
 msgstr "Português do Brasil"
-
-msgid "Button Mapping"
-msgstr "Mapeamento de Botão"
 
 msgid "Button Mappings"
 msgstr "Mapeamento de Botões "
@@ -130,9 +70,6 @@ msgstr "Fechar"
 msgid "Coding & menu design"
 msgstr "Programação & design do menu "
 
-msgid "Compressed GBA files are not supported!"
-msgstr "Arquivos compressos do GBA não são suportados!"
-
 msgid "Connecting to network share..."
 msgstr "Conectando ao compartilhamento de rede..."
 
@@ -140,9 +77,6 @@ msgid "Controller"
 msgstr "Controle"
 
 msgid "Covers"
-msgstr "Capas"
-
-msgid "Cover View"
 msgstr "Capas"
 
 msgid "Covers Folder"
@@ -154,17 +88,8 @@ msgstr "Créditos"
 msgid "Cropping"
 msgstr "Recorte"
 
-msgid "Crosshair"
-msgstr "Mira"
-
-msgid "Cursor"
-msgstr "Cursor"
-
 msgid "Data DVD"
 msgstr "DVD de Dados"
-
-msgid "Dec"
-msgstr "Dez"
 
 msgid "Default"
 msgstr "Padrão"
@@ -172,29 +97,14 @@ msgstr "Padrão"
 msgid "Delete"
 msgstr "Deletar"
 
-msgid "Delete File"
-msgstr "Deletar Arquivo"
-
-msgid "Delete Saves"
-msgstr "Deletar Jogo salvo"
-
-msgid "Delete this save file? Deleted files can not be restored."
-msgstr "Quer mesmo deletar esse jogo salvo? Arquivos deletados não podem ser restaurados."
-
 msgid "Directory name is too long!"
 msgstr "Nome do diretório é muito longo!"
 
 msgid "Disabled"
 msgstr "Desativado"
 
-msgid "DISABLED"
-msgstr "DESATIVADO"
-
 msgid "under the terms of the GNU General Public License (GPL) Version 2."
 msgstr "Sob os termos da Licença Pública Geral GNU (GPL) Versão 2."
-
-msgid "Don't Save"
-msgstr "Não Salvar"
 
 msgid "Down"
 msgstr "Para Baixo"
@@ -202,20 +112,11 @@ msgstr "Para Baixo"
 msgid "DOWN"
 msgstr "PARA BAIXO"
 
-msgid "Downloading..."
-msgstr "Baixando..."
-
 msgid "Dutch"
 msgstr "Holandês"
 
-msgid "Empty or invalid ZIP file!"
-msgstr "Arquivo ZIP vazio ou inválido!"
-
 msgid "Enabled"
 msgstr "Ativado"
-
-msgid "ENABLED"
-msgstr "ATIVADO"
 
 msgid "English"
 msgstr "Inglês"
@@ -256,26 +157,11 @@ msgstr "Ação ao Sair"
 msgid "Failed to connect to network share."
 msgstr "Falha ao conectar no compartilhamento de rede."
 
-msgid "Feb"
-msgstr "Fev"
-
 msgid "FDS BIOS file is invalid!"
 msgstr "Arquivo BIOS do FDS (Famicom Disk System) é inválido!"
 
 msgid "FDS BIOS file not found!"
 msgstr "Arquivo BIOS do FDS (Famicom Disk System) não foi encontrado!"
-
-msgid "Filtered"
-msgstr "Filtrado"
-
-msgid "Filtered (Sharp)"
-msgstr "Filtrado (Nítido)"
-
-msgid "Filtered (Soft)"
-msgstr "Filtrado (Suave)"
-
-msgid "Filtering"
-msgstr "Filtragem"
 
 msgid "Fire"
 msgstr "Atirar"
@@ -286,23 +172,11 @@ msgstr "Arquivo de fonte é muito largo!"
 msgid "French"
 msgstr "Francês"
 
-msgid "Fri"
-msgstr "Sex"
-
-msgid "GBA Screen Zoom"
-msgstr "Zoom da Tela do GBA"
-
 msgid "Game Genie ROM not found!"
 msgstr "Arquivo ROM do Game Genie não foi encontrado!"
 
 msgid "Game Settings"
 msgstr "Configurações"
-
-msgid "Game Settings - Audio"
-msgstr "Configurações - Áudio"
-
-msgid "Game Settings - Button Mappings"
-msgstr "Configurações - Mapeamento dos Botões"
 
 msgid "Game Settings - Cheats"
 msgstr "Configurações - Trapaças"
@@ -313,17 +187,8 @@ msgstr "Configurações - Vídeo"
 msgid "Game Timing"
 msgstr "Região"
 
-msgid "Game Genie DISABLED"
-msgstr "Game Genie DESATIVADO"
-
-msgid "Game Genie ENABLED"
-msgstr "Game Genie ATIVADO"
-
 msgid "GameCube Controller"
 msgstr "Controle do GameCube"
-
-msgid "Gaussian (Accurate)"
-msgstr "Gaussian (Fiel ao Super Nintendo)"
 
 msgid "German"
 msgstr "Alemão"
@@ -343,44 +208,14 @@ msgstr "Inserir Moeda"
 msgid "Insert Coin / Switch Disk"
 msgstr "Inserir Moeda / Trocar de Disco"
 
-msgid "Interpolation"
-msgstr "Interpolação"
-
-msgid "Invalid file size!"
-msgstr "Tamanho do arquivo é inválido!"
-
 msgid "Invalid game file!"
 msgstr "Arquivo de jogo é inválido!"
-
-msgid "Invalid network settings - Check settings.xml."
-msgstr "Configurações de rede inválidas - Verifique o Settings.xml."
-
-msgid "Invalid network settings - Share IP is blank."
-msgstr "Configurações de rede inválidas - IP de compartilhamento está em branco."
-
-msgid "Invalid network settings - Share name is blank."
-msgstr "Configurações de rede inválidas - Nome de compartilhamento está em branco."
-
-msgid "Invalid save file"
-msgstr "Arquivo de jogo salvo é inválido"
-
-msgid "Invalid state file"
-msgstr "Arquivo de state é inválido."
 
 msgid "Italian"
 msgstr "Italiano"
 
 msgid "Japanese"
 msgstr "Japônes"
-
-msgid "Justifier"
-msgstr "Konami Justifier"
-
-msgid "Justifier - GameCube Controller"
-msgstr "Konami Justifier - Controle do GameCube"
-
-msgid "Justifier - Wiimote"
-msgstr "Konami Justifier - Wiimote"
 
 msgid "Korean"
 msgstr "Coreano"
@@ -391,20 +226,11 @@ msgstr "L"
 msgid "Language"
 msgstr "Idioma"
 
-msgid "Languages Folder"
-msgstr "Pasta de Idiomas"
-
 msgid "Left"
 msgstr "Esquerda"
 
 msgid "LEFT"
 msgstr "ESQUERDA"
-
-msgid "Left Button"
-msgstr "Botão Esquerdo"
-
-msgid "Linear"
-msgstr "Linear"
 
 msgid "Load"
 msgstr "Carregar"
@@ -415,17 +241,8 @@ msgstr "Dispositivo de Carregamento"
 msgid "Load Folder"
 msgstr "Pasta de Carregamento"
 
-msgid "Load Game"
-msgstr "Carregar Jogo"
-
-msgid "Loading"
-msgstr "Carregando"
-
 msgid "Loading DVD..."
 msgstr "Carregando DVD..."
-
-msgid "Loading patch..."
-msgstr "Carregando Patch..."
 
 msgid "Loading..."
 msgstr "Carregando..."
@@ -433,29 +250,14 @@ msgstr "Carregando..."
 msgid "Main Menu"
 msgstr "Menu Principal"
 
-msgid "Match GC Controls"
-msgstr "Igualar aos Controles do GameCube"
-
-msgid "Match Wii Controls"
-msgstr "Igualar aos Controles do Wii"
-
 msgid "Maximum filepath length reached!"
 msgstr "Tamanho máximo do caminho de arquivo alcançado!"
-
-msgid "May"
-msgstr "Mai"
-
-msgid "Menu artwork"
-msgstr "Ilustrações do Menu"
 
 msgid "Menu sound"
 msgstr "Sons do Menu"
 
 msgid "MINUS"
 msgstr "MENOS (-)"
-
-msgid "Mon"
-msgstr "Seg"
 
 msgid "Music Volume"
 msgstr "Volume da Música "
@@ -487,9 +289,6 @@ msgstr "Novo"
 msgid "New Snapshot"
 msgstr "Nova Snapshop"
 
-msgid "New SRAM"
-msgstr "Novo SRAM"
-
 msgid "No"
 msgstr "Não"
 
@@ -499,38 +298,17 @@ msgstr "Sem dados para salvar!"
 msgid "No disc inserted!"
 msgstr "Sem disco inserido!"
 
-msgid "No SRAM data to save!"
-msgstr "Sem dados SRAM para salvar!"
-
-msgid "No game saves found."
-msgstr "Nenhum jogo salvo encontrado."
-
 msgid "None"
 msgstr "Nenhum"
 
-msgid "Oct"
-msgstr "Out"
-
 msgid "Official Site: https://github.com/dborth/fceugx"
 msgstr "Site Oficial: https://github.com/dborth/fceugx"
-
-msgid "Official Site: https://github.com/dborth/snes9xgx"
-msgstr "Site Oficial: https://github.com/dborth/snes9xgx"
-
-msgid "Official Site: https://github.com/dborth/vbagx"
-msgstr "Site Oficial: https://github.com/dborth/vbagx"
 
 msgid "Out of memory!"
 msgstr "Memória insuficiente!"
 
 msgid "Out of memory: too many files!"
 msgstr "Memória insuficiente: há arquivos demais!"
-
-msgid "Palette saved"
-msgstr "Paleta de cores salva"
-
-msgid "Partial Stretch"
-msgstr "Esticamento parcial"
 
 msgid "Please Wait"
 msgstr "Por favor aguarde"
@@ -540,30 +318,6 @@ msgstr "MAIS (+)"
 
 msgid "Portuguese"
 msgstr "Português"
-
-msgid "Power off Wii"
-msgstr "Desligar o Wii"
-
-msgid "Preferences saved"
-msgstr Configurações foram salvas"
-
-msgid "Press any button on the Classic Controller now. Press Home to clear the existing mapping."
-msgstr "Pressione qualquer botão no Classic Controller. Pressione Home para limpar o mapeamento atual."
-
-msgid "Press any button on the GameCube Controller now. Press Home or the C-Stick in any direction to clear the existing mapping."
-msgstr "Pressione qualquer botão no Controle do GameCube. Pressione Home ou o Analógico Direito em qualquer direção para limpar o mapeamento atual."
-
-msgid "Press any button on the GameCube Controller now. Press the C-Stick in any direction to clear the existing mapping."
-msgstr "Pressione qualquer botão no Controle do GameCube. Pressione o Analógico Direito em qualquer direção para limpar o mapeamento existente."
-
-msgid "Press any button on the Wii U Pro Controller now. Press Home to clear the existing mapping."
-msgstr "Pressione qualquer botão no Wii U Pro Controller. Pressione Home para limpar o mapeamento existente."
-
-msgid "Press any button on the Wiimote now. Press Home to clear the existing mapping."
-msgstr "Pressione qualquer botão no WiiMote. Pressione Home para limpar o mapeamento atual."
-
-msgid "Press any button on the Wiimote or Nunchuk now. Press Home to clear the existing mapping."
-msgstr "Pressione qualquer botão no WiiMote ou Nunchuck. Pressione Home para limpar qualquer mapeamento existente."
 
 msgid "Progressive (480p)"
 msgstr "Progressivo (480p)"
@@ -583,23 +337,14 @@ msgstr "Quer mesmo sair desse jogo? Qualquer progresso não-salvo será perdido.
 msgid "R TRIG"
 msgstr "R"
 
-msgid "RAM saving is not available for FDS games!"
-msgstr "Salvar em RAM não está disponível para jogos FDS (Famicom Disk System)!"
-
 msgid "Reboot"
 msgstr "Reiniciar"
-
-msgid "Rendering"
-msgstr "Renderização"
 
 msgid "Reset"
 msgstr "Resetar"
 
 msgid "Reset Game"
 msgstr "Resetar Jogo"
-
-msgid "Reset this game? Any unsaved progress will be lost."
-msgstr "Quer mesmo reiniciar esse jogo? Qualquer progresso não-salvo será perdido."
 
 msgid "Reset Mappings"
 msgstr "Resetar o Mapeamento"
@@ -617,67 +362,31 @@ msgid "Return to Wii Menu"
 msgstr "Voltar ao Menu do Wii"
 
 msgid "Right"
-msgstr "Direita”
+msgstr "Direita"
 
 msgid "RIGHT"
 msgstr "DIREITA"
 
-msgid "Right Button"
-msgstr "Botão Direito"
-
 msgid "Rumble"
 msgstr "Vibração"
-
-msgid "Sat"
-msgstr "Sab"
-
-msgid "Save"
-msgstr "Salvar"
 
 msgid "Save a new Preview Screenshot? Current Screenshot image will be overwritten."
 msgstr "Quer salvar uma nova captura de tela? A captura atual será sobrescrita. "
 
 msgid "Save Device"
-msgstr "Dispositivo de Jogo salvo"
+msgstr "Dispositivo de Salvamento"
 
 msgid "Save failed!"
 msgstr "Falha ao salvar!"
 
-msgid "Save file not found"
-msgstr "Arquivo de Jogo salvo não foi encontrado"
-
 msgid "Save Folder"
-msgstr "Pasta de Jogo salvo"
-
-msgid "Save Game"
-msgstr "Salvar o Jogo"
-
-msgid "Save RAM and State?"
-msgstr "Salvar em RAM e State? "
-
-msgid "Save Snapshot?"
-msgstr "Salvar Snapshot?"
-
-msgid "Save SRAM and Snapshot?"
-msgstr "Salvar em SRAM e Snapshot?"
-
-msgid "Save State?"
-msgstr "Salvar State?"
+msgstr "Pasta de Salvamento"
 
 msgid "Save successful"
 msgstr "Salvo com sucesso."
 
-msgid "Saving"
-msgstr "Salvando..."
-
-msgid "Saving preferences..."
-msgstr "Salvando as configurações..."
-
 msgid "Saving..."
 msgstr "Salvando..."
-
-msgid "Scaling"
-msgstr "Formato"
 
 msgid "Scanlines"
 msgstr "Scanline"
@@ -697,9 +406,6 @@ msgstr "Capturas da Tela"
 msgid "Screenshots Folder"
 msgstr "Pasta de Capturas da Tela"
 
-msgid "Seek error!"
-msgstr "Erro de posicionamento!"
-
 msgid "SD Card"
 msgstr "Cartão SD"
 
@@ -715,71 +421,11 @@ msgstr "Configurações"
 msgid "Settings - Menu"
 msgstr "Configurações - Menu"
 
-msgid "Settings - Network"
-msgstr "Configurações - Rede"
-
-msgid "Settings - Saving & Loading"
-msgstr "Configurações - Salvar & Carregar"
-
-msgid "Sep"
-msgstr "Set"
-
 msgid "Shift"
 msgstr "Maius."
 
-msgid "Show Framerate"
-msgstr "Mostrar FPS"
-
-msgid "Show Local Time"
-msgstr "Mostrar Tempo Local"
-
-msgid "SMB Share IP"
-msgstr "IP do SMB"
-
-msgid "SMB Share Name"
-msgstr "Nome do SMB"
-
-msgid "SMB Share Password"
-msgstr "Senha do SMB"
-
-msgid "SMB Share Username"
-msgstr "Usuário do SMB"
-
 msgid "Snapshot"
 msgstr "Posição Salva"
-
-msgid "Snapshot (auto)"
-msgstr "Posição Salva (auto)"
-
-msgid "SNES Controller"
-msgstr "Controle do Super Nintendo"
-
-msgid "SNES Controllers (2)"
-msgstr " Controle do Super Nintendo (2)"
-
-msgid "SNES Controllers (4)"
-msgstr " Controle do Super Nintendo (4)"
-
-msgid "SNES Controller - Classic Controller"
-msgstr "Controle do Super Nintendo - Classic Controller"
-
-msgid "SNES Controller - GameCube Controller"
-msgstr "Controle do Super Nintendo - Controle do GameCube"
-
-msgid "SNES Controller - Nunchuk + Wiimote"
-msgstr "Controle do Super Nintendo - Nunchuk + WiiMote"
-
-msgid "SNES Controller - Wiimote"
-msgstr "Controle do Super Nintendo - WiiMote"
-
-msgid "SNES Mouse"
-msgstr "Mouse do Super Nintendo "
-
-msgid "SNES Mouse - GameCube Controller"
-msgstr "Mouse do Super Nintendo - Controle do GameCube"
-
-msgid "SNES Mouse - Wiimote"
-msgstr "Mouse do Super Nintendo - WiiMote"
 
 msgid "Sound Effects Volume"
 msgstr "Volume dos Efeitos Sonoros"
@@ -790,56 +436,11 @@ msgstr "Espanhol"
 msgid "Sprite Limit"
 msgstr "Limite de sprites"
 
-msgid "SRAM file not found"
-msgstr "Arquivo SRAM não foi encontrado"
-
-msgid "State"
-msgstr "State"
-
-msgid "State (Auto)"
-msgstr "State (Auto)"
-
-msgid "State file not found"
-msgstr "Arquivo de State não foi encontrado"
-
-msgid "Stretch to Fit"
-msgstr "Esticar para Encaixar"
-
-msgid "Sun"
-msgstr "Dom"
-
-msgid "SuperFX Overclock"
-msgstr "Overclock SuperFX"
-
-msgid "Super Scope"
-msgstr "Super Scope"
-
-msgid "Super Scope - GameCube Controller"
-msgstr "Super Scope - Controle do GameCube"
-
-msgid "Super Scope - Wiimote"
-msgstr "Super Scope - WiiMote"
-
 msgid "The current IOS has been altered (fake-signed). Functionality and/or stability may be adversely affected."
 msgstr "A IOS atual foi alterada (feita falsa assinatura). Funcionalidade e/ou estabilidade pode ser negativamente afetada."
 
 msgid "The current IOS is unsupported. Functionality and/or stability may be adversely affected."
 msgstr "A IOS atual não é suportada. Funcionalidade e/ou estabilidade pode ser negativamente afetada."
-
-msgid "This software is open source and may be copied, distributed, or modified "
-msgstr "Esse programa é em código aberto e poderá ser copiado, distribuído ou modificado."
-
-msgid "Thu"
-msgstr "Qui"
-
-msgid "Tue"
-msgstr "Ter"
-
-msgid "Turbo Off"
-msgstr "Turbo Desativado"
-
-msgid "Turbo On"
-msgstr "Turbo Ativado"
 
 msgid "Turkish"
 msgstr "Turco"
@@ -847,29 +448,11 @@ msgstr "Turco"
 msgid "Unable to initialize network!"
 msgstr "Não foi possível inicializar rede!"
 
-msgid "Unable to locate a load device!"
-msgstr "Não foi possível localizar o dispositivo de carregamento!"
-
-msgid "Unable to locate a save device!"
-msgstr "Não foi possível localizar o dispositivo de jogo salvo!"
-
-msgid "Unable to open snapshot!"
-msgstr "Não foi possível carregar a snapshot!"
-
-msgid "Unfiltered"
-msgstr "Sem Filtro"
-
 msgid "Unknown file type!"
 msgstr "Tipo de arquivo desconhecido!"
 
 msgid "Unrecognized DVD format."
 msgstr "Formato de DVD desconhecido. "
-
-msgid "Unrecognized file extension!"
-msgstr "Extensão de arquivo desconhecida!"
-
-msgid "Unzipping..."
-msgstr "Extraindo..."
 
 msgid "Up"
 msgstr "Para Cima"
@@ -880,21 +463,6 @@ msgstr "PARA CIMA"
 msgid "Up One Level"
 msgstr "Subir um nível"
 
-msgid "Update Available"
-msgstr "Atualização Disponível"
-
-msgid "Update failed!"
-msgstr "Falha ao atualizar!"
-
-msgid "Update later"
-msgstr "Atualizar depois"
-
-msgid "Update now"
-msgstr "Atualizar agora"
-
-msgid "Update successful!"
-msgstr "Atualizado com sucesso!"
-
 msgid "USB drive not found!"
 msgstr "Dispositivo USB não foi encontrado!"
 
@@ -903,21 +471,6 @@ msgstr "Dispositivo USB"
 
 msgid "Video"
 msgstr "Vídeo"
-
-msgid "Video Mode"
-msgstr "Modo de Vídeo"
-
-msgid "VM8: Unknown page type!"
-msgstr "VM8: tipo de página desconhecida!"
-
-msgid "VM16: Unknown page type!"
-msgstr "VM16: tipo de página desconhecida!"
-
-msgid "VM32: Unknown page type!"
-msgstr "VM32: tipo de página desconhecida!"
-
-msgid "Wed"
-msgstr "Qua"
 
 msgid "Wiimote Orientation"
 msgstr "Orientação do WiiMote"
@@ -930,3 +483,705 @@ msgstr "Zapper"
 
 msgid "Zapper Crosshair"
 msgstr "Mira da Zapper"
+
+msgid " "
+msgstr ""
+
+msgid "%s saved"
+msgstr "%s salvo"
+
+msgid "%s updated"
+msgstr "%s atualizado"
+
+msgid "%s uses %s"
+msgstr "%s usa %s"
+
+msgid "%s uses the default: %s"
+msgstr "%s usa o padrão: %s"
+
+msgid "%s will do nothing"
+msgstr "%s não fará nada"
+
+msgid "%s will do nothing."
+msgstr "%s não fará nada."
+
+msgid "2xBR"
+msgstr ""
+
+msgid "2xBR-lv1"
+msgstr ""
+
+msgid "7z decompression failed: %s"
+msgstr "Falha na descompressão 7z: %s"
+
+msgid "A changes what %s does"
+msgstr "A altera o que %s faz"
+
+msgid "A chooses the controller to map"
+msgstr "A escolhe o controle a mapear"
+
+msgid "A chooses the device being emulated"
+msgstr "A escolhe o dispositivo emulado"
+
+msgid "A puts these buttons back to their defaults"
+msgstr "A restaura estes botões para o padrão"
+
+msgid "AUTO"
+msgstr ""
+
+msgid "All %d backup slots are in use. Delete one to make room."
+msgstr "Todos os %d espaços de backup estão em uso. Exclua um para liberar espaço."
+
+msgid "All 99 snapshot slots are in use. Delete one to make room."
+msgstr "Todos os 99 espaços de posição salva estão em uso. Exclua um para liberar espaço."
+
+msgid "Archive contains too many files."
+msgstr "O arquivo compactado contém arquivos demais."
+
+msgid "Aspect Ratio Correction"
+msgstr "Correção da proporção de tela"
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "Auto Snapshot"
+msgstr "Posição salva automática"
+
+msgid "Automatic"
+msgstr "Automático"
+
+msgid "Autosave"
+msgstr "Salvamento automático"
+
+msgid "BUTTONS"
+msgstr "BOTÕES"
+
+msgid "Backup %d"
+msgstr "Backup %d"
+
+msgid "Backups"
+msgstr "Backups"
+
+msgid "Bilinear Filtering"
+msgstr "Filtragem bilinear"
+
+msgid "Buttons"
+msgstr "Botões"
+
+msgid "CONTROLLER"
+msgstr ""
+
+msgid "Cancelling..."
+msgstr "Cancelando..."
+
+msgid "Cartridge Save"
+msgstr "Salvamento do cartucho"
+
+msgid "Cartridge Save not found"
+msgstr "Salvamento do cartucho não encontrado"
+
+msgid "Cartridge Saves are not available for FDS games!"
+msgstr "Os salvamentos de cartucho não estão disponíveis para jogos FDS!"
+
+msgid "Catalan"
+msgstr "Catalão"
+
+msgid "Cheats (none)"
+msgstr "Trapaças (nenhuma)"
+
+msgid "Check settings.xml."
+msgstr "Verifique o settings.xml."
+
+msgid "Choose 'Pressed button', then press the button you want on the %s."
+msgstr "Escolha «Botão pressionado» e pressione o botão desejado (%s)."
+
+msgid "Classic Controller"
+msgstr ""
+
+msgid "Composite Direct (FBX)"
+msgstr ""
+
+msgid "Copy the cartridge's save now"
+msgstr "Copiar agora o salvamento do cartucho"
+
+msgid "Copy, or restore one of %d"
+msgstr "Copiar ou restaurar um dos %d"
+
+msgid "D-PAD"
+msgstr "DIRECIONAL"
+
+msgid "DDT"
+msgstr ""
+
+msgid "DVD"
+msgstr ""
+
+msgid "Default (All Enabled)"
+msgstr "Padrão (tudo ativado)"
+
+msgid "Default (Right Stick)"
+msgstr "Padrão (analógico direito)"
+
+msgid "Delete %s?"
+msgstr "Excluir %s?"
+
+msgid "Dendy"
+msgstr ""
+
+msgid "Device not found!"
+msgstr "Dispositivo não encontrado!"
+
+msgid "Digital Prime (FBX)"
+msgstr ""
+
+msgid "EMULATING"
+msgstr "EMULANDO"
+
+msgid "Empty"
+msgstr "Vazio"
+
+msgid "Empty until you play"
+msgstr "Vazio até você jogar"
+
+msgid "Emulation"
+msgstr "Emulação"
+
+msgid "Error loading font!"
+msgstr "Erro ao carregar a fonte!"
+
+msgid "FCE Ultra GX GameCube"
+msgstr ""
+
+msgid "Failed to read file data."
+msgstr "Não foi possível ler os dados do arquivo."
+
+msgid "File is corrupt (CRC mismatch)."
+msgstr "O arquivo está corrompido (erro de CRC)."
+
+msgid "File is corrupt."
+msgstr "O arquivo está corrompido."
+
+msgid "File uses too high of compression settings (dictionary size is too large)."
+msgstr "O arquivo usa configurações de compressão altas demais (dicionário grande demais)."
+
+msgid "File uses unsupported compression settings."
+msgstr "O arquivo usa configurações de compressão não suportadas."
+
+msgid "Font file not found!"
+msgstr "Arquivo da fonte não encontrado!"
+
+msgid "Four Score: up to four players."
+msgstr "Four Score: até quatro jogadores."
+
+msgid "Game Genie"
+msgstr ""
+
+msgid "Game Settings - Emulation"
+msgstr "Configurações do jogo - Emulação"
+
+msgid "General Mappings"
+msgstr "Mapeamentos gerais"
+
+msgid "Go back to where you left off"
+msgstr "Voltar de onde parou"
+
+msgid "HOME"
+msgstr ""
+
+msgid "Hardware Softening"
+msgstr "Suavização por hardware"
+
+msgid "Home / Right Stick"
+msgstr "Home / analógico direito"
+
+msgid "Home clears it."
+msgstr "Home limpa."
+
+msgid "Home or the C-Stick clears it."
+msgstr "Home ou o C-Stick limpa."
+
+msgid "Horizontal"
+msgstr ""
+
+msgid "Invalid network settings - %s"
+msgstr "Configurações de rede inválidas - %s"
+
+msgid "It is not being updated in the current Save Mode. This can't be undone."
+msgstr "Não está sendo atualizado no modo de salvamento atual. Esta ação não pode ser desfeita."
+
+msgid "It will be overwritten with your progress right now."
+msgstr "Será sobrescrito com seu progresso atual."
+
+msgid "Jump back to this moment"
+msgstr "Voltar a este momento"
+
+msgid "Jump to this moment"
+msgstr "Ir para este momento"
+
+msgid "L+R+Start / 1+2+Plus"
+msgstr ""
+
+msgid "Like a real console: the game's own save is kept for you, and the game starts fresh each time."
+msgstr "Como num console de verdade: o salvamento do próprio jogo é mantido e o jogo recomeça do zero toda vez."
+
+msgid "Logo"
+msgstr ""
+
+msgid "Magnum (FBX)"
+msgstr ""
+
+msgid "Make Backup"
+msgstr "Criar backup"
+
+msgid "Make a copy of the save"
+msgstr "Fazer uma cópia do salvamento"
+
+msgid "Manual"
+msgstr "Manual"
+
+msgid "Manual Snapshot"
+msgstr "Posição salva manual"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Menu Toggle"
+msgstr "Alternar menu"
+
+msgid "Minus"
+msgstr ""
+
+msgid "More than one NES ROM found in this file. Only files with one ROM are supported."
+msgstr "Mais de uma ROM NES encontrada neste arquivo. Apenas arquivos com uma ROM são suportados."
+
+msgid "Move over a button to see what it uses"
+msgstr "Passe sobre um botão para ver o que ele usa"
+
+msgid "Move over a kind to see its choices"
+msgstr "Passe sobre um tipo para ver as opções"
+
+msgid "NES Classic (FBX-FS)"
+msgstr ""
+
+msgid "NES Zapper light gun."
+msgstr "Pistola de luz NES Zapper."
+
+msgid "NTSC"
+msgstr ""
+
+msgid "NTSC (480i)"
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "Network share not connected!"
+msgstr "Compartilhamento de rede não conectado!"
+
+msgid "Next time you open this game it starts from its Cartridge Save, or from the beginning. This can't be undone."
+msgstr "Na próxima vez que abrir este jogo, ele começará do salvamento do cartucho ou do início. Esta ação não pode ser desfeita."
+
+msgid "No NES ROMs found in this file."
+msgstr "Nenhuma ROM NES encontrada neste arquivo."
+
+msgid "No game save file"
+msgstr "Sem arquivo de salvamento do jogo"
+
+msgid "No image"
+msgstr "Sem imagem"
+
+msgid "No snapshots yet"
+msgstr "Ainda não há posições salvas"
+
+msgid "Not saved yet"
+msgstr "Ainda não salvo"
+
+msgid "Not updated while Save Mode is Cartridge Save."
+msgstr "Não é atualizado enquanto o modo de salvamento for «Salvamento do cartucho»."
+
+msgid "Not updated while Save Mode is Manual."
+msgstr "Não é atualizado enquanto o modo de salvamento for «Manual»."
+
+msgid "Nothing is saved or loaded unless you do it yourself."
+msgstr "Nada é salvo ou carregado a menos que você faça."
+
+msgid "Now: %s"
+msgstr "Agora: %s"
+
+msgid "Nunchuk + Wiimote"
+msgstr ""
+
+msgid "OK"
+msgstr "OK"
+
+msgid "OTHER"
+msgstr "OUTROS"
+
+msgid "Off"
+msgstr "Desativado"
+
+msgid "On"
+msgstr "Ativado"
+
+msgid "Optional save point"
+msgstr "Ponto de salvamento opcional"
+
+msgid "Original (240p)"
+msgstr ""
+
+msgid "Original FCE"
+msgstr ""
+
+msgid "Output Mode"
+msgstr "Modo de saída"
+
+msgid "Overwrite with your progress"
+msgstr "Sobrescrever com seu progresso"
+
+msgid "PAL"
+msgstr ""
+
+msgid "PAL (50Hz)"
+msgstr ""
+
+msgid "PAL (60Hz)"
+msgstr ""
+
+msgid "PC-10"
+msgstr ""
+
+msgid "PVM Style D93 (FBX)"
+msgstr ""
+
+msgid "Palette"
+msgstr ""
+
+msgid "Password"
+msgstr "Senha"
+
+msgid "Paused"
+msgstr "Pausado"
+
+msgid "Picks up exactly where you left off, as if you never turned the console off."
+msgstr "Continua exatamente de onde você parou, como se nunca tivesse desligado o console."
+
+msgid "Player %d"
+msgstr "Jogador %d"
+
+msgid "Player Mapping - Controller %d"
+msgstr "Atribuição de jogadores - Controle %d"
+
+msgid "Playing from"
+msgstr "Jogando de"
+
+msgid "Plus"
+msgstr ""
+
+msgid "PocketNES save file has more than one Cartridge Save."
+msgstr "O arquivo de salvamento do PocketNES tem mais de um salvamento de cartucho."
+
+msgid "PocketNES save file has no Cartridge Save."
+msgstr "O arquivo de salvamento do PocketNES não tem salvamento de cartucho."
+
+msgid "Power Off Wii"
+msgstr "Desligar o Wii"
+
+msgid "Press a button on the %s now."
+msgstr "Pressione agora um botão (%s)."
+
+msgid "Pressed button"
+msgstr "Botão pressionado"
+
+msgid "RAPID FIRE"
+msgstr "TIRO RÁPIDO"
+
+msgid "Remembers the exact moment, so you"
+msgstr "Guarda o momento exato, para você poder"
+
+msgid "Remove this backup"
+msgstr "Remover este backup"
+
+msgid "Remove this snapshot"
+msgstr "Remover esta posição salva"
+
+msgid "Replace"
+msgstr "Substituir"
+
+msgid "Replace %s?"
+msgstr "Substituir %s?"
+
+msgid "Replace with your progress now"
+msgstr "Substituir pelo seu progresso atual"
+
+msgid "Restore"
+msgstr "Restaurar"
+
+msgid "Restored Wii VC"
+msgstr ""
+
+msgid "SD"
+msgstr ""
+
+msgid "SD Gecko Slot A"
+msgstr ""
+
+msgid "SD Gecko Slot B"
+msgstr ""
+
+msgid "START"
+msgstr ""
+
+msgid "SYSTEM"
+msgstr "SISTEMA"
+
+msgid "Save Mode"
+msgstr "Modo de salvamento"
+
+msgid "Save Mode: %s"
+msgstr "Modo de salvamento: %s"
+
+msgid "Save Now"
+msgstr "Salvar agora"
+
+msgid "Save this moment"
+msgstr "Salvar este momento"
+
+msgid "Saved %s"
+msgstr "Salvo: %s"
+
+msgid "Saved inside your snapshots"
+msgstr "Salvo dentro das suas posições salvas"
+
+msgid "Saved when you leave the game, or when you save it."
+msgstr "Salvo ao sair do jogo ou quando você salvar."
+
+msgid "Saved when you leave the game, or when you update it."
+msgstr "Salvo ao sair do jogo ou quando você atualizar."
+
+msgid "Saves"
+msgstr "Salvamentos"
+
+msgid "Saves when you do"
+msgstr "Salva quando você fizer"
+
+msgid "Scale2x"
+msgstr ""
+
+msgid "Scanline Overlay"
+msgstr "Sobreposição de linhas"
+
+msgid "Select"
+msgstr ""
+
+msgid "Settings - Network Share"
+msgstr "Configurações - Compartilhamento de Rede"
+
+msgid "Settings - Storage"
+msgstr "Configurações - Armazenamento"
+
+msgid "Share IP is blank."
+msgstr "O IP do compartilhamento está vazio."
+
+msgid "Share name is blank."
+msgstr "O nome do compartilhamento está vazio."
+
+msgid "Sharp"
+msgstr "Nítido"
+
+msgid "Smooth (FBX)"
+msgstr ""
+
+msgid "Snapshot %d"
+msgstr "Posição salva %d"
+
+msgid "Snapshot not found"
+msgstr "Posição salva não encontrada"
+
+msgid "Soft"
+msgstr "Suave"
+
+msgid "SoftDev, askot,"
+msgstr ""
+
+msgid "Sony CXA"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Start fresh next time"
+msgstr "Recomeçar do zero na próxima vez"
+
+msgid "Storage"
+msgstr "Armazenamento"
+
+msgid "Storage device not found!"
+msgstr "Dispositivo de armazenamento não encontrado!"
+
+msgid "Swedish"
+msgstr "Sueco"
+
+msgid "The Auto Snapshot couldn't be loaded. The Cartridge Save was loaded instead."
+msgstr "Não foi possível carregar a posição salva automática. O salvamento do cartucho foi carregado."
+
+msgid "The Auto Snapshot couldn't be loaded. The game starts from the beginning."
+msgstr "Não foi possível carregar a posição salva automática. O jogo começa do início."
+
+msgid "The Snapshot couldn't be loaded"
+msgstr "Não foi possível carregar a posição salva"
+
+msgid "This can't be undone."
+msgstr "Esta ação não pode ser desfeita."
+
+msgid "This game doesn't have its own save feature. Use snapshots to save."
+msgstr "Este jogo não tem função de salvamento própria. Use posições salvas para salvar."
+
+msgid "This is the snapshot you started from. This can't be undone."
+msgstr "Esta é a posição salva da qual você começou. Esta ação não pode ser desfeita."
+
+msgid "This software is open source and may be copied, distributed, or modified"
+msgstr "Este software é de código aberto e pode ser copiado, distribuído ou modificado"
+
+msgid "Turbo Mode"
+msgstr "Modo turbo"
+
+msgid "Turbo Mode Button"
+msgstr "Botão do modo turbo"
+
+msgid "Turbo mode and the menu toggle"
+msgstr "Modo turbo e alternar menu"
+
+msgid "Two controllers, for one or two players."
+msgstr "Dois controles, para um ou dois jogadores."
+
+msgid "USB"
+msgstr ""
+
+msgid "USB Mass Storage 2"
+msgstr "Dispositivo USB 2"
+
+msgid "USB Mass Storage 3"
+msgstr "Dispositivo USB 3"
+
+msgid "USB Storage 1"
+msgstr "Armazenamento USB 1"
+
+msgid "USB Storage 2"
+msgstr "Armazenamento USB 2"
+
+msgid "USB Storage 3"
+msgstr "Armazenamento USB 3"
+
+msgid "USB drive 2 not found!"
+msgstr "Unidade USB 2 não encontrada!"
+
+msgid "USB drive 3 not found!"
+msgstr "Unidade USB 3 não encontrada!"
+
+msgid "USING"
+msgstr "USANDO"
+
+msgid "Unable to mount device."
+msgstr "Não foi possível montar o dispositivo."
+
+msgid "Unassign"
+msgstr "Remover"
+
+msgid "Unsupported drive format. Use FAT32, exFAT or NTFS."
+msgstr "Formato de unidade não suportado. Use FAT32, exFAT ou NTFS."
+
+msgid "Unsupported format - FAT32 is recommended."
+msgstr "Formato não suportado - recomenda-se FAT32."
+
+msgid "Unsupported format - please use FAT32/exFAT."
+msgstr "Formato não suportado - use FAT32/exFAT."
+
+msgid "Unsupported format."
+msgstr "Formato não suportado."
+
+msgid "Unsupported language!"
+msgstr "Idioma não suportado!"
+
+msgid "Update"
+msgstr "Atualizar"
+
+msgid "Upscaling"
+msgstr "Ampliação"
+
+msgid "Use the saved file in the game"
+msgstr "Usar o arquivo salvo no jogo"
+
+msgid "Use this as the cartridge's save"
+msgstr "Usar como salvamento do cartucho"
+
+msgid "Username"
+msgstr "Nome de usuário"
+
+msgid "Vertical"
+msgstr "Vertical"
+
+msgid "Waiting for a button..."
+msgstr "Aguardando um botão..."
+
+msgid "Wavebeam"
+msgstr ""
+
+msgid "What should %s use?"
+msgstr "O que %s deve usar?"
+
+msgid "Which controller is being emulated?"
+msgstr "Qual controle está sendo emulado?"
+
+msgid "Which controller is being mapped?"
+msgstr "Qual controle está sendo mapeado?"
+
+msgid "Which device is being emulated?"
+msgstr "Qual dispositivo está sendo emulado?"
+
+msgid "Wii U Gamepad"
+msgstr ""
+
+msgid "Wii U Pro Controller"
+msgstr ""
+
+msgid "Wii Virtual Console"
+msgstr ""
+
+msgid "Wiimote"
+msgstr ""
+
+msgid "Write the save to its file"
+msgstr "Gravar o salvamento no seu arquivo"
+
+msgid "ZAPPER"
+msgstr ""
+
+msgid "can jump back to it any time."
+msgstr "voltar a ele quando quiser."
+
+msgid "dsbomb, others"
+msgstr "dsbomb e outros"
+
+msgid "gg.rom has no graphics data!"
+msgstr "gg.rom não tem dados gráficos!"
+
+msgid "gg.rom is not a Game Genie ROM!"
+msgstr "gg.rom não é uma ROM Game Genie!"
+
+msgid "gg.rom is not a valid Game Genie ROM!"
+msgstr "gg.rom não é uma ROM Game Genie válida!"
+
+msgid "gg.rom is too small!"
+msgstr "gg.rom é pequeno demais!"
+
+msgid "hq2x"
+msgstr ""
+
+msgid "hq2x Bold"
+msgstr ""
+
+msgid "hq2x Soft"
+msgstr ""
+
+msgid "libogc / devkitPPC"
+msgstr ""

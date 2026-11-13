@@ -36,9 +36,7 @@
 #include "drivers/ogc/videofilters.h"
 #endif
 
-#ifdef HW_RVL
-	#include "drivers/ogc/wii/mem2.h"
-#elif HW_DOL
+#ifdef HW_DOL
 	#include "drivers/ogc/gamecube/vm/vmalloc.h"
 #endif
 
@@ -72,7 +70,11 @@ static void SaveAppDataBeforeRelease();
  * This is where it all happens!
  ***************************************************************************/
 
+#ifdef HW_RVL
 int main(int argc, char *argv[])
+#else
+int main(int, char *[])
+#endif
 {
 	PlatformConfig platformConfig;
 	platformConfig.canvasWidth = 640;
@@ -85,14 +87,11 @@ int main(int argc, char *argv[])
 	platform->setSaveHandler(SaveAppDataBeforeRelease);
 
 	InitFileOpThreads();
-	MountAllFAT();
 
 	void * decodeScratch = malloc(IMAGE_DECODE_SCRATCH_SIZE);
 	GuiImageData::setDecodeScratch(decodeScratch, IMAGE_DECODE_SCRATCH_SIZE);
 
 	fontSystem = new GuiTextRenderer(font_ttf, font_ttf_size, platform->getVideo()->getGlyphRenderer(), platform->getVideo()->getUIScale());
-	textTranslator = new GuiTextTranslator();
-	textTranslator->loadLanguage(en_lang, en_lang_size);
 
 	DefaultSettings();
 	ApplySettings();
@@ -102,8 +101,6 @@ int main(int argc, char *argv[])
 	// store path app was loaded from
 	if(argc > 0 && argv[0] != nullptr)
 		CreateAppPath(argv[0]);
-
-	InitMem2Manager();
 	#endif
 
 	savebuffer = (unsigned char *)memalign(FILE_BUFFER_ALIGN,SAVEBUFFERSIZE);
@@ -153,10 +150,14 @@ int main(int argc, char *argv[])
 		if(!autoboot) {
 			platform->getAudio()->startMenuAudio();
 
+			SetStickPointerEnabled(true); // In the menu the left stick moves the pointer; in the game it does not
+
 			if(!romLoaded)
 				MainMenu(MENU_GAMESELECTION);
 			else
 				MainMenu(MENU_GAME);
+
+			SetStickPointerEnabled(false);
 		}
 
 		platform->getAudio()->stopMenuAudio();
@@ -250,6 +251,11 @@ int main(int argc, char *argv[])
 		platform->getAudio()->stopEmulatorAudio();
 		TakeScreenshot();
 		MarkScreenshotCurrent();
+
+		// Left for the menu (not for good, which ExitApp() saves for): the first time, there is no Auto Snapshot yet
+		if(appRequest == AppRequest::MENU && !platform->isExiting())
+			AutoSnapshotOnFirstMenuReturn();
+
 		platform->getVideo()->startMenuVideo();
 	} // main loop
 	ExitApp();
@@ -276,6 +282,7 @@ static void SaveAppDataBeforeRelease()
 
 void ExitApp()
 {
+	platform->getInput()->haltRumble();
 	// Closed by the OS from the background: SaveAppDataBeforeRelease() has saved, and we can't write any more
 	if (platform->getStatus() != Status::Closed)
 		SaveAppData(true);

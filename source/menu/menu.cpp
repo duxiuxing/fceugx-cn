@@ -51,6 +51,7 @@
 #include "drivers/Thread.h"
 #include "drivers/Mutex.h"
 #include "drivers/Cond.h"
+#include "drivers/safestr.h"
 
 #if defined(HW_RVL) || defined(HW_DOL)
 #include "drivers/ogc/videofilters.h"
@@ -58,7 +59,6 @@
 
 #ifdef HW_RVL
 #include "drivers/ogc/wii/WiiPlatform.h"
-#include "drivers/ogc/wii/mem2.h"
 #elif HW_DOL
 #include "drivers/ogc/gamecube/GameCubePlatform.h"
 #endif
@@ -359,8 +359,23 @@ void ProgressOverlayState::update() {
 	}
 }
 
+// Held while a task runs on the worker thread: nothing on the page reacts to input, but the page is not dimmed
+static int guiInputBlocked = 0;
+
+struct GuiInputBlock
+{
+	GuiInputBlock() { guiInputBlocked++; }
+	~GuiInputBlock() { guiInputBlocked--; }
+	GuiInputBlock(const GuiInputBlock &) = delete;
+	GuiInputBlock & operator=(const GuiInputBlock &) = delete;
+};
+
 static void ProcessInputData() {
 	platform->getInput()->update();
+
+	// the progress overlay, once it is up, is the one thing that still reacts (its Cancel button)
+	if(guiInputBlocked > 0 && !menu->progressOverlayState.overlayShown)
+		return;
 
 	for(int i = 3; i >= 0; i--)
 		menu->mainWindow.update(controller[i]);
@@ -460,10 +475,12 @@ static void CreditsWindow()
 	snprintf(consoleDetails, sizeof(consoleDetails), "%s", platform->getConsoleDetails());
 	snprintf(memoryFreeInfo, sizeof(memoryFreeInfo), "%s", platform->getMemoryFreeInfo());
 
-	txt[i] = new GuiText(consoleDetails, 14, (PixelColor){0, 0, 0, 255});
+	txt[i] = new GuiText(nullptr, 14, (PixelColor){0, 0, 0, 255});
+	txt[i]->setRawText(consoleDetails);
 	txt[i]->setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
 	txt[i]->setPosition(-20,-66); i++;
-	txt[i] = new GuiText(memoryFreeInfo, 14, (PixelColor){0, 0, 0, 255});
+	txt[i] = new GuiText(nullptr, 14, (PixelColor){0, 0, 0, 255});
+	txt[i]->setRawText(memoryFreeInfo);
 	txt[i]->setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
 	txt[i]->setPosition(-20,-52); i++;
 
@@ -655,15 +672,7 @@ static int WindowPrompt(const char *title, const char *msg, const char *btn1Labe
 	btn1.setState(STATE::SELECTED);
 	btn1.setEffectGrow();
 
-	GuiText btn2Txt(btn2Label, 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape btn2Img(MenuButtonShape::NORMAL);
-	GuiButton btn2(MENU_BTN_NORMAL_W, MENU_BTN_NORMAL_H);
-	btn2.setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-	btn2.setPosition(-20, -25);
-	btn2.setLabel(&btn2Txt);
-	btn2.setImage(&btn2Img);
-	btn2.setTrigger(trigA);
-	btn2.setEffectGrow();
+	MenuButton btn2(MenuButtonShape::NORMAL, btn2Label, ALIGN_H::RIGHT, ALIGN_V::BOTTOM, -20, -25);
 
 	promptWindow.append(&dialogBoxImg);
 	promptWindow.append(&titleTxt);
@@ -856,15 +865,7 @@ static void OnScreenKeyboard(char * var, uint32_t maxlen)
 	okBtn.setTrigger(trigA);
 	okBtn.setEffectGrow();
 
-	GuiText cancelBtnTxt("Cancel", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape cancelBtnImg(MenuButtonShape::NORMAL);
-	GuiButton cancelBtn(MENU_BTN_NORMAL_W, MENU_BTN_NORMAL_H);
-	cancelBtn.setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-	cancelBtn.setPosition(-25, -25);
-	cancelBtn.setLabel(&cancelBtnTxt);
-	cancelBtn.setImage(&cancelBtnImg);
-	cancelBtn.setTrigger(trigA);
-	cancelBtn.setEffectGrow();
+	MenuButton cancelBtn(MenuButtonShape::NORMAL, "Cancel", ALIGN_H::RIGHT, ALIGN_V::BOTTOM, -25, -25);
 
 	MenuKeyboardBox keyboardBox;
 	keyboard.insert(&keyboardBox, 0);
@@ -925,15 +926,7 @@ SettingWindow(const char * title, GuiWindow * w)
 	okBtn.setTrigger(trigA);
 	okBtn.setEffectGrow();
 
-	GuiText cancelBtnTxt("Cancel", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape cancelBtnImg(MenuButtonShape::NORMAL);
-	GuiButton cancelBtn(MENU_BTN_NORMAL_W, MENU_BTN_NORMAL_H);
-	cancelBtn.setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-	cancelBtn.setPosition(-20, -25);
-	cancelBtn.setLabel(&cancelBtnTxt);
-	cancelBtn.setImage(&cancelBtnImg);
-	cancelBtn.setTrigger(trigA);
-	cancelBtn.setEffectGrow();
+	MenuButton cancelBtn(MenuButtonShape::NORMAL, "Cancel", ALIGN_H::RIGHT, ALIGN_V::BOTTOM, -20, -25);
 
 	promptWindow.append(&dialogBoxImg);
 	promptWindow.append(&titleTxt);
@@ -989,8 +982,8 @@ static bool ResolvePreviewImagePath(void *, int index, char * outPath, size_t ou
 
 	char imageFile[MAXJOLIET + 16];
 	snprintf(imageFile, sizeof(imageFile), "%s.png", imageBase);
-	platform->getFileSystem()->getPath(outPath, outPathSize, EmuSettings.loadDevice, getImageFolder(), imageFile);
-	return true;
+	// no image to show when the path to it does not fit
+	return platform->getFileSystem()->getPath(outPath, outPathSize, EmuSettings.loadDevice, getImageFolder(), imageFile);
 }
 
 // Fits the preview image inside its card (with a margin) and sizes the shadow behind it to match
@@ -1010,7 +1003,7 @@ static void OnPreviewImageChanged(void * context, GuiImage * target, bool isDefa
 }
 
 static int BrowserLoadFileTask(void *) { return BrowserLoadFile(); }
-static int BrowserChangeFolderTask(void * arg) { return BrowserChangeFolder(); }
+static int BrowserChangeFolderTask(void *) { return BrowserChangeFolder(); }
 
 struct ChangeInterfaceArgs
 {
@@ -1038,7 +1031,7 @@ static int AutoDetectDevicesTask(void *) { AutoDetectDevices(); return 0; }
  ***************************************************************************/
 static bool RunWithGuiUpdates(BgTaskFn task, int * result = nullptr, void * arg = nullptr)
 {
-	menu->mainWindow.setState(STATE::DISABLED);
+	GuiInputBlock block;
 
 	int r;
 	if(RunOnWorkerThread(task, arg))
@@ -1053,8 +1046,6 @@ static bool RunWithGuiUpdates(BgTaskFn task, int * result = nullptr, void * arg 
 	{
 		r = task(arg);
 	}
-
-	menu->mainWindow.setState(STATE::DEFAULT);
 
 	if(result)
 		*result = r;
@@ -1071,6 +1062,8 @@ static bool RunWithGuiUpdates(BgTaskFn task, int * result = nullptr, void * arg 
  ***************************************************************************/
 static bool WaitForQueuedTasks()
 {
+	GuiInputBlock block;
+
 	while(!WaitForBackgroundTasks(0))
 	{
 		if(!UpdateGui()) return false;
@@ -1259,7 +1252,10 @@ static int MenuGameSelection()
 	gameBrowser.resetState();
 	gameBrowser.fileList[0]->setState(STATE::SELECTED);
 	gameBrowser.triggerUpdate();
-	titleTxt.setText(inSz ? szname : "Choose Game");
+	if(inSz)
+		titleTxt.setRawText(szname);
+	else
+		titleTxt.setText("Choose Game");
 
 	while(selection == MENU_NONE)
 	{
@@ -1344,13 +1340,17 @@ static int MenuGameSelection()
 						break;
 					}
 
-					titleTxt.setText(inSz ? szname : "Choose Game");
+					if(inSz)
+						titleTxt.setRawText(szname);
+					else
+						titleTxt.setText("Choose Game");
 				}
 				else
 				{
 					menu->mainWindow.setState(STATE::DISABLED);
 
 					// the game being replaced is left for good: its autosave is written first
+					deviceChecking.beginLeave(); // the device thread winds down while the auto-save below runs
 					if(!AutoSaveLeavingGame()) return MENU_EXIT;
 					if(!WaitForQueuedTasks()) return MENU_EXIT; // for that write, and any other
 
@@ -1376,10 +1376,14 @@ static int MenuGameSelection()
 			}
 		}
 
-		if(settingsBtn.getState() == STATE::CLICKED)
+		if(settingsBtn.getState() == STATE::CLICKED) {
 			selection = MENU_SETTINGS;
-		else if(exitBtn.getState() == STATE::CLICKED)
+		}
+		else if(exitBtn.getState() == STATE::CLICKED) {
+			platform->getInput()->haltRumble();
+			deviceChecking.beginLeave();
 			platform->triggerExit();
+		}
 
 		#ifdef __WIIU__
 		if(hiddenHomeBtn.getState() == STATE::CLICKED) {
@@ -1409,10 +1413,7 @@ static void PlayerMappingWindowUpdate(void * ptr, int dir)
 		if(playerMapping[playerMappingChan] < 0)
 			playerMapping[playerMappingChan] = 3;
 
-		char playerNumber[20];
-		sprintf(playerNumber, "Player %d", playerMapping[playerMappingChan]+1);
-
-		settingText->setText(playerNumber);
+		settingText->setFormat("Player %d", playerMapping[playerMappingChan]+1);
 		b->resetState();
 	}
 }
@@ -1427,49 +1428,22 @@ static void PlayerMappingWindow(int chan)
 	GuiWindow * w = new GuiWindow(300,250);
 	w->setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
 
-	GuiTrigger trigLeft;
-	trigLeft.setButtonOnlyInFocusTrigger(-1, INPUT_BTN_LEFT);
+	MenuArrowButton arrowLeftBtn(SHAPE::TRIANGLE_LEFT, ALIGN_H::LEFT, ALIGN_V::MIDDLE, 0, 0, PlayerMappingWindowLeftClick);
 
-	GuiTrigger trigRight;
-	trigRight.setButtonOnlyInFocusTrigger(-1, INPUT_BTN_RIGHT);
+	MenuArrowButton arrowRightBtn(SHAPE::TRIANGLE_RIGHT, ALIGN_H::RIGHT, ALIGN_V::MIDDLE, 0, 0, PlayerMappingWindowRightClick);
 
-	MenuArrowImage arrowLeftImg(SHAPE::TRIANGLE_LEFT);
-	GuiButton arrowLeftBtn(MENU_ARROW_HIT_SHORT, MENU_ARROW_HIT_LONG);
-	arrowLeftBtn.setSoundOver(nullptr);
-	arrowLeftBtn.setSoundClick(nullptr);
-	arrowLeftBtn.setImage(&arrowLeftImg);
-	arrowLeftBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
-	arrowLeftBtn.setTrigger(trigA);
-	arrowLeftBtn.setTrigger(&trigLeft);
-	arrowLeftBtn.setSelectable(false);
-	arrowLeftBtn.setUpdateCallback(PlayerMappingWindowLeftClick);
-
-	MenuArrowImage arrowRightImg(SHAPE::TRIANGLE_RIGHT);
-	GuiButton arrowRightBtn(MENU_ARROW_HIT_SHORT, MENU_ARROW_HIT_LONG);
-	arrowRightBtn.setSoundOver(nullptr);
-	arrowRightBtn.setSoundClick(nullptr);
-	arrowRightBtn.setImage(&arrowRightImg);
-	arrowRightBtn.setAlignment(ALIGN_H::RIGHT, ALIGN_V::MIDDLE);
-	arrowRightBtn.setTrigger(trigA);
-	arrowRightBtn.setTrigger(&trigRight);
-	arrowRightBtn.setSelectable(false);
-	arrowRightBtn.setUpdateCallback(PlayerMappingWindowRightClick);
-
-	char playerNumber[20];
-	sprintf(playerNumber, "Player %d", playerMapping[playerMappingChan]+1);
-
-	settingText = new GuiText(playerNumber, 22, (PixelColor){0, 0, 0, 255});
+	settingText = new GuiText(nullptr, 22, (PixelColor){0, 0, 0, 255});
+	settingText->setFormat("Player %d", playerMapping[playerMappingChan]+1);
 
 	w->append(&arrowLeftBtn);
 	w->append(&arrowRightBtn);
 	w->append(settingText);
 
-	char title[50];
-	sprintf(title, "Player Mapping - Controller %d", chan+1);
+	const std::string title = TrFormat("Player Mapping - Controller %d", chan+1);
 
 	int previousPlayerMapping = playerMapping[playerMappingChan];
 
-	if(!SettingWindow(title,w))
+	if(!SettingWindow(title.c_str(),w))
 		playerMapping[playerMappingChan] = previousPlayerMapping; // undo changes
 
 	delete(w);
@@ -1507,6 +1481,9 @@ static void SelectButton(GuiWindow & page, GuiElement & button)
 	button.setState(STATE::SELECTED);
 }
 
+enum { SAVES_READY, SAVES_UNAVAILABLE, SAVES_QUIT };
+static int PrepareSaves();
+
 /****************************************************************************
  * MenuGame
  *
@@ -1528,7 +1505,8 @@ static int MenuGame()
 
 	char romTitle[512];
 	platform->getFileSystem()->nameToDisplay(romFilename, romTitle, sizeof(romTitle)); // raw name -> UTF-8 for display only
-	GuiText titleTxt(romTitle, 22, (PixelColor){255, 255, 255, 255});
+	GuiText titleTxt(nullptr, 22, (PixelColor){255, 255, 255, 255});
+	titleTxt.setRawText(romTitle);
 	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
 	titleTxt.setPosition(50,40);
 
@@ -1541,49 +1519,18 @@ static int MenuGame()
 	trigHome.setButtonOnlyTrigger(-1, INPUT_BTN_HOME);
 	trigB.setSecondaryTrigger();
 	
-	GuiText mappingBtnTxt("Button Mappings", 22, (PixelColor){0, 0, 0, 255});
-	mappingBtnTxt.setWrap(true, MENU_BTN_LARGE_W-30);
-	MenuButtonShape mappingBtnImg(MenuButtonShape::LARGE);
-	GuiImage mappingBtnIcon(&iconMappings);
-	GuiButton mappingBtn(MENU_BTN_LARGE_W, MENU_BTN_LARGE_H);
-	mappingBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	mappingBtn.setPosition(-200, 150);
-	mappingBtn.setLabel(&mappingBtnTxt);
-	mappingBtn.setImage(&mappingBtnImg);
-	mappingBtn.setIcon(&mappingBtnIcon);
-	mappingBtn.setTrigger(trigA);
-	mappingBtn.setEffectGrow();
+	MenuLargeButton mappingBtn("Button Mappings", &iconMappings, -200, 150, 30);
 
-	GuiText saveBtnTxt("Saves", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape saveBtnImg(MenuButtonShape::LARGE);
-	GuiImage saveBtnIcon(&iconSave);
-	GuiButton saveBtn(MENU_BTN_LARGE_W, MENU_BTN_LARGE_H);
-	saveBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	saveBtn.setPosition(0, 150);
-	saveBtn.setLabel(&saveBtnTxt);
-	saveBtn.setImage(&saveBtnImg);
-	saveBtn.setIcon(&saveBtnIcon);
-	saveBtn.setTrigger(trigA);
-	saveBtn.setEffectGrow();
+	MenuLargeButton saveBtn("Saves", &iconSave, 0, 150);
 
-	GuiText resetBtnTxt("Reset", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape resetBtnImg(MenuButtonShape::LARGE);
-	GuiImage resetBtnIcon(&iconReset);
-	GuiButton resetBtn(MENU_BTN_LARGE_W, MENU_BTN_LARGE_H);
-	resetBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	resetBtn.setPosition(200, 150);
-	resetBtn.setLabel(&resetBtnTxt);
-	resetBtn.setImage(&resetBtnImg);
-	resetBtn.setIcon(&resetBtnIcon);
-	resetBtn.setTrigger(trigA);
-	resetBtn.setEffectGrow();
+	MenuLargeButton resetBtn("Reset", &iconReset, 200, 150);
 
 	// Second row: the controller chip (a popover), Game Genie, and Game Settings
 	UiScope ui;
 	bool controllerRequest = false;
 	// Row 2 uses the same width and columns as the large buttons above it
 	const int row2W = MENU_BTN_LARGE_W;
-	GuiCard& controllerChip = MenuPopover_Chip(ui, row2W, "CONTROLLER", []{ return ControllerChipValue(); });
+	GuiCard& controllerChip = MenuPopover_Chip(ui, row2W, "CONTROLLER", [](UiText& t){ t.set(ControllerChipValue()); });
 	controllerChip.onClick([&controllerRequest]{ controllerRequest = true; });
 	controllerChip.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
 	controllerChip.setPosition(-200, 296);
@@ -1621,30 +1568,11 @@ static int MenuGame()
 	gameSettingsBtn.setTrigger(trigA);
 	gameSettingsBtn.setEffectGrow();
 
-	GuiText mainmenuBtnTxt("Main Menu", 22, (PixelColor){0, 0, 0, 255});
-	if(EmuSettings.autoloadGame) {
-		mainmenuBtnTxt.setText("Exit");
-	}
-	MenuButtonShape mainmenuBtnImg(MenuButtonShape::NORMAL);
-	GuiButton mainmenuBtn(MENU_BTN_NORMAL_W, MENU_BTN_NORMAL_H);
-	mainmenuBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::BOTTOM);
-	mainmenuBtn.setPosition(0, -35);
-	mainmenuBtn.setLabel(&mainmenuBtnTxt);
-	mainmenuBtn.setImage(&mainmenuBtnImg);
-	mainmenuBtn.setTrigger(trigA);
-	mainmenuBtn.setEffectGrow();
+	MenuButton mainmenuBtn(MenuButtonShape::NORMAL, EmuSettings.autoloadGame ? "Exit" : "Main Menu", ALIGN_H::CENTRE, ALIGN_V::BOTTOM, 0, -35);
 
-	GuiText closeBtnTxt("Close", 20, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape closeBtnImg(MenuButtonShape::SMALL);
-	GuiButton closeBtn(MENU_BTN_SMALL_W, MENU_BTN_SMALL_H);
-	closeBtn.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	closeBtn.setPosition(-50, 35);
-	closeBtn.setLabel(&closeBtnTxt);
-	closeBtn.setImage(&closeBtnImg);
-	closeBtn.setTrigger(trigA);
-	closeBtn.setTrigger(&trigHome);
+	MenuButton closeBtn(MenuButtonShape::SMALL, "Close", ALIGN_H::RIGHT, ALIGN_V::TOP, -50, 35, &trigHome, 20);
+	closeBtn.setSoundClick(nullptr);
 	closeBtn.setTrigger(&trigB);
-	closeBtn.setEffectGrow();
 
 	#ifndef HW_DOL
 	ControllerStatus controllerStatus(trigA);
@@ -1710,19 +1638,27 @@ static int MenuGame()
 
 		if(saveBtn.getState() == STATE::CLICKED)
 		{
-			selection = MENU_GAME_SAVE;
+			const int prepared = PrepareSaves();
+			if(prepared == SAVES_QUIT)
+				return MENU_EXIT;
+			else if(prepared == SAVES_READY)
+				selection = MENU_GAME_SAVE;
+			else
+				SelectButton(w, saveBtn); // it could not be opened: the reason was shown, and this page carries on
 		}
 		else if(mappingBtn.getState() == STATE::CLICKED)
 		{
+			MappingScreenOpenedBy(mappingBtn.getStateChan());
 			selection = MENU_GAMESETTINGS_MAPPINGS;
 		}
 		else if(controllerRequest)
 		{
 			controllerRequest = false;
 			// a popover beside the chip, over this screen, which stays drawn (dimmed) where it is
-			w.setState(STATE::DISABLED);
-			ChooseController(GuiPopover::Anchor(controllerChip));
-			w.setState(STATE::DEFAULT);
+			{
+				MenuPageDisabled pageDisabled;
+				ChooseController(GuiPopover::Anchor(controllerChip));
+			}
 			menu->mainWindow.changeFocus(&w);
 			w.resetState();
 			controllerChip.select();
@@ -1771,6 +1707,10 @@ static int MenuGame()
 		{
 			if (WindowPrompt("Quit Game", "Quit this game? Any unsaved progress will be lost.", "OK", "Cancel"))
 			{
+				// The game is left for good: its autosave is written now, with its screenshot - which is
+				// cleared just below, and would be gone by the time another game is chosen
+				if(!AutoSaveLeavingGame()) return MENU_EXIT;
+
 				menu->mainWindow.remove(gameScreenImg);
 				delete gameScreenImg;
 				if(gameScreenTexture != nullptr) {
@@ -1885,7 +1825,11 @@ static int SaveListTask(void * arg)
 
 	int len = strlen(romFilename);
 
-	platform->getFileSystem()->getPath(browser.dir, EmuSettings.saveDevice, EmuSettings.saveFolder);
+	if(!platform->getFileSystem()->getPath(browser.dir, EmuSettings.saveDevice, EmuSettings.saveFolder))
+	{
+		saves.length = 0; // the save folder's path does not fit: there is nothing to list
+		return 0;
+	}
 	ParseDirectory(true, false, romFilename); // only this game's files - the folder holds every game's saves
 
 	// find matching files
@@ -1919,14 +1863,15 @@ static int SaveListTask(void * arg)
 			{
 				char scrname[MAXJOLIET+1];
 				snprintf(scrname, sizeof(scrname), "%s.png", tmp);
-				platform->getFileSystem()->getPath(scrfile, EmuSettings.saveDevice, EmuSettings.saveFolder, scrname);
-
-				memset(savebuffer, 0, SAVEBUFFERSIZE);
-				if(LoadFile(scrfile, SILENT))
-					data->thumbs[j] = GuiImageData::decodeToRgba(savebuffer, 64, 48);
+				if(platform->getFileSystem()->getPath(scrfile, EmuSettings.saveDevice, EmuSettings.saveFolder, scrname))
+				{
+					memset(savebuffer, 0, SAVEBUFFERSIZE);
+					if(LoadFile(scrfile, SILENT))
+						data->thumbs[j] = GuiImageData::decodeToRgba(savebuffer, 64, 48);
+				}
 			}
-			platform->getFileSystem()->getPath(filepath, EmuSettings.saveDevice, EmuSettings.saveFolder, saves.filename[j]);
-			if (stat(filepath, &filestat) == 0)
+			if (platform->getFileSystem()->getPath(filepath, EmuSettings.saveDevice, EmuSettings.saveFolder, saves.filename[j])
+				&& stat(filepath, &filestat) == 0)
 			{
 				timeinfo = localtime(&filestat.st_mtime);
 				strftime(saves.date[j], 20, "%a %b %d", timeinfo);
@@ -2007,7 +1952,6 @@ static int SaveOpTask(void * arg)
 // \return false if the app was asked to quit
 static bool RunSaveOp(int op, int type, const char * filepath, int * result, bool silent = false)
 {
-	menu->mainWindow.setState(STATE::DISABLED);
 	if(!WaitForQueuedTasks()) return false;
 
 	saveOpArgs.op = op;
@@ -2015,6 +1959,59 @@ static bool RunSaveOp(int op, int type, const char * filepath, int * result, boo
 	saveOpArgs.silent = silent;
 	snprintf(saveOpArgs.filepath, sizeof(saveOpArgs.filepath), "%s", filepath);
 	return RunWithGuiUpdates(SaveOpTask, result, &saveOpArgs);
+}
+
+/****************************************************************************
+ * LoadSaveScreenData / PrepareSaves
+ *
+ * LoadSaveScreenData fetches what the Saves screen shows, on the worker thread, while the GUI keeps drawing
+ * whatever page is up. `out` is replaced only on success.
+ * \return false if the app was asked to quit while waiting.
+ ***************************************************************************/
+static bool LoadSaveScreenData(std::unique_ptr<SaveScreenData> & out)
+{
+	// an autosave still being written has to be on the device before it is listed
+	if(!WaitForQueuedTasks()) return false;
+
+	std::unique_ptr<SaveScreenData> fresh(new SaveScreenData);
+
+	if(!RunWithGuiUpdates(SaveListTask, nullptr, fresh.get()))
+	{
+		fresh.release(); // deliberately leaked - the worker may still be writing to it
+		return false;
+	}
+
+	// create the screenshot textures (main thread only)
+	for(int i = 0; i < fresh->saves.length; i++)
+	{
+		if(fresh->thumbs[i].valid())
+		{
+			auto thumb = std::make_unique<GuiImageData>();
+			if(thumb->uploadDecoded(std::move(fresh->thumbs[i])))
+				fresh->saves.previewImg[i] = std::move(thumb);
+		}
+	}
+	out = std::move(fresh);
+	return true;
+}
+
+static std::unique_ptr<SaveScreenData> preparedSaves;
+
+static int PrepareSaves()
+{
+	// static: the task may still be using it if the app is asked to quit
+	static ChangeInterfaceArgs ciArgs;
+	ciArgs.device = EmuSettings.saveDevice;
+	ciArgs.silent = NOTSILENT;
+
+	int changeOk = 0;
+	if(!RunWithGuiUpdates(ChangeInterfaceTask, &changeOk, &ciArgs))
+		return SAVES_QUIT;
+	if(!changeOk)
+		return SAVES_UNAVAILABLE;
+	if(!LoadSaveScreenData(preparedSaves))
+		return SAVES_QUIT;
+	return SAVES_READY;
 }
 
 /****************************************************************************
@@ -2031,6 +2028,21 @@ static bool RunSaveOp(int op, int type, const char * filepath, int * result, boo
  ***************************************************************************/
 enum { SAVEACT_LOAD, SAVEACT_UPDATE, SAVEACT_DELETE, SAVEACT_SAVENOW, SAVEACT_BACKUP, SAVEACT_BACKUPS, SAVEACT_RESTORE };
 
+// A button's width from its label: the words with `padX` either side, at least `minW` (the width English gets), at most
+// `maxW` (past it the words are cut to fit), so a longer translation gets a wider button.
+static int FitButtonWidth(GuiText & label, int minW, int padX, int maxW)
+{
+	int w = label.getTextWidth() + 2 * padX;
+	if(w < minW)
+		w = minW;
+	if(w > maxW)
+	{
+		w = maxW;
+		label.setMaxWidth(maxW - 2 * padX);
+	}
+	return w;
+}
+
 #define SAVE_LIST_Y		116		// the grid's top, under the header bar
 #define SAVE_LIST_W		540
 #define SAVE_CARD_W		250	// a card of the browser, and the pitch from one column to the next: both are the
@@ -2040,6 +2052,8 @@ enum { SAVEACT_LOAD, SAVEACT_UPDATE, SAVEACT_DELETE, SAVEACT_SAVENOW, SAVEACT_BA
 #define SAVE_MAX_BACKUPS	6	// the most the Backups list shows: a popover doesn't scroll
 #define SAVE_TOAST_W	224
 #define SAVE_TOAST_H	30
+#define SAVE_TOAST_PAD_L	40	// the toast's left edge to its words: the check mark is in between
+#define SAVE_TOAST_PAD_R	16
 #define SAVE_TOAST_FRAMES	120
 
 // What a card stands for
@@ -2065,13 +2079,6 @@ static int SaveSlotOf(const char * filename, int type)
 	snprintf(tmp, sizeof(tmp), "%s", filename);
 	tmp[len-4] = 0; // the extension
 	return FindGameSaveNum(tmp, type == FILE_RAM);
-}
-
-static std::string SaveNumbered(const char * what, int slot)
-{
-	char text[64];
-	snprintf(text, sizeof(text), "%s %d", what, slot);
-	return text;
 }
 
 static std::string SaveWhen(SaveList & saves, int i)
@@ -2184,7 +2191,7 @@ static void BuildSaveCards(SaveList & saves, bool gameSave, std::vector<SaveEntr
 		}
 		else
 		{
-			e.title = SaveNumbered("Snapshot", c.slot);
+			e.title = TrFormat("Snapshot %d", c.slot);
 			e.badge = c.slot;
 			e.tag = isPlaying ? SaveEntry::TAG_PLAYING : SaveEntry::TAG_NONE;
 		}
@@ -2271,13 +2278,13 @@ static void BuildSaveCards(SaveList & saves, bool gameSave, std::vector<SaveEntr
 	}
 	else if(mode == SAVEMODE_GAMESAVE)
 	{
-		e.subtitle = haveMain ? "Saved " + SaveWhen(saves, ram[0]) : std::string("Empty until you play");
+		e.subtitle = haveMain ? TrFormat("Saved %s", SaveWhen(saves, ram[0]).c_str()) : std::string("Empty until you play");
 		e.chip = "Autosave";
 		e.chipOn = true;
 	}
 	else
 	{
-		e.subtitle = haveMain ? "Saved " + SaveWhen(saves, ram[0]) : std::string("Not saved yet");
+		e.subtitle = haveMain ? TrFormat("Saved %s", SaveWhen(saves, ram[0]).c_str()) : std::string("Not saved yet");
 		e.chip = "Saves when you do";
 		e.chipOn = false;
 	}
@@ -2379,7 +2386,7 @@ static void SaveCardMenu(const SaveCard & card, int backupCount, std::vector<Pic
 		}
 
 		// Make Backup is inside, with the backups, so this list stays short enough to fit above the card
-		add(SAVEACT_BACKUPS, "Backups", backupCount > 0 ? GuiFormat("Copy, or restore one of %d", backupCount) : std::string("Make a copy of the save"), false, false);
+		add(SAVEACT_BACKUPS, "Backups", backupCount > 0 ? TrFormat("Copy, or restore one of %d", backupCount) : std::string("Make a copy of the save"), false, false);
 		items.back().chevron = true;
 	}
 	else
@@ -2395,23 +2402,6 @@ static int MenuGameSaves()
 	int selection = MENU_NONE;
 	char filepath[1024];
 
-	static ChangeInterfaceArgs ciArgs;
-	ciArgs.device = EmuSettings.saveDevice;
-	ciArgs.silent = NOTSILENT;
-	bool changeOk = false;
-
-	if(RunOnWorkerThread(ChangeInterfaceTask, &ciArgs))
-	{
-		while(!IsWorkerThreadFinished())
-		{
-			if(!UpdateGui()) return MENU_EXIT;
-		}
-		changeOk = GetWorkerThreadResult() != 0;
-	}
-
-	if(!changeOk)
-		return MENU_GAME;
-
 	// A game with no battery has no save file of its own: then there is nothing under the snapshots,
 	// and they get the room
 	const bool gameSave = GetRAMSaveSize() > 0;
@@ -2426,21 +2416,21 @@ static int MenuGameSaves()
 	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
 	titleTxt.setPosition(50,24);
 
-	GuiText gameTxt(romTitle, 20, white);
+	GuiText gameTxt(nullptr, 20, white);
+	gameTxt.setRawText(romTitle);
 	gameTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
 	gameTxt.setPosition(50,60);
 
 	GuiTrigger trigHome;
 	trigHome.setButtonOnlyTrigger(-1, INPUT_BTN_HOME);
 
-	// Go Back and Save Mode are narrower than the usual button: the longest text, "Cartridge Save", leaves room to spare,
-	// and full width the pair crowds the logo
-	const int backBtnW = 140;
-	const int modeBtnW = 176;
+	const int footerRoom = 390;	// the left margin to the logo, less a gap
 	GuiText backBtnTxt("Go Back", 22, (PixelColor){0, 0, 0, 255});
+	const int backBtnW = FitButtonWidth(backBtnTxt, 140, 24, 200);
 	MenuButtonShape backBtnImg(MenuButtonShape::NORMAL);
 	backBtnImg.setSize(backBtnW, MENU_BTN_NORMAL_H);
 	GuiButton backBtn(backBtnW, MENU_BTN_NORMAL_H);
+	backBtn.setAutoFit(false);	// sized above, with the buttons beside it placed from that
 	backBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
 	backBtn.setPosition(50, -35);
 	backBtn.setLabel(&backBtnTxt);
@@ -2449,14 +2439,18 @@ static int MenuGameSaves()
 	backBtn.setEffectGrow();
 
 	GuiText closeBtnTxt("Close", 20, (PixelColor){0, 0, 0, 255});
+	const int closeBtnW = FitButtonWidth(closeBtnTxt, MENU_BTN_SMALL_W, 22, 190);
 	MenuButtonShape closeBtnImg(MenuButtonShape::SMALL);
-	GuiButton closeBtn(MENU_BTN_SMALL_W, MENU_BTN_SMALL_H);
+	closeBtnImg.setSize(closeBtnW, MENU_BTN_SMALL_H);
+	GuiButton closeBtn(closeBtnW, MENU_BTN_SMALL_H);
+	closeBtn.setAutoFit(false);	// sized above, with the buttons beside it placed from that
 	closeBtn.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
 	closeBtn.setPosition(-50, 35);
 	closeBtn.setLabel(&closeBtnTxt);
 	closeBtn.setImage(&closeBtnImg);
 	closeBtn.setTrigger(trigA);
 	closeBtn.setTrigger(&trigHome);
+	closeBtn.setSoundClick(nullptr);
 	closeBtn.setEffectGrow();
 
 	// Save Mode: what is saved and loaded on its own. A button as tall as Go Back, beside it, that opens a list of
@@ -2472,6 +2466,24 @@ static int MenuGameSaves()
 	GuiText modeValueTxt(modeNames[EmuSettings.saveMode], 18, (PixelColor){0, 0, 0, 255});
 	modeValueTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
 	modeValueTxt.setPosition(22, 9);
+
+	int modeTextW = modeLabelTxt.getTextWidth();
+	for(int k = 0; k < SAVEMODE_LENGTH; k++)
+	{
+		GuiText probe(modeNames[k], 18, (PixelColor){0, 0, 0, 255});
+		if(probe.getTextWidth() > modeTextW)
+			modeTextW = probe.getTextWidth();
+	}
+	const int modeBtnRoom = (footerRoom - 16 - backBtnW) > 120 ? (footerRoom - 16 - backBtnW) : 120;
+	int modeBtnW = modeTextW + 70;
+	if(modeBtnW < 176)
+		modeBtnW = 176;
+	if(modeBtnW > modeBtnRoom)
+	{
+		modeBtnW = modeBtnRoom;
+		modeLabelTxt.setMaxWidth(modeBtnW - 70);
+		modeValueTxt.setMaxWidth(modeBtnW - 70);
+	}
 	GuiShape modeChevron(12, 8);
 	modeChevron.setArrow(SHAPE::TRIANGLE_UP, pal.accent, pal.accent);	// it opens upward
 	modeChevron.setAlignment(ALIGN_H::RIGHT, ALIGN_V::MIDDLE);
@@ -2479,6 +2491,7 @@ static int MenuGameSaves()
 	MenuButtonShape modeBtnImg(MenuButtonShape::NORMAL);
 	modeBtnImg.setSize(modeBtnW, MENU_BTN_NORMAL_H);
 	GuiButton modeBtn(modeBtnW, MENU_BTN_NORMAL_H);
+	modeBtn.setAutoFit(false);	// sized above, with the buttons beside it placed from that
 	modeBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
 	modeBtn.setPosition(50 + backBtnW + 16, -35);
 	modeBtn.setLabel(&modeLabelTxt, 0);
@@ -2548,32 +2561,8 @@ static int MenuGameSaves()
 	menu->mainWindow.appendWithAutoRemove(&saveBrowser);
 	menu->mainWindow.appendWithAutoRemove(&toastBtn);
 
-	// Look up the saves on the worker thread so the GUI keeps running. The data is on
-	// the heap because the task may still be using it if the app is asked to quit.
-	std::unique_ptr<SaveScreenData> data;
-	auto loadSaves = [&data]() -> bool
-	{
-		std::unique_ptr<SaveScreenData> fresh(new SaveScreenData);
-
-		if(!RunWithGuiUpdates(SaveListTask, nullptr, fresh.get()))
-		{
-			fresh.release(); // deliberately leaked - the worker may still be writing to it
-			return false;
-		}
-
-		// create the screenshot textures (main thread only)
-		for(int i = 0; i < fresh->saves.length; i++)
-		{
-			if(fresh->thumbs[i].valid())
-			{
-				auto thumb = std::make_unique<GuiImageData>();
-				if(thumb->uploadDecoded(std::move(fresh->thumbs[i])))
-					fresh->saves.previewImg[i] = std::move(thumb);
-			}
-		}
-		data = std::move(fresh);
-		return true;
-	};
+	std::unique_ptr<SaveScreenData> data = std::move(preparedSaves);
+	auto loadSaves = [&data]() -> bool { return LoadSaveScreenData(data); };
 
 	std::vector<SaveEntry> entries;
 	std::vector<SaveCard> cards;
@@ -2610,7 +2599,21 @@ static int MenuGameSaves()
 
 	auto showToast = [&](const std::string & text)
 	{
-		toastTxt.setText(text.c_str());
+		// as wide as the words need (a translation can be much longer than English), within the screen's margins
+		toastTxt.setMaxWidth(0);
+		toastTxt.setRawText(text.c_str());
+		int toastW = toastTxt.getTextWidth() + SAVE_TOAST_PAD_L + SAVE_TOAST_PAD_R;
+		if(toastW < SAVE_TOAST_W)
+			toastW = SAVE_TOAST_W;
+		const int toastMaxW = platform->getVideo()->getScreenWidth() - 2 * MENU_PAGE_MARGIN;
+		if(toastW > toastMaxW)
+		{
+			toastW = toastMaxW;
+			toastTxt.setMaxWidth(toastMaxW - SAVE_TOAST_PAD_L - SAVE_TOAST_PAD_R);
+		}
+		toastShape.setSize(toastW, SAVE_TOAST_H);
+		toastBtn.setSize(toastW, SAVE_TOAST_H);
+		toastTxt.setPosition((SAVE_TOAST_PAD_L - SAVE_TOAST_PAD_R) / 2, 0);
 		toastBtn.setVisible(true);
 		toastFrames = SAVE_TOAST_FRAMES;
 	};
@@ -2640,7 +2643,7 @@ static int MenuGameSaves()
 			SaveCardMenu(card, (int)backups.size(), items, acts, footnote);
 			PickerOptions note;
 			note.width = SAVE_POPOVER_W;
-			note.footnote = footnote;
+			note.footnote = Tr(footnote.c_str());
 			const int chosen = MenuPopover_Pick("", items, anchor, nullptr, nullptr, &note);
 			if(chosen < 0 || (size_t)chosen >= acts.size())
 				return -1;
@@ -2664,7 +2667,7 @@ static int MenuGameSaves()
 				for(size_t k = 0; k < shown; k++)
 				{
 					PickerItem it;
-					it.name = SaveNumbered("Backup", SaveSlotOf(data->saves.filename[backups[k]], FILE_RAM));
+					it.name = TrFormat("Backup %d", SaveSlotOf(data->saves.filename[backups[k]], FILE_RAM));
 					it.hint = SaveWhen(data->saves, backups[k]);
 					it.current = false;
 					list.push_back(it);
@@ -2686,14 +2689,15 @@ static int MenuGameSaves()
 					continue;	// back to the list of backups
 
 				card = backup;
-				entry.title = SaveNumbered("Backup", backup.slot);
+				entry.title = TrFormat("Backup %d", backup.slot);
 				return whatActs[(size_t)doing];
 			}
 		}
 	};
 
-	if(!loadSaves())
-		return MENU_EXIT;
+	if(!data)
+		return MENU_GAME; // not prepared: there is nothing to show
+
 	showCards(-1, -1, 0);
 
 	while(selection == MENU_NONE)
@@ -2722,12 +2726,10 @@ static int MenuGameSaves()
 			else
 			{
 				// popovers beside the card, over this screen, which keeps the card highlighted but takes no input
-				w.setState(STATE::DISABLED);
-				saveBrowser.setState(STATE::DISABLED);
-				act = askAction(card, entry, saveBrowser.getEntryAnchor(pos));
-				saveBrowser.setState(STATE::DEFAULT);
-				w.setState(STATE::DEFAULT);
-				saveBrowser.resetState();
+				{
+					MenuPageDisabled pageDisabled;
+					act = askAction(card, entry, saveBrowser.getEntryAnchor(pos));
+				}
 				menu->mainWindow.changeFocus(&saveBrowser);
 			}
 
@@ -2765,7 +2767,7 @@ static int MenuGameSaves()
 							}
 							MakeFilePath(filepath, FILE_STATE, romFilename, newSlot);
 						}
-						else if(!card.playing && !WindowPrompt(("Replace " + entry.title + "?").c_str(),
+						else if(!card.playing && !WindowPrompt(TrMessage<>("Replace %s?", Tr(entry.title.c_str())),
 							"It will be overwritten with your progress right now.", "Replace", "Cancel"))
 							break;
 
@@ -2777,12 +2779,12 @@ static int MenuGameSaves()
 							changed = true;
 							if(newSlot >= 0)
 							{
-								saved = "saved";
+								saved = "%s saved";
 							}
 							else
 							{
 								newSlot = card.slot;
-								saved = "updated";
+								saved = "%s updated";
 							}
 
 							if(card.autoSnap)
@@ -2802,7 +2804,7 @@ static int MenuGameSaves()
 							slot = freeSlot(FILE_RAM);
 							if(slot < 0 || (int)backups.size() >= SAVE_MAX_BACKUPS)
 							{
-								ErrorPrompt(GuiFormat("All %d backup slots are in use. Delete one to make room.", SAVE_MAX_BACKUPS).c_str());
+								ErrorPrompt(TrMessage<>("All %d backup slots are in use. Delete one to make room.", SAVE_MAX_BACKUPS));
 								break;
 							}
 						}
@@ -2816,7 +2818,7 @@ static int MenuGameSaves()
 						{
 							changed = true;
 							newSlot = slot;
-							saved = (act == SAVEACT_BACKUP) ? "saved" : "updated";
+							saved = (act == SAVEACT_BACKUP) ? "%s saved" : "%s updated";
 
 							if(act == SAVEACT_SAVENOW)
 								CartridgeSaveWritten();
@@ -2828,16 +2830,16 @@ static int MenuGameSaves()
 
 					case SAVEACT_DELETE:
 					{
-						std::string question = "Delete " + entry.title + "?";
-						std::string detail = "This can't be undone.";
+						std::string question = TrFormat("Delete %s?", Tr(entry.title.c_str()));
+						const char * detail = "This can't be undone.";
 						if(card.autoSnap && EmuSettings.saveMode == SAVEMODE_SNAPSHOT)
-							detail = "Next time you open this game it starts from its Cartridge Save, or from the beginning. " + detail;
+							detail = "Next time you open this game it starts from its Cartridge Save, or from the beginning. This can't be undone.";
 						else if(card.autoSnap)
-							detail = "It is not being updated in the current Save Mode. " + detail;
+							detail = "It is not being updated in the current Save Mode. This can't be undone.";
 						else if(card.playing)
-							detail = "This is the snapshot you started from. " + detail;
+							detail = "This is the snapshot you started from. This can't be undone.";
 
-						if(!WindowPrompt(question.c_str(), detail.c_str(), "Delete", "Cancel"))
+						if(!WindowPrompt(question.c_str(), detail, "Delete", "Cancel"))
 							break;
 
 						if(!RunSaveOp(SAVEOP_DELETE, card.type, filepath, &result))
@@ -2868,9 +2870,9 @@ static int MenuGameSaves()
 					if(saved)
 					{
 						std::string what = (card.type == FILE_RAM)
-							? (newSlot == 0 ? std::string("Cartridge Save") : SaveNumbered("Backup", newSlot))
-							: (newSlot == 0 ? std::string("Auto Snapshot") : SaveNumbered("Snapshot", newSlot));
-						showToast(what + " " + saved);
+							? (newSlot == 0 ? Tr("Cartridge Save") : TrFormat("Backup %d", newSlot))
+							: (newSlot == 0 ? Tr("Auto Snapshot") : TrFormat("Snapshot %d", newSlot));
+						showToast(TrFormat(saved, what.c_str()));
 					}
 				}
 			}
@@ -2884,8 +2886,8 @@ static int MenuGameSaves()
 			for(int k = 0; k < SAVEMODE_LENGTH; k++)
 			{
 				PickerItem it;
-				it.name = modeNames[k];
-				it.hint = modeHelps[k];
+				it.name = Tr(modeNames[k]);
+				it.hint = Tr(modeHelps[k]);
 				it.current = (k == EmuSettings.saveMode);
 				it.preferred = it.current;
 				it.divider = false;
@@ -2894,11 +2896,11 @@ static int MenuGameSaves()
 			PickerOptions wide;
 			wide.width = 340;	// the longest help wraps to two lines at this width
 
-			w.setState(STATE::DISABLED);
-			saveBrowser.setState(STATE::DISABLED);
-			const int chosen = MenuPopover_Pick("Save Mode", modes, GuiPopover::Anchor(modeBtn), nullptr, nullptr, &wide);
-			saveBrowser.setState(STATE::DEFAULT);
-			w.setState(STATE::DEFAULT);
+			int chosen;
+			{
+				MenuPageDisabled pageDisabled;
+				chosen = MenuPopover_Pick("Save Mode", modes, GuiPopover::Anchor(modeBtn), nullptr, nullptr, &wide);
+			}
 			saveBrowser.resetState();
 
 			if(chosen >= 0 && chosen < SAVEMODE_LENGTH && chosen != EmuSettings.saveMode)
@@ -2910,7 +2912,7 @@ static int MenuGameSaves()
 					showCards(cards[(size_t)was].type, cards[(size_t)was].slot, 0);
 				else
 					showCards(-1, -1, 0);
-				showToast(std::string("Save Mode: ") + modeNames[chosen]);
+				showToast(TrFormat("Save Mode: %s", Tr(modeNames[chosen])));
 			}
 			else
 				menu->mainWindow.changeFocus(&saveBrowser);
@@ -2966,84 +2968,22 @@ static int MenuGameSettings()
 	trigHome.setButtonOnlyTrigger(-1, INPUT_BTN_HOME);
 	trigB.setSecondaryTrigger();
 	
-	GuiText emulationBtnTxt("Emulation", 22, (PixelColor){0, 0, 0, 255});
-	emulationBtnTxt.setWrap(true, MENU_BTN_LARGE_W-20);
-	MenuButtonShape emulationBtnImg(MenuButtonShape::LARGE);
-	GuiImage emulationBtnIcon(&iconEmulation);
-	GuiButton emulationBtn(MENU_BTN_LARGE_W, MENU_BTN_LARGE_H);
-	emulationBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	emulationBtn.setPosition(-100, 120);
-	emulationBtn.setLabel(&emulationBtnTxt);
-	emulationBtn.setImage(&emulationBtnImg);
-	emulationBtn.setIcon(&emulationBtnIcon);
-	emulationBtn.setTrigger(trigA);
-	emulationBtn.setEffectGrow();
+	MenuLargeButton emulationBtn("Emulation", &iconEmulation, -100, 120);
 
-	GuiText videoBtnTxt("Video", 22, (PixelColor){0, 0, 0, 255});
-	videoBtnTxt.setWrap(true, MENU_BTN_LARGE_W-20);
-	MenuButtonShape videoBtnImg(MenuButtonShape::LARGE);
-	GuiImage videoBtnIcon(&iconVideo);
-	GuiButton videoBtn(MENU_BTN_LARGE_W, MENU_BTN_LARGE_H);
-	videoBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	videoBtn.setPosition(100, 120);
-	videoBtn.setLabel(&videoBtnTxt);
-	videoBtn.setImage(&videoBtnImg);
-	videoBtn.setIcon(&videoBtnIcon);
-	videoBtn.setTrigger(trigA);
-	videoBtn.setEffectGrow();
+	MenuLargeButton videoBtn("Video", &iconVideo, 100, 120);
 
-	GuiText screenshotBtnTxt("Screenshot", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape screenshotBtnImg(MenuButtonShape::LARGE);
-	GuiImage screenshotBtnIcon(&iconScreenshot);
-	GuiButton screenshotBtn(MENU_BTN_LARGE_W, MENU_BTN_LARGE_H);
-	screenshotBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	screenshotBtn.setPosition(-100, 250);
-	screenshotBtn.setLabel(&screenshotBtnTxt);
-	screenshotBtn.setImage(&screenshotBtnImg);
-	screenshotBtn.setIcon(&screenshotBtnIcon);
-	screenshotBtn.setTrigger(trigA);
-	screenshotBtn.setEffectGrow();
+	MenuLargeButton screenshotBtn("Screenshot", &iconScreenshot, -100, 250);
 		
 	// With no cheats loaded the button says so (it can still be clicked, and explains)
 	const bool haveCheats = numcheats > 0;
-	GuiText cheatsBtnTxt(haveCheats ? "Cheats" : "Cheats (none)", 22, (PixelColor){0, 0, 0, 255});
+	MenuLargeButton cheatsBtn(haveCheats ? "Cheats" : "Cheats (none)", &iconCheats, 100, 250);
 	if(!haveCheats)
-	{
-		cheatsBtnTxt.setWrap(true, MENU_BTN_LARGE_W-20);
-		cheatsBtnTxt.setColor((PixelColor){110, 110, 110, 255});
-	}
-	MenuButtonShape cheatsBtnImg(MenuButtonShape::LARGE);
-	GuiImage cheatsBtnIcon(&iconCheats);
-	GuiButton cheatsBtn(MENU_BTN_LARGE_W, MENU_BTN_LARGE_H);
-	cheatsBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	cheatsBtn.setPosition(100, 250);
-	cheatsBtn.setLabel(&cheatsBtnTxt);
-	cheatsBtn.setImage(&cheatsBtnImg);
-	cheatsBtn.setIcon(&cheatsBtnIcon);
-	cheatsBtn.setTrigger(trigA);
-	cheatsBtn.setEffectGrow();
+		cheatsBtn.labelTxt.setColor((PixelColor){110, 110, 110, 255});
 
-	GuiText closeBtnTxt("Close", 20, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape closeBtnImg(MenuButtonShape::SMALL);
-	GuiButton closeBtn(MENU_BTN_SMALL_W, MENU_BTN_SMALL_H);
-	closeBtn.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	closeBtn.setPosition(-50, 35);
-	closeBtn.setLabel(&closeBtnTxt);
-	closeBtn.setImage(&closeBtnImg);
-	closeBtn.setTrigger(trigA);
-	closeBtn.setTrigger(&trigHome);
-	closeBtn.setEffectGrow();
+	MenuButton closeBtn(MenuButtonShape::SMALL, "Close", ALIGN_H::RIGHT, ALIGN_V::TOP, -50, 35, &trigHome, 20);
+	closeBtn.setSoundClick(nullptr);
 
-	GuiText backBtnTxt("Go Back", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape backBtnImg(MenuButtonShape::NORMAL);
-	GuiButton backBtn(MENU_BTN_NORMAL_W, MENU_BTN_NORMAL_H);
-	backBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	backBtn.setPosition(50, -35);
-	backBtn.setLabel(&backBtnTxt);
-	backBtn.setImage(&backBtnImg);
-	backBtn.setTrigger(trigA);
-	backBtn.setTrigger(&trigB);
-	backBtn.setEffectGrow();
+	MenuButton backBtn(MenuButtonShape::NORMAL, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 50, -35, &trigB);
 
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 	w.append(&titleTxt);
@@ -3098,8 +3038,10 @@ static int MenuGameSettings()
 		{
 			if (WindowPrompt("Preview Screenshot", "Save a new Preview Screenshot? Current Screenshot image will be overwritten.", "OK", "Cancel"))
 			{
-				platform->getFileSystem()->getPath(filepath, EmuSettings.loadDevice, EmuSettings.screenshotsFolder, romFilename);
-				SavePreviewImg(filepath, NOTSILENT); 
+				if(platform->getFileSystem()->getPath(filepath, EmuSettings.loadDevice, EmuSettings.screenshotsFolder, romFilename))
+					SavePreviewImg(filepath, NOTSILENT);
+				else
+					ErrorPrompt("Maximum filepath length reached!");
 			}
 			SelectButton(w, screenshotBtn);
 		}
@@ -3168,16 +3110,7 @@ static int MenuGameCheats()
 	trigHome.setButtonOnlyTrigger(-1, INPUT_BTN_HOME);
 	trigB.setSecondaryTrigger();
 	
-	GuiText backBtnTxt("Go Back", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape backBtnImg(MenuButtonShape::NORMAL);
-	GuiButton backBtn(MENU_BTN_NORMAL_W, MENU_BTN_NORMAL_H);
-	backBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	backBtn.setPosition(50, -35);
-	backBtn.setLabel(&backBtnTxt);
-	backBtn.setImage(&backBtnImg);
-	backBtn.setTrigger(trigA);
-	backBtn.setTrigger(&trigB);
-	backBtn.setEffectGrow();
+	MenuButton backBtn(MenuButtonShape::NORMAL, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 50, -35, &trigB);
 
 	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_OPTIONS_H, &options);
 	optionBrowser.setPosition(0, MENU_LIST_Y);
@@ -3242,9 +3175,9 @@ static void ScreenZoomWindowUpdate(void * ptr, float h, float v)
 
 		char zoom[10];
 		sprintf(zoom, "%.2f%%", EmuSettings.videoZoomHor*100);
-		settingText->setText(zoom);
+		settingText->setRawText(zoom);
 		sprintf(zoom, "%.2f%%", EmuSettings.videoZoomVert*100);
-		settingText2->setText(zoom);
+		settingText2->setRawText(zoom);
 		b->resetState();
 	}
 }
@@ -3259,65 +3192,13 @@ static void ScreenZoomWindow()
 	GuiWindow * w = new GuiWindow(200,200);
 	w->setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
 
-	GuiTrigger trigLeft;
-	trigLeft.setButtonOnlyInFocusTrigger(-1, INPUT_BTN_LEFT);
+	MenuArrowButton arrowLeftBtn(SHAPE::TRIANGLE_LEFT, ALIGN_H::CENTRE, ALIGN_V::MIDDLE, 50, 0, ScreenZoomWindowLeftClick);
 
-	GuiTrigger trigRight;
-	trigRight.setButtonOnlyInFocusTrigger(-1, INPUT_BTN_RIGHT);
+	MenuArrowButton arrowRightBtn(SHAPE::TRIANGLE_RIGHT, ALIGN_H::CENTRE, ALIGN_V::MIDDLE, 164, 0, ScreenZoomWindowRightClick);
 
-	GuiTrigger trigUp;
-	trigUp.setButtonOnlyInFocusTrigger(-1, INPUT_BTN_UP);
+	MenuArrowButton arrowUpBtn(SHAPE::TRIANGLE_UP, ALIGN_H::CENTRE, ALIGN_V::MIDDLE, -76, -27, ScreenZoomWindowUpClick);
 
-	GuiTrigger trigDown;
-	trigDown.setButtonOnlyInFocusTrigger(-1, INPUT_BTN_DOWN);
-
-	MenuArrowImage arrowLeftImg(SHAPE::TRIANGLE_LEFT);
-	GuiButton arrowLeftBtn(MENU_ARROW_HIT_SHORT, MENU_ARROW_HIT_LONG);
-	arrowLeftBtn.setSoundOver(nullptr);
-	arrowLeftBtn.setSoundClick(nullptr);
-	arrowLeftBtn.setImage(&arrowLeftImg);
-	arrowLeftBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
-	arrowLeftBtn.setPosition(50, 0);
-	arrowLeftBtn.setTrigger(trigA);
-	arrowLeftBtn.setTrigger(&trigLeft);
-	arrowLeftBtn.setSelectable(false);
-	arrowLeftBtn.setUpdateCallback(ScreenZoomWindowLeftClick);
-
-	MenuArrowImage arrowRightImg(SHAPE::TRIANGLE_RIGHT);
-	GuiButton arrowRightBtn(MENU_ARROW_HIT_SHORT, MENU_ARROW_HIT_LONG);
-	arrowRightBtn.setSoundOver(nullptr);
-	arrowRightBtn.setSoundClick(nullptr);
-	arrowRightBtn.setImage(&arrowRightImg);
-	arrowRightBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
-	arrowRightBtn.setPosition(164, 0);
-	arrowRightBtn.setTrigger(trigA);
-	arrowRightBtn.setTrigger(&trigRight);
-	arrowRightBtn.setSelectable(false);
-	arrowRightBtn.setUpdateCallback(ScreenZoomWindowRightClick);
-
-	MenuArrowImage arrowUpImg(SHAPE::TRIANGLE_UP);
-	GuiButton arrowUpBtn(MENU_ARROW_HIT_LONG, MENU_ARROW_HIT_SHORT);
-	arrowUpBtn.setSoundOver(nullptr);
-	arrowUpBtn.setSoundClick(nullptr);
-	arrowUpBtn.setImage(&arrowUpImg);
-	arrowUpBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
-	arrowUpBtn.setPosition(-76, -27);
-	arrowUpBtn.setTrigger(trigA);
-	arrowUpBtn.setTrigger(&trigUp);
-	arrowUpBtn.setSelectable(false);
-	arrowUpBtn.setUpdateCallback(ScreenZoomWindowUpClick);
-
-	MenuArrowImage arrowDownImg(SHAPE::TRIANGLE_DOWN);
-	GuiButton arrowDownBtn(MENU_ARROW_HIT_LONG, MENU_ARROW_HIT_SHORT);
-	arrowDownBtn.setSoundOver(nullptr);
-	arrowDownBtn.setSoundClick(nullptr);
-	arrowDownBtn.setImage(&arrowDownImg);
-	arrowDownBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
-	arrowDownBtn.setPosition(-76, 27);
-	arrowDownBtn.setTrigger(trigA);
-	arrowDownBtn.setTrigger(&trigDown);
-	arrowDownBtn.setSelectable(false);
-	arrowDownBtn.setUpdateCallback(ScreenZoomWindowDownClick);
+	MenuArrowButton arrowDownBtn(SHAPE::TRIANGLE_DOWN, ALIGN_H::CENTRE, ALIGN_V::MIDDLE, -76, 27, ScreenZoomWindowDownClick);
 
 	MenuScreenShape screenPositionImg;
 	screenPositionImg.setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
@@ -3327,10 +3208,10 @@ static void ScreenZoomWindow()
 	settingText2 = new GuiText(nullptr, 20, (PixelColor){0, 0, 0, 255});
 	char zoom[10];
 	sprintf(zoom, "%.2f%%", EmuSettings.videoZoomHor*100);
-	settingText->setText(zoom);
+	settingText->setRawText(zoom);
 	settingText->setPosition(108, 0);
 	sprintf(zoom, "%.2f%%", EmuSettings.videoZoomVert*100);
-	settingText2->setText(zoom);
+	settingText2->setRawText(zoom);
 	settingText2->setPosition(-76, 0);
 
 	float currentZoomHor = EmuSettings.videoZoomHor;
@@ -3371,7 +3252,7 @@ static void ScreenPositionWindowUpdate(void * ptr, int x, int y)
 
 		char shift[10];
 		sprintf(shift, "%hd, %hd", EmuSettings.videoXshift, EmuSettings.videoYshift);
-		settingText->setText(shift);
+		settingText->setRawText(shift);
 		b->resetState();
 	}
 }
@@ -3387,61 +3268,13 @@ static void ScreenPositionWindow()
 	w->setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
 	w->setPosition(0, -10);
 
-	GuiTrigger trigLeft;
-	trigLeft.setButtonOnlyInFocusTrigger(-1, INPUT_BTN_LEFT);
+	MenuArrowButton arrowLeftBtn(SHAPE::TRIANGLE_LEFT, ALIGN_H::LEFT, ALIGN_V::MIDDLE, 0, 0, ScreenPositionWindowLeftClick);
 
-	GuiTrigger trigRight;
-	trigRight.setButtonOnlyInFocusTrigger(-1, INPUT_BTN_RIGHT);
+	MenuArrowButton arrowRightBtn(SHAPE::TRIANGLE_RIGHT, ALIGN_H::RIGHT, ALIGN_V::MIDDLE, 0, 0, ScreenPositionWindowRightClick);
 
-	GuiTrigger trigUp;
-	trigUp.setButtonOnlyInFocusTrigger(-1, INPUT_BTN_UP);
+	MenuArrowButton arrowUpBtn(SHAPE::TRIANGLE_UP, ALIGN_H::CENTRE, ALIGN_V::TOP, 0, 0, ScreenPositionWindowUpClick);
 
-	GuiTrigger trigDown;
-	trigDown.setButtonOnlyInFocusTrigger(-1, INPUT_BTN_DOWN);
-
-	MenuArrowImage arrowLeftImg(SHAPE::TRIANGLE_LEFT);
-	GuiButton arrowLeftBtn(MENU_ARROW_HIT_SHORT, MENU_ARROW_HIT_LONG);
-	arrowLeftBtn.setSoundOver(nullptr);
-	arrowLeftBtn.setSoundClick(nullptr);
-	arrowLeftBtn.setImage(&arrowLeftImg);
-	arrowLeftBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
-	arrowLeftBtn.setTrigger(trigA);
-	arrowLeftBtn.setTrigger(&trigLeft);
-	arrowLeftBtn.setSelectable(false);
-	arrowLeftBtn.setUpdateCallback(ScreenPositionWindowLeftClick);
-
-	MenuArrowImage arrowRightImg(SHAPE::TRIANGLE_RIGHT);
-	GuiButton arrowRightBtn(MENU_ARROW_HIT_SHORT, MENU_ARROW_HIT_LONG);
-	arrowRightBtn.setSoundOver(nullptr);
-	arrowRightBtn.setSoundClick(nullptr);
-	arrowRightBtn.setImage(&arrowRightImg);
-	arrowRightBtn.setAlignment(ALIGN_H::RIGHT, ALIGN_V::MIDDLE);
-	arrowRightBtn.setTrigger(trigA);
-	arrowRightBtn.setTrigger(&trigRight);
-	arrowRightBtn.setSelectable(false);
-	arrowRightBtn.setUpdateCallback(ScreenPositionWindowRightClick);
-
-	MenuArrowImage arrowUpImg(SHAPE::TRIANGLE_UP);
-	GuiButton arrowUpBtn(MENU_ARROW_HIT_LONG, MENU_ARROW_HIT_SHORT);
-	arrowUpBtn.setSoundOver(nullptr);
-	arrowUpBtn.setSoundClick(nullptr);
-	arrowUpBtn.setImage(&arrowUpImg);
-	arrowUpBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	arrowUpBtn.setTrigger(trigA);
-	arrowUpBtn.setTrigger(&trigUp);
-	arrowUpBtn.setSelectable(false);
-	arrowUpBtn.setUpdateCallback(ScreenPositionWindowUpClick);
-
-	MenuArrowImage arrowDownImg(SHAPE::TRIANGLE_DOWN);
-	GuiButton arrowDownBtn(MENU_ARROW_HIT_LONG, MENU_ARROW_HIT_SHORT);
-	arrowDownBtn.setSoundOver(nullptr);
-	arrowDownBtn.setSoundClick(nullptr);
-	arrowDownBtn.setImage(&arrowDownImg);
-	arrowDownBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::BOTTOM);
-	arrowDownBtn.setTrigger(trigA);
-	arrowDownBtn.setTrigger(&trigDown);
-	arrowDownBtn.setSelectable(false);
-	arrowDownBtn.setUpdateCallback(ScreenPositionWindowDownClick);
+	MenuArrowButton arrowDownBtn(SHAPE::TRIANGLE_DOWN, ALIGN_H::CENTRE, ALIGN_V::BOTTOM, 0, 0, ScreenPositionWindowDownClick);
 
 	MenuScreenShape screenPositionImg;
 	screenPositionImg.setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
@@ -3449,7 +3282,7 @@ static void ScreenPositionWindow()
 	settingText = new GuiText(nullptr, 20, (PixelColor){0, 0, 0, 255});
 	char shift[10];
 	sprintf(shift, "%i, %i", EmuSettings.videoXshift, EmuSettings.videoYshift);
-	settingText->setText(shift);
+	settingText->setRawText(shift);
 
 	int currentX = EmuSettings.videoXshift;
 	int currentY = EmuSettings.videoYshift;
@@ -3503,16 +3336,7 @@ static int MenuSettingsGeneralMappings()
 	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	GuiText backBtnTxt("Go Back", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape backBtnImg(MenuButtonShape::NORMAL);
-	GuiButton backBtn(MENU_BTN_NORMAL_W, MENU_BTN_NORMAL_H);
-	backBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	backBtn.setPosition(50, -35);
-	backBtn.setLabel(&backBtnTxt);
-	backBtn.setImage(&backBtnImg);
-	backBtn.setTrigger(trigA);
-	backBtn.setTrigger(&trigB);
-	backBtn.setEffectGrow();
+	MenuButton backBtn(MenuButtonShape::NORMAL, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 50, -35, &trigB);
 
 	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_OPTIONS_H, &options);
 	optionBrowser.setPosition(0, MENU_LIST_Y);
@@ -3655,16 +3479,7 @@ static int MenuSettingsVideo()
 	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	GuiText backBtnTxt("Go Back", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape backBtnImg(MenuButtonShape::NORMAL);
-	GuiButton backBtn(MENU_BTN_NORMAL_W, MENU_BTN_NORMAL_H);
-	backBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	backBtn.setPosition(50, -35);
-	backBtn.setLabel(&backBtnTxt);
-	backBtn.setImage(&backBtnImg);
-	backBtn.setTrigger(trigA);
-	backBtn.setTrigger(&trigB);
-	backBtn.setEffectGrow();
+	MenuButton backBtn(MenuButtonShape::NORMAL, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 50, -35, &trigB);
 
 	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_OPTIONS_H, &options);
 	optionBrowser.setPosition(0, MENU_LIST_Y);
@@ -3840,16 +3655,7 @@ static int MenuSettingsEmulation()
 	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	GuiText backBtnTxt("Go Back", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape backBtnImg(MenuButtonShape::NORMAL);
-	GuiButton backBtn(MENU_BTN_NORMAL_W, MENU_BTN_NORMAL_H);
-	backBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	backBtn.setPosition(50, -35);
-	backBtn.setLabel(&backBtnTxt);
-	backBtn.setImage(&backBtnImg);
-	backBtn.setTrigger(trigA);
-	backBtn.setTrigger(&trigB);
-	backBtn.setEffectGrow();
+	MenuButton backBtn(MenuButtonShape::NORMAL, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 50, -35, &trigB);
 
 	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_OPTIONS_H, &options);
 	optionBrowser.setPosition(0, MENU_LIST_Y);
@@ -3928,78 +3734,17 @@ static int MenuSettings()
 	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	GuiText storageBtnTxt("Storage", 22, (PixelColor){0, 0, 0, 255});
-	storageBtnTxt.setWrap(true, MENU_BTN_LARGE_W-30);
-	MenuButtonShape storageBtnImg(MenuButtonShape::LARGE);
-	GuiImage fileBtnIcon(&iconFile);
-	GuiButton storageBtn(MENU_BTN_LARGE_W, MENU_BTN_LARGE_H);
-	storageBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	storageBtn.setPosition(-125, 120);
-	storageBtn.setLabel(&storageBtnTxt);
-	storageBtn.setImage(&storageBtnImg);
-	storageBtn.setIcon(&fileBtnIcon);
-	storageBtn.setTrigger(trigA);
-	storageBtn.setEffectGrow();
+	MenuLargeButton storageBtn("Storage", &iconFile, -125, 120, 30);
 
-	GuiText menuBtnTxt("Menu", 22, (PixelColor){0, 0, 0, 255});
-	menuBtnTxt.setWrap(true, MENU_BTN_LARGE_W-30);
-	MenuButtonShape menuBtnImg(MenuButtonShape::LARGE);
-	GuiImage menuBtnIcon(&iconMenu);
-	GuiButton menuBtn(MENU_BTN_LARGE_W, MENU_BTN_LARGE_H);
-	menuBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	menuBtn.setPosition(125, 120);
-	menuBtn.setLabel(&menuBtnTxt);
-	menuBtn.setImage(&menuBtnImg);
-	menuBtn.setIcon(&menuBtnIcon);
-	menuBtn.setTrigger(trigA);
-	menuBtn.setEffectGrow();
+	MenuLargeButton menuBtn("Menu", &iconMenu, 125, 120, 30);
 
-	GuiText networkBtnTxt("Network Share", 22, (PixelColor){0, 0, 0, 255});
-	networkBtnTxt.setWrap(true, MENU_BTN_LARGE_W-30);
-	MenuButtonShape networkBtnImg(MenuButtonShape::LARGE);
-	GuiImage networkBtnIcon(&iconNetwork);
-	GuiButton networkBtn(MENU_BTN_LARGE_W, MENU_BTN_LARGE_H);
-	networkBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	networkBtn.setPosition(-125, 250);
-	networkBtn.setLabel(&networkBtnTxt);
-	networkBtn.setImage(&networkBtnImg);
-	networkBtn.setIcon(&networkBtnIcon);
-	networkBtn.setTrigger(trigA);
-	networkBtn.setEffectGrow();
+	MenuLargeButton networkBtn("Network Share", &iconNetwork, -125, 250, 30);
 	
-	GuiText creditsBtnTxt("Credits", 22, (PixelColor){0, 0, 0, 255});
-	creditsBtnTxt.setWrap(true, MENU_BTN_LARGE_W-20);
-	MenuButtonShape creditsBtnImg(MenuButtonShape::LARGE);
-	GuiImage creditsBtnIcon(&iconCredits);
-	GuiButton creditsBtn(MENU_BTN_LARGE_W, MENU_BTN_LARGE_H);
-	creditsBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	creditsBtn.setPosition(125, 250);
-	creditsBtn.setLabel(&creditsBtnTxt);
-	creditsBtn.setImage(&creditsBtnImg);
-	creditsBtn.setIcon(&creditsBtnIcon);
-	creditsBtn.setTrigger(trigA);
-	creditsBtn.setEffectGrow();
+	MenuLargeButton creditsBtn("Credits", &iconCredits, 125, 250);
 
-	GuiText backBtnTxt("Go Back", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape backBtnImg(MenuButtonShape::LONG);
-	GuiButton backBtn(MENU_BTN_LONG_W, MENU_BTN_LONG_H);
-	backBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	backBtn.setPosition(90, -35);
-	backBtn.setLabel(&backBtnTxt);
-	backBtn.setImage(&backBtnImg);
-	backBtn.setTrigger(trigA);
-	backBtn.setTrigger(&trigB);
-	backBtn.setEffectGrow();
+	MenuButton backBtn(MenuButtonShape::LONG, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 90, -35, &trigB);
 
-	GuiText resetBtnTxt("Reset Settings", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape resetBtnImg(MenuButtonShape::LONG);
-	GuiButton resetBtn(MENU_BTN_LONG_W, MENU_BTN_LONG_H);
-	resetBtn.setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-	resetBtn.setPosition(-90, -35);
-	resetBtn.setLabel(&resetBtnTxt);
-	resetBtn.setImage(&resetBtnImg);
-	resetBtn.setTrigger(trigA);
-	resetBtn.setEffectGrow();
+	MenuButton resetBtn(MenuButtonShape::LONG, "Reset Settings", ALIGN_H::RIGHT, ALIGN_V::BOTTOM, -90, -35);
 
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 	w.append(&titleTxt);
@@ -4106,16 +3851,7 @@ static int MenuSettingsStorage()
 	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	GuiText backBtnTxt("Go Back", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape backBtnImg(MenuButtonShape::LONG);
-	GuiButton backBtn(MENU_BTN_LONG_W, MENU_BTN_LONG_H);
-	backBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	backBtn.setPosition(90, -35);
-	backBtn.setLabel(&backBtnTxt);
-	backBtn.setImage(&backBtnImg);
-	backBtn.setTrigger(trigA);
-	backBtn.setTrigger(&trigB);
-	backBtn.setEffectGrow();
+	MenuButton backBtn(MenuButtonShape::LONG, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 90, -35, &trigB);
 
 	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_OPTIONS_H, &options);
 	optionBrowser.setPosition(0, MENU_LIST_Y);
@@ -4192,12 +3928,12 @@ static int MenuSettingsStorage()
 			else if (EmuSettings.saveDevice == DEVICE_SD_PORT2) sprintf (options.value[1],"SD in SP2");
 			else if (EmuSettings.saveDevice == DEVICE_SD_GCLOADER) sprintf (options.value[1],"GC Loader");
 
-			snprintf (options.value[2], 35, "%s", EmuSettings.loadFolder);
-			snprintf (options.value[3], 35, "%s", EmuSettings.saveFolder);
-			snprintf (options.value[4], 35, "%s", EmuSettings.cheatFolder);
-			snprintf (options.value[5], 35, "%s", EmuSettings.screenshotsFolder);
-			snprintf (options.value[6], 35, "%s", EmuSettings.coverFolder);
-			snprintf (options.value[7], 35, "%s", EmuSettings.artworkFolder);
+			CopyString(options.value[2], 35, EmuSettings.loadFolder);
+			CopyString(options.value[3], 35, EmuSettings.saveFolder);
+			CopyString(options.value[4], 35, EmuSettings.cheatFolder);
+			CopyString(options.value[5], 35, EmuSettings.screenshotsFolder);
+			CopyString(options.value[6], 35, EmuSettings.coverFolder);
+			CopyString(options.value[7], 35, EmuSettings.artworkFolder);
 
 			optionBrowser.triggerUpdate();
 		}
@@ -4218,21 +3954,21 @@ static bool LoadLanguage()
 
 	switch(EmuSettings.language)
 	{
-		case LANG_JAPANESE: buffer = jp_lang; size = jp_lang_size; break;
-		case LANG_ENGLISH: buffer = en_lang; size = en_lang_size; break;
-		case LANG_GERMAN: buffer = de_lang; size = de_lang_size; break;
-		case LANG_FRENCH: buffer = fr_lang; size = fr_lang_size; break;
-		case LANG_SPANISH: buffer = es_lang; size = es_lang_size; break;
-		case LANG_ITALIAN: buffer = it_lang; size = it_lang_size; break;
-		case LANG_DUTCH: buffer = nl_lang; size = nl_lang_size; break;
+		case LANG_JAPANESE: buffer = jp_mo; size = jp_mo_size; break;
+		case LANG_ENGLISH: textTranslator->clear(); return true; // English is the text in the program
+		case LANG_GERMAN: buffer = de_mo; size = de_mo_size; break;
+		case LANG_FRENCH: buffer = fr_mo; size = fr_mo_size; break;
+		case LANG_SPANISH: buffer = es_mo; size = es_mo_size; break;
+		case LANG_ITALIAN: buffer = it_mo; size = it_mo_size; break;
+		case LANG_DUTCH: buffer = nl_mo; size = nl_mo_size; break;
 		case LANG_SIMP_CHINESE:
-		case LANG_TRAD_CHINESE: buffer = zh_lang; size = zh_lang_size; break;
-		case LANG_KOREAN: buffer = ko_lang; size = ko_lang_size; break;
-		case LANG_PORTUGUESE: buffer = pt_lang; size = pt_lang_size; break;
-		case LANG_BRAZILIAN_PORTUGUESE: buffer = pt_br_lang; size = pt_br_lang_size; break;
-		case LANG_CATALAN: buffer = ca_lang; size = ca_lang_size; break;
-		case LANG_TURKISH: buffer = tr_lang; size = tr_lang_size; break;
-		case LANG_SWEDISH: buffer = sv_lang; size = sv_lang_size; break;
+		case LANG_TRAD_CHINESE: buffer = zh_mo; size = zh_mo_size; break;
+		case LANG_KOREAN: buffer = ko_mo; size = ko_mo_size; break;
+		case LANG_PORTUGUESE: buffer = pt_mo; size = pt_mo_size; break;
+		case LANG_BRAZILIAN_PORTUGUESE: buffer = pt_br_mo; size = pt_br_mo_size; break;
+		case LANG_CATALAN: buffer = ca_mo; size = ca_mo_size; break;
+		case LANG_TURKISH: buffer = tr_mo; size = tr_mo_size; break;
+		case LANG_SWEDISH: buffer = sv_mo; size = sv_mo_size; break;
 		default: return false;
 	}
 
@@ -4264,7 +4000,8 @@ static void GetFontFilePath(char *filepath, size_t size, const char *fontName)
 	for(const char * folder : folders)
 	{
 		char candidate[MAXPATHLEN];
-		platform->getFileSystem()->getPath(candidate, DEVICE_SD, folder, fontName);
+		if(!platform->getFileSystem()->getPath(candidate, DEVICE_SD, folder, fontName))
+			continue;
 
 		if(stat(candidate, &st) == 0)
 		{
@@ -4365,16 +4102,7 @@ static int MenuSettingsMenu()
 	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	GuiText backBtnTxt("Go Back", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape backBtnImg(MenuButtonShape::LONG);
-	GuiButton backBtn(MENU_BTN_LONG_W, MENU_BTN_LONG_H);
-	backBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	backBtn.setPosition(90, -35);
-	backBtn.setLabel(&backBtnTxt);
-	backBtn.setImage(&backBtnImg);
-	backBtn.setTrigger(trigA);
-	backBtn.setTrigger(&trigB);
-	backBtn.setEffectGrow();
+	MenuButton backBtn(MenuButtonShape::LONG, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 90, -35, &trigB);
 
 	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_OPTIONS_H, &options);
 	optionBrowser.setPosition(0, MENU_LIST_Y);
@@ -4557,16 +4285,7 @@ static int MenuSettingsNetwork()
 	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	GuiText backBtnTxt("Go Back", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape backBtnImg(MenuButtonShape::LONG);
-	GuiButton backBtn(MENU_BTN_LONG_W, MENU_BTN_LONG_H);
-	backBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	backBtn.setPosition(90, -35);
-	backBtn.setLabel(&backBtnTxt);
-	backBtn.setImage(&backBtnImg);
-	backBtn.setTrigger(trigA);
-	backBtn.setTrigger(&trigB);
-	backBtn.setEffectGrow();
+	MenuButton backBtn(MenuButtonShape::LONG, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 90, -35, &trigB);
 
 	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_OPTIONS_H, &options);
 	optionBrowser.setPosition(0, MENU_LIST_Y);
@@ -4607,10 +4326,10 @@ static int MenuSettingsNetwork()
 		if(ret >= 0 || firstRun)
 		{
 			firstRun = false;
-			snprintf (options.value[0], 25, "%s", EmuSettings.smbShare.host);
-			snprintf (options.value[1], 19, "%s", EmuSettings.smbShare.share);
-			snprintf (options.value[2], 19, "%s", EmuSettings.smbShare.user);
-			snprintf (options.value[3], 19, "%s", EmuSettings.smbShare.password);
+			CopyString(options.value[0], 25, EmuSettings.smbShare.host);
+			CopyString(options.value[1], 19, EmuSettings.smbShare.share);
+			CopyString(options.value[2], 19, EmuSettings.smbShare.user);
+			CopyString(options.value[3], 19, EmuSettings.smbShare.password);
 			optionBrowser.triggerUpdate();
 		}
 
@@ -4845,7 +4564,6 @@ static void * CreateBlurredGameTexture() {
  * MainMenu
  ***************************************************************************/
 static int FirstRunTask(void *) {
-	LoadPrefs();
 	AutoDetectDevices();
 	CreateMissingDirectories();
 	SavePrefs();
@@ -4872,6 +4590,7 @@ void MainMenu (int selection)
 
 		trigA = new GuiTrigger;
 		trigA->setPrimaryTrigger();
+		MenuPrimaryTrigger() = trigA;
 
 		// the sounds every button plays; registered once, so pages don't build their own
 		#ifndef HW_DOL
@@ -4898,6 +4617,8 @@ void MainMenu (int selection)
 
 	if(firstRun) {
 		firstRun = false;
+
+		LoadPrefs();
 
 		if(RunOnWorkerThread(FirstRunTask)) {
 			while(!IsWorkerThreadFinished()) {

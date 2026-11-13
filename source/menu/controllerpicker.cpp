@@ -12,14 +12,7 @@
 #include "menu.h"
 #include "fceugx.h"
 
-extern GuiTextTranslator * textTranslator;
-
 namespace {
-
-std::string Tr(const char * s)
-{
-	return textTranslator ? std::string(textTranslator->getText(s)) : std::string(s);
-}
 
 // The controllers preferences.cpp accepts (CTRL_ZAPPER..CTRL_PAD4), gamepads first, then the light gun
 struct Kind {
@@ -38,7 +31,7 @@ const size_t kindCount = sizeof(kinds) / sizeof(kinds[0]);
 
 } // namespace
 
-std::string ControllerChipValue()
+const char * ControllerChipValue()
 {
 	return Tr(ctrlName[EmuSettings.controller]);
 }
@@ -56,7 +49,7 @@ bool ChooseController(const GuiPopover::Anchor& anchor)
 		items.push_back(it);
 	}
 
-	const int chosen = MenuPopover_Pick(Tr("Which controller is being emulated?").c_str(), items, anchor);
+	const int chosen = MenuPopover_Pick(Tr("Which controller is being emulated?"), items, anchor);
 	if(chosen < 0 || (size_t)chosen >= kindCount)
 		return false;
 

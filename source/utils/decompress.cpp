@@ -20,6 +20,7 @@
 #include "fileop.h"
 #include "filebrowser.h"
 #include "../menu/menu.h"
+#include "../libgui/Gui.h"
 #include "decompress.h"
 
 extern "C" {
@@ -271,7 +272,7 @@ typedef struct _SzFileInStream
 } SzFileInStream;
 
 // 7zip error list
-static char szerrormsg[][100] = {
+static const char * const szerrormsg[] = {
    "File is corrupt.", // 7z: Data error
    "Archive contains too many files.", // 7z: Out of memory
    "File is corrupt (CRC mismatch).", // 7z: CRC Error
@@ -318,9 +319,7 @@ Is7ZipFile (char *buffer)
 // display an error message
 static void SzDisplayError(SZ_RESULT res)
 {
-	char msg[1024];
-	sprintf(msg, "7z decompression failed: %s", szerrormsg[(res - 1)]);
-	ErrorPrompt(msg);
+	ErrorPrompt(TrMessage<>("7z decompression failed: %s", Tr(szerrormsg[(res - 1)])));
 }
 
 // function used by the 7zip SDK to read data from SD/USB/DVD/SMB
@@ -385,6 +384,30 @@ void SzClose()
 {
 	if(SzDb.Database.NumFiles > 0)
 		SzArDbExFree(&SzDb, SzAllocImp.Free);
+}
+
+/****************************************************************************
+* SzBaseName
+*
+* Returns the last path component of a 7z entry name, treating both '/' and
+* '\\' (archives made on Windows) as separators.
+***************************************************************************/
+static const char * SzBaseName(const char * name)
+{
+	if(!name)
+		return nullptr;
+
+	const char * base = name;
+	for(const char * c = name; *c; c++)
+	{
+		if(*c == '/' || *c == '\\')
+			base = c + 1;
+	}
+
+	if(base[0] == 0 || strcmp(base, ".") == 0 || strcmp(base, "..") == 0)
+		return nullptr;
+
+	return base;
 }
 
 /****************************************************************************
@@ -475,6 +498,11 @@ int SzParse(char * filepath)
 				if (SzF->IsDirectory)
 					continue;
 
+				// only the base name is used - an entry name must not carry directory parts
+				const char * baseName = SzBaseName(SzF->Name);
+				if(!baseName)
+					continue;
+
 				if(!AddBrowserEntry())
 				{
 					ResetBrowser();
@@ -485,7 +513,7 @@ int SzParse(char * filepath)
 				}
 
 				// parse information about this file to the file list structure
-				snprintf(browserList[SzJ].filename, MAXJOLIET, "%s", SzF->Name);
+				snprintf(browserList[SzJ].filename, MAXJOLIET, "%s", baseName);
 				StripExt(browserList[SzJ].displayname, browserList[SzJ].filename);
 				char* strPos = strstr(browserList[SzJ].displayname, szname);
 				if(strPos)

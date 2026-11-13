@@ -30,11 +30,8 @@
 #include "drivers/Cond.h"
 #include "drivers/Platform.h"
 #include "drivers/FileSystemDriver.h"
+#include "drivers/safestr.h"
 #include "drivers/SmbDriver.h"
-
-#ifdef HW_RVL
-	#include "drivers/ogc/wii/mem2.h"
-#endif
 
 #define PARSE_FIRST_BATCH 20
 #define PARSE_BATCH_SIZE  100
@@ -58,11 +55,18 @@ int selectLoadedFile = 0;
 static Thread deviceThread;
 static bool deviceCheckingArmed = false;    // ArmDeviceChecking() called, StopDeviceChecking() not yet
 static bool deviceCheckingRunning = false;  // the thread has actually been started
+static bool deviceCheckingAbandoned = false; // StopDeviceChecking() gave up waiting: the thread is stuck in the OS and exits on its own - see ReapDeviceThread()
+static volatile bool deviceThreadExited = false; // set by devicecallback as its very last act; accessed with __atomic_*
 static Ticks deviceCheckingArmedAt = 0;
 #define DEVICE_CHECK_ARM_DELAY_MS 5000 // let the browser's own boot work (mount/parse/preview) go first
+#define DEVICE_THREAD_STOP_TIMEOUT_MS 1000 // longest StopDeviceChecking() waits for the thread
 
 #define WORKER_THREAD_STACKSIZE (96 * 1024)
+#ifdef __WIIU__
+#define DEVICE_THREAD_STACKSIZE (128 * 1024)
+#else
 #define DEVICE_THREAD_STACKSIZE (8 * 1024)
+#endif
 
 /****************************************************************************
  * Background worker thread
@@ -94,8 +98,26 @@ void ArmDeviceChecking()
 	deviceCheckingArmedAt = SystemTime::now();
 }
 
+/****************************************************************************
+ * ReapDeviceThread
+ *
+ * Collects a device thread that an earlier StopDeviceChecking() gave up on,
+ * once it has finally finished
+ ***************************************************************************/
+static void ReapDeviceThread()
+{
+	if(deviceCheckingAbandoned && __atomic_load_n(&deviceThreadExited, __ATOMIC_ACQUIRE))
+	{
+		deviceThread.join(); // returns at once - the thread has exited
+		deviceCheckingRunning = false;
+		deviceCheckingAbandoned = false;
+	}
+}
+
 void UpdateDeviceCheckingArm()
 {
+	ReapDeviceThread();
+
 	if(!deviceCheckingArmed || deviceCheckingRunning)
 		return;
 
@@ -104,6 +126,7 @@ void UpdateDeviceCheckingArm()
 
 	if(platform->getFileSystem()->hasRemovableStorageDevices())
 	{
+		__atomic_store_n(&deviceThreadExited, false, __ATOMIC_RELEASE);
 		deviceThread.start(devicecallback, nullptr, DEVICE_THREAD_STACKSIZE, ThreadPriority::Low);
 		deviceCheckingRunning = true;
 	}
@@ -111,16 +134,47 @@ void UpdateDeviceCheckingArm()
 	deviceCheckingArmed = false; // armed once per StopDeviceChecking(); either started above, or nothing to check
 }
 
+/****************************************************************************
+ * RequestStopDeviceChecking
+ *
+ * First half of leaving the screen: asks the device thread to stop and returns at once, so it
+ * can finish whatever poll it is in the middle of (a USB mount can take seconds) while the
+ * caller does its own leaving work. StopDeviceChecking() is the second half, and by then the
+ * thread has normally already exited. Safe to call more than once, and when nothing is running.
+ ***************************************************************************/
+void RequestStopDeviceChecking()
+{
+	deviceCheckingArmed = false; // and don't start another one meanwhile
+
+	if(deviceCheckingRunning)
+		deviceThread.requestStop();
+}
+
 void StopDeviceChecking()
 {
 	deviceCheckingArmed = false;
+
+	ReapDeviceThread();
 
 	if(!deviceCheckingRunning)
 		return;
 
 	deviceThread.requestStop();
-	deviceThread.join();
-	deviceCheckingRunning = false;
+
+	// A poll can get stuck inside the OS (USB). Normally the thread notices the stop within a poll or one
+	// 100 ms nap - but leaving the screen must never wait on it forever.
+	for(unsigned waited = 0; waited < DEVICE_THREAD_STOP_TIMEOUT_MS && !__atomic_load_n(&deviceThreadExited, __ATOMIC_ACQUIRE); waited += 5)
+		usleep(5000);
+
+	if(__atomic_load_n(&deviceThreadExited, __ATOMIC_ACQUIRE))
+	{
+		deviceThread.join();
+		deviceCheckingRunning = false;
+	}
+	else
+	{
+		deviceCheckingAbandoned = true; // still running: no new thread is started until ReapDeviceThread() collects this one
+	}
 }
 
 /****************************************************************************
@@ -180,6 +234,7 @@ static void * devicecallback(void *)
 		for(int i = 0; i < 30 && !deviceThread.stopRequested(); i++)
 			usleep(100000);
 	}
+	__atomic_store_n(&deviceThreadExited, true, __ATOMIC_RELEASE);
 	return nullptr;
 }
 
@@ -314,21 +369,6 @@ void InitFileOpThreads()
 	workerThread.start(workercallback, nullptr, WORKER_THREAD_STACKSIZE, ThreadPriority::High, WakeWorkerThread);
 }
 
-/****************************************************************************
- * MountAllFAT
- * Silently (pre-)mounts whatever devices the platform driver flags as
- * auto-mount-at-startup (eg. Wii's SD/USB). No-op on platforms with none.
- ***************************************************************************/
-void MountAllFAT()
-{
-	StorageDevice devices[MAX_STORAGE_DEVICES];
-	int count = platform->getFileSystem()->enumerateStorageDevices(devices);
-
-	for(int i = 0; i < count; i++)
-		if(devices[i].autoMountAtStartup)
-			ChangeInterface(devices[i].id, SILENT);
-}
-
 bool FindDevice(char * filepath, int * device)
 {
 	if(!filepath || filepath[0] == 0)
@@ -411,18 +451,16 @@ bool ConnectShare(bool silent)
 	{
 		if(!silent)
 		{
-			char msg[50];
-			char msg2[100];
+			const char * reason;
 
 			if(invalidShare && invalidIp)
-				sprintf(msg, "Check settings.xml.");
+				reason = "Check settings.xml.";
 			else if(invalidShare)
-				sprintf(msg, "Share name is blank.");
+				reason = "Share name is blank.";
 			else
-				sprintf(msg, "Share IP is blank.");
+				reason = "Share IP is blank.";
 
-			sprintf(msg2, "Invalid network settings - %s", msg);
-			ErrorPrompt(msg2);
+			ErrorPrompt(TrMessage<>("Invalid network settings - %s", Tr(reason)));
 		}
 		return false;
 	}
@@ -633,6 +671,10 @@ static bool ParseDirEntries(int batchSize)
 		if(entry->d_name[0] == '.')
 			continue;
 
+		// An entry cannot hold a longer name, and a cut-off name would point at a different file
+		if(strlen(entry->d_name) > MAXJOLIET)
+			continue;
+
 		if(parsePrefixLen > 0 && strncmp(entry->d_name, parsePrefix, parsePrefixLen) != 0)
 			continue;
 
@@ -663,7 +705,7 @@ static bool ParseDirEntries(int batchSize)
 			break;
 		}
 
-		snprintf(browserList[browser.numEntries+i].filename, MAXJOLIET, "%s", entry->d_name);
+		CopyString(browserList[browser.numEntries+i].filename, sizeof(browserList[0].filename), entry->d_name);
 		browserList[browser.numEntries+i].isdir = isdir; // flag this as a dir
 
 		char utf8Name[MAXJOLIET + 1];
@@ -671,7 +713,7 @@ static bool ParseDirEntries(int batchSize)
 
 		if(isdir)
 		{
-			snprintf(browserList[browser.numEntries+i].displayname, MAXJOLIET, "%s", utf8Name);
+			CopyString(browserList[browser.numEntries+i].displayname, sizeof(browserList[0].displayname), utf8Name);
 			browserList[browser.numEntries+i].icon = ICON_FOLDER;
 		}
 		else
@@ -1012,7 +1054,8 @@ size_t LoadFont(char * filepath)
 void LoadBgMusic()
 {
 	char filepath[MAXPATHLEN];
-	sprintf(filepath, "%s/bg_music.ogg", appPath);
+	if(!FormatString(filepath, sizeof(filepath), "%s/bg_music.ogg", appPath))
+		return;
 	FILE *file = fopen (filepath, "rb");
 	if(!file) {
 		return;

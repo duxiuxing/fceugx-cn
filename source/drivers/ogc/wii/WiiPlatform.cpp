@@ -13,8 +13,6 @@ extern "C" {
 extern void __exception_setreload(int t);
 }
 
-extern bool isWiiVC;
-
 /****************************************************************************
  * Shutdown/reset
  ***************************************************************************/
@@ -140,8 +138,6 @@ bool SaneIOS(uint32_t ios)
  ***************************************************************************/
 void WiiPlatform::init(const PlatformConfig& config)
 {
-	this->config = config;
-
 	L2Enhance();
 
 	u32 ios = IOS_GetVersion();
@@ -154,6 +150,8 @@ void WiiPlatform::init(const PlatformConfig& config)
 			IOS_ReloadIOS(preferred);
 	}
 
+	this->config = config;
+
 	__exception_setreload(8);
 
 	this->threadDriver = new OgcThreadDriver();
@@ -165,7 +163,7 @@ void WiiPlatform::init(const PlatformConfig& config)
 	this->audioDriver = new WiiAudioDriver();
 	this->audioDriver->init();
 
-	this->inputDriver = new OgcInputDriver();
+	this->inputDriver = new WiiInputDriver();
 	this->inputDriver->init();
 
 	this->fileSystemDriver = new WiiFileSystemDriver();
@@ -245,7 +243,7 @@ ConsoleType WiiPlatform::getConsoleType() {
 	}
 
 	if (isWiiU()) {
-		if (isWiiVC) {
+		if (inputDriver && inputDriver->isWiiVC()) {
 			return CONSOLE_WIIU_WIIVC;
 		}
 		return CONSOLE_WIIU_VWII;
