@@ -6,8 +6,13 @@
 
 #include "libgui/Gui.h"
 #include "GuiGameBrowser.h"
+#include "GuiCardChrome.h"
+#include "GuiCoverBrowser.h"
+#include "GuiViewSwitch.h"
+#include "../coverflow/CoverFlowConfig.h"
 #include "../filelist.h"
 #include "../filebrowser.h"
+#include "../favorites.h"
 
 // Layout of the browser, in design pixels. The browser is one rounded card: the rows
 // sit inset from its edge, with the scrollbar column down the right side.
@@ -27,6 +32,9 @@
 #define ROW_TEXT_X			10
 #define ROW_TEXT_X_ICON		34
 #define ROW_TEXT_PAD		6		// room kept at the row's right end
+#define ROW_STAR_INSET		6		// favorite star: distance from the row's right edge
+#define ROW_FONT			18
+#define STRIP_INSET			VIEW_SWITCH_INSET	// the view switch takes the right end of the strip
 
 //! Step size (in rows) for one scroll action while the on-screen scrollbar
 //! arrow is held, based on how long it's been held continuously.
@@ -50,8 +58,8 @@ static PixelColor rowPressColor(PixelColor tint, PixelColor accent)
 	return c;
 }
 
-GuiGameBrowser::GuiGameBrowser(int w, int h)
-	: previewDefaultImage(default_preview_png)
+GuiGameBrowser::GuiGameBrowser(int w, int h, int stripH, int barH)
+	: stripH(stripH), barH(barH), trackY(SB_TRACK_Y + stripH), previewDefaultImage(default_preview_png)
 {
 	width = w;
 	height = h;
@@ -63,8 +71,8 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 
 	const GuiTheme& theme = GuiTheme::current();
 	const int rowWidth = w - BROWSER_PAD - ROW_GAP - SB_WIDTH - SB_INSET;
-	const int rowTop = (h - FILE_PAGESIZE * ROW_HEIGHT) / 2;	// rows centred in the card
-	const int trackHeight = h - 2 * SB_TRACK_Y;
+	const int rowTop = stripH + (h - stripH - barH - FILE_PAGESIZE * ROW_HEIGHT) / 2;	// rows centred between the strip and the bar
+	const int trackHeight = h - stripH - barH - 2 * SB_TRACK_Y;
 	scrollTravel = trackHeight - SB_THUMB_HEIGHT;
 
 	trigA = new GuiTrigger;
@@ -73,17 +81,24 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 	trigHeldA = new GuiTrigger;
 	trigHeldA->setHeldTrigger(-1, INPUT_BTN_A);
 
-	// the card everything sits on
-	cardShape = new GuiShape(w, h);
-	cardShape->setParent(this);
-	cardShape->setCorners(GuiCorners(theme.radius));
-	cardShape->setStyle(theme.cardStyle());
+	// the card everything sits on, with the strip across its top (where the list is, or what it holds) and the
+	// bar across its bottom
+	chrome.reset(new GuiCardChrome(this, w, h, stripH, barH, STRIP_INSET));
+
+	if(stripH > 0)
+	{
+		viewSwitch = new GuiViewSwitch();
+		viewSwitch->setParent(this);
+		viewSwitch->setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
+		placeViewSwitch(w);
+	}
 
 	iconFolder = new GuiImageData(icon_folder_png);
 	iconSD = new GuiImageData(icon_sd_png);
 	iconUSB = new GuiImageData(icon_usb_png);
 	iconDVD = new GuiImageData(icon_dvd_png);
 	iconSMB = new GuiImageData(icon_smb_png);
+	iconStar = new GuiImageData(icon_star_png);
 
 	// scrollbar: a thin track, round arrow buttons and a pill thumb. They gray at rest
 	// and take the accent color when the pointer is on them or they are held.
@@ -95,7 +110,7 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 	trackShape = new GuiShape(SB_TRACK_WIDTH, trackHeight);
 	trackShape->setParent(this);
 	trackShape->setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	trackShape->setPosition(-(SB_INSET + (SB_WIDTH - SB_TRACK_WIDTH) / 2), SB_TRACK_Y);
+	trackShape->setPosition(-(SB_INSET + (SB_WIDTH - SB_TRACK_WIDTH) / 2), trackY);
 	trackShape->setCapsule();
 	trackShape->setPaint(GuiPaint().color(theme.outline));
 
@@ -128,7 +143,7 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 	arrowUpBtn->setImage(arrowUpShape);
 	arrowUpBtn->setIcon(arrowUpGlyph);
 	arrowUpBtn->setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	arrowUpBtn->setPosition(-SB_INSET, BROWSER_PAD);
+	arrowUpBtn->setPosition(-SB_INSET, BROWSER_PAD + stripH);
 	arrowUpBtn->setSelectable(false);
 	arrowUpBtn->setClickable(false);
 	arrowUpBtn->setHoldable(true);
@@ -139,7 +154,7 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 	arrowDownBtn->setImage(arrowDownShape);
 	arrowDownBtn->setIcon(arrowDownGlyph);
 	arrowDownBtn->setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-	arrowDownBtn->setPosition(-SB_INSET, -BROWSER_PAD);
+	arrowDownBtn->setPosition(-SB_INSET, -(BROWSER_PAD + barH));
 	arrowDownBtn->setSelectable(false);
 	arrowDownBtn->setClickable(false);
 	arrowDownBtn->setHoldable(true);
@@ -149,7 +164,7 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 	scrollbarBoxBtn->setParent(this);
 	scrollbarBoxBtn->setImage(thumbShape);
 	scrollbarBoxBtn->setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	scrollbarBoxBtn->setPosition(-SB_INSET, SB_TRACK_Y);
+	scrollbarBoxBtn->setPosition(-SB_INSET, trackY);
 	scrollbarBoxBtn->setMinY(0);
 	scrollbarBoxBtn->setMaxY(scrollTravel);
 	scrollbarBoxBtn->setSelectable(false);
@@ -165,7 +180,7 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 
 	for(int i=0; i<FILE_PAGESIZE; ++i)
 	{
-		fileListText[i] = new GuiText(nullptr, 20, theme.text);
+		fileListText[i] = new GuiText(nullptr, ROW_FONT, theme.text);
 		fileListText[i]->setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
 		fileListText[i]->setPosition(ROW_TEXT_X,ROW_TEXT_Y);
 		fileListText[i]->setMaxWidth(rowWidth - ROW_TEXT_X - ROW_TEXT_PAD);
@@ -178,6 +193,8 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 
 		fileList[i] = new GuiButton(rowWidth, ROW_HEIGHT);
 		fileList[i]->setParent(this);
+
+
 		fileList[i]->setLabel(fileListText[i]);
 		fileList[i]->setImage(fileListBg[i]);
 		fileList[i]->setPosition(BROWSER_PAD, rowTop + ROW_HEIGHT*i);
@@ -204,13 +221,14 @@ void GuiGameBrowser::releasePreviewCache()
 
 GuiGameBrowser::~GuiGameBrowser()
 {
+	delete covers; // stops its cache and gives the cover memory back
+	delete viewSwitch;
 	releasePreviewCache();
 
 	delete arrowUpBtn;
 	delete arrowDownBtn;
 	delete scrollbarBoxBtn;
 
-	delete cardShape;
 	delete trackShape;
 	delete arrowUpShape;
 	delete arrowDownShape;
@@ -223,6 +241,7 @@ GuiGameBrowser::~GuiGameBrowser()
 	delete iconUSB;
 	delete iconDVD;
 	delete iconSMB;
+	delete iconStar;
 
 	delete trigHeldA;
 	delete trigA;
@@ -238,9 +257,18 @@ GuiGameBrowser::~GuiGameBrowser()
 	}
 }
 
+void GuiGameBrowser::setContext(const char * text, int position, int total)
+{
+	if(covers)
+		covers->setContext(text, position, total);
+	chrome->setContext(text, position, total);
+}
+
 void GuiGameBrowser::setFocus(int f)
 {
 	focus = f;
+	if(covers)
+		covers->setFocus(f);
 
 	for(int i=0; i<FILE_PAGESIZE; i++)
 		fileList[i]->resetState();
@@ -259,6 +287,9 @@ void GuiGameBrowser::resetState()
 	{
 		fileList[i]->resetState();
 	}
+
+	if(covers)
+		covers->flush(); // the listing changed: index N is another file now
 
 	// The listing itself just changed (new folder/device) - index N no
 	// longer refers to the same file it used to, so any cached/in-flight
@@ -289,7 +320,12 @@ void GuiGameBrowser::setPreviewImage(GuiImage * target, GuiPreviewPathResolver r
 	}
 
 	releasePreviewCache(); // a cache set earlier
-	previewCache.reset(new GuiImageAsyncCache(capacity, prefetchRadius, maxImageWidth, maxImageHeight));
+	previewCapacity = capacity;
+	previewRadius = prefetchRadius;
+	previewMaxWidth = maxImageWidth;
+	previewMaxHeight = maxImageHeight;
+	if(view == GameBrowserView::List)
+		previewCache.reset(new GuiImageAsyncCache(capacity, prefetchRadius, maxImageWidth, maxImageHeight));
 	previewTarget = target;
 	previewLastImage = nullptr;
 	previewResolver = resolver;
@@ -314,6 +350,8 @@ void GuiGameBrowser::showPreview(GuiImageData * img, bool isDefault)
 
 void GuiGameBrowser::refreshPreview()
 {
+	if(covers)
+		covers->flush();
 	if(!previewCache)
 		return;
 
@@ -342,17 +380,32 @@ void GuiGameBrowser::draw()
 	if(!this->isVisible())
 		return;
 
-	cardShape->draw();
+	if(view != GameBrowserView::List && covers)
+	{
+		covers->draw();
+		if(viewSwitch)
+			viewSwitch->draw();
+		this->updateEffects();
+		return;
+	}
+
+	chrome->draw();
+	if(viewSwitch)
+		viewSwitch->draw();
 
 	for(uint32_t i=0; i<FILE_PAGESIZE; ++i)
 	{
 		fileList[i]->draw();
 	}
 
-	trackShape->draw();
-	arrowUpBtn->draw();
-	arrowDownBtn->draw();
-	scrollbarBoxBtn->draw();
+	// nothing to scroll in an empty list
+	if(browser.numEntries > 0)
+	{
+		trackShape->draw();
+		arrowUpBtn->draw();
+		arrowDownBtn->draw();
+		scrollbarBoxBtn->draw();
+	}
 
 	this->updateEffects();
 }
@@ -361,6 +414,15 @@ void GuiGameBrowser::update(InputController * controller)
 {
 	if(state == STATE::DISABLED || !controller)
 		return;
+
+	if(viewSwitch)
+		viewSwitch->update(controller);
+
+	if(view != GameBrowserView::List && covers)
+	{
+		updateCoverView(controller);
+		return;
+	}
 
 	int position = 0;
 	int positionWiimote = 0;
@@ -386,7 +448,7 @@ void GuiGameBrowser::update(InputController * controller)
 	{
 		scrollbarBoxBtn->setPosition(-SB_INSET, 0);
 		// put the thumb's center under the pointer (thumb travels from SB_TRACK_Y)
-		positionWiimote = pad.cursor_y - (SB_TRACK_Y + SB_THUMB_HEIGHT / 2) - scrollbarBoxBtn->getTop();
+		positionWiimote = pad.cursor_y - (trackY + SB_THUMB_HEIGHT / 2) - scrollbarBoxBtn->getTop();
 
 		if(positionWiimote < scrollbarBoxBtn->getMinY())
 			positionWiimote = scrollbarBoxBtn->getMinY();
@@ -548,9 +610,30 @@ void GuiGameBrowser::update(InputController * controller)
 					case ICON_SMB:
 						fileListIcon[i] = new GuiImage(iconSMB);
 						break;
+					case ICON_STAR:
+						fileListIcon[i] = new GuiImage(iconStar);
+						break;
 				}
+				// A favorite file gets a star at the right end of its row. It is on the right (not
+				// in the icon column on the left) so that names stay lined up with those of files
+				// that are not favorites. Files have no icon of their own; the "Favorites" folder
+				// and its entries use the left icon column instead.
+				bool starOnRight = false;
+				if(fileListIcon[i] == nullptr && browserList[browser.pageIndex+i].favorite)
+				{
+					fileListIcon[i] = new GuiImage(iconStar);
+					starOnRight = true;
+				}
+
 				fileList[i]->setIcon(fileListIcon[i]);
-				if(fileListIcon[i] != nullptr)
+				if(starOnRight)
+				{
+					fileListIcon[i]->setAlignment(ALIGN_H::RIGHT, ALIGN_V::MIDDLE);
+					fileListIcon[i]->setPosition(-ROW_STAR_INSET,ROW_ICON_Y);
+					// a long name ends before the star instead of running under it
+					fileListText[i]->setMaxWidth(fileList[i]->getWidth() - ROW_TEXT_X - ROW_STAR_INSET - iconStar->getWidth() - ROW_TEXT_PAD);
+				}
+				else if(fileListIcon[i] != nullptr)
 				{
 					fileListIcon[i]->setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
 					fileListIcon[i]->setPosition(6,ROW_ICON_Y);
@@ -604,7 +687,7 @@ void GuiGameBrowser::update(InputController * controller)
 	if(positionWiimote > 0)
 	{
 		position = positionWiimote; // follow wiimote cursor
-		scrollbarBoxBtn->setPosition(-SB_INSET,position+SB_TRACK_Y);
+		scrollbarBoxBtn->setPosition(-SB_INSET,position+trackY);
 	}
 	else if(listChanged || numEntries != browser.numEntries)
 	{
@@ -620,7 +703,7 @@ void GuiGameBrowser::update(InputController * controller)
 		{
 			position = scrollTravel * (browser.pageIndex + FILE_PAGESIZE/2) / (float)browser.numEntries;
 		}
-		scrollbarBoxBtn->setPosition(-SB_INSET,position+SB_TRACK_Y);
+		scrollbarBoxBtn->setPosition(-SB_INSET,position+trackY);
 	}
 
 	listChanged = false;
@@ -690,4 +773,114 @@ void GuiGameBrowser::update(InputController * controller)
 
 	if(updateCB)
 		updateCB(this);
+}
+
+void GuiGameBrowser::restorePreviewCache()
+{
+	if(previewCache || !previewTarget || previewCapacity < 1)
+		return;
+
+	previewCache.reset(new GuiImageAsyncCache(previewCapacity, previewRadius, previewMaxWidth, previewMaxHeight));
+	previewLastImage = nullptr;
+	previewRequestedIndex = -1;
+	showPreview(&previewDefaultImage, true);
+}
+
+bool GuiGameBrowser::setView(GameBrowserView newView)
+{
+	if(newView == view)
+		return true;
+
+	if(newView == GameBrowserView::List)
+	{
+		leaveCoverView();
+		return true;
+	}
+
+	if(coverCardWidth <= 0)
+		return false;
+
+	if(!covers)
+	{
+		covers = new GuiCoverBrowser(coverCardWidth, height, stripH, barH, &previewDefaultImage, iconStar);
+		covers->setParent(this);
+		covers->setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
+		covers->setPosition(0, 0);
+	}
+
+	// One image cache at a time: the list's goes while the covers are up
+	const bool fromList = view == GameBrowserView::List;
+	if(fromList)
+		releasePreviewCache();
+
+	const CoverLayout layout = newView == GameBrowserView::Grid ? CoverLayout::Grid : CoverLayout::Flow;
+	if(!covers->start(layout, previewResolver, previewResolverContext))
+	{
+		// not enough memory: stay with (or go back to) the rows
+		if(fromList)
+			restorePreviewCache();
+		else
+			leaveCoverView();
+		return false;
+	}
+
+	view = newView;
+	placeViewSwitch(coverCardWidth);
+	if(viewSwitch)	// only made when the card has a strip
+		viewSwitch->setActive(view);
+	covers->setFocus(focus);
+	covers->setState(STATE::DEFAULT);
+	triggerUpdate();
+	return true;
+}
+
+void GuiGameBrowser::leaveCoverView()
+{
+	if(covers)
+		covers->stop();
+	view = GameBrowserView::List;
+	placeViewSwitch(width);
+	if(viewSwitch)
+		viewSwitch->setActive(view);
+	restorePreviewCache();
+
+	// show the rows again, on the page the selection is on
+	triggerUpdate();
+	for(int i=0; i<FILE_PAGESIZE; i++)
+		fileList[i]->resetState();
+	if(focus == 1)
+		fileList[selectedItem]->setState(STATE::SELECTED);
+}
+
+void GuiGameBrowser::updateCoverView(InputController * controller)
+{
+	if(!covers->isActive())
+	{
+		// the cover memory was taken back (a game is starting): back to the rows
+		leaveCoverView();
+		return;
+	}
+
+	covers->update(controller);
+
+	if(covers->takeSelectionChanged())
+		triggerUpdate(); // browser.selIndex / pageIndex were moved: follow them
+
+	// A or a click on the selected cover is a click on its row, which is what the owner waits for
+	if(covers->takeActivated())
+		fileList[selectedItem]->setState(STATE::CLICKED, controller->getChannel());
+
+	if(updateCB)
+		updateCB(this);
+}
+
+void GuiGameBrowser::placeViewSwitch(int cardWidth)
+{
+	if(viewSwitch)
+		viewSwitch->setPosition(cardWidth - 13 - VIEW_SWITCH_W, (stripH - VIEW_SWITCH_H) / 2);
+}
+
+bool GuiGameBrowser::takeViewRequest(GameBrowserView & requested)
+{
+	return viewSwitch && viewSwitch->takeRequest(requested);
 }

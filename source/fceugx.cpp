@@ -22,6 +22,7 @@
 #include "menu/menu.h"
 #include "preferences.h"
 #include "fileop.h"
+#include "bundle.h"
 #include "filebrowser.h"
 #include "videosupport.h"
 #include "pad.h"
@@ -50,7 +51,12 @@ static WiiPlatform platformInstance;
 #include "drivers/wut/WutPlatform.h"
 static WutPlatform platformInstance;
 #endif
+#ifdef __SWITCH__
+Platform* NxGetPlatform(); // drivers/nx/NxPlatform.cpp
+Platform* platform = NxGetPlatform();
+#else
 Platform* platform = &platformInstance;
+#endif
 
 AppRequest appRequest = AppRequest::NONE;
 
@@ -70,7 +76,7 @@ static void SaveAppDataBeforeRelease();
  * This is where it all happens!
  ***************************************************************************/
 
-#ifdef HW_RVL
+#if defined(HW_RVL) || defined(__SWITCH__)
 int main(int argc, char *argv[])
 #else
 int main(int, char *[])
@@ -79,7 +85,7 @@ int main(int, char *[])
 	PlatformConfig platformConfig;
 	platformConfig.canvasWidth = 640;
 	platformConfig.canvasHeight = 480;
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__SWITCH__)
 	platformConfig.assetScaleX = 3.0f;
 	platformConfig.assetScaleY = 2.25f;
 #endif
@@ -97,7 +103,7 @@ int main(int, char *[])
 	ApplySettings();
 	platform->getVideo()->startMenuVideo();
 	
-	#ifdef HW_RVL
+	#if defined(HW_RVL) || defined(__SWITCH__)
 	// store path app was loaded from
 	if(argc > 0 && argv[0] != nullptr)
 		CreateAppPath(argv[0]);
@@ -142,6 +148,16 @@ int main(int, char *[])
 
 		EmuSettings.autoloadGame = AutoloadGame(argv[1], argv[2]);
 		autoboot = EmuSettings.autoloadGame;
+	}
+#endif
+
+#ifdef __WIIU__
+	// A game bundled in this .wuhb (bundle.h): start straight into it. The Wii U has no launch
+	// arguments, so the game travels inside the app. The menu then has Exit where it has Main Menu.
+	if(LoadBundledGame())
+	{
+		EmuSettings.autoloadGame = true;
+		autoboot = true;
 	}
 #endif
 

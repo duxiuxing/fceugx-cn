@@ -22,11 +22,16 @@
 #include <gx2/display.h>
 #include "drivers/wut/WutUpscaleFilters.h"
 #endif
+#ifdef __SWITCH__
+#include "drivers/nx/NxSystem.h"
+#include "drivers/nx/NxUpscaleFilters.h"
+#endif
 
 #include "fceugx.h"
 #include "filelist.h"
 #include "button_mapping.h"
 #include "drivers/safestr.h"
+#include "bundle.h"
 #include "filebrowser.h"
 #include "menu/menu.h"
 #include "fileop.h"
@@ -120,7 +125,7 @@ static const CtrlMapKind ctrlMapKinds[] =
 // indexed by GuiHardwareProfile; the description is ctrlrName[hw]
 static const char * const ctrlMapHardwareKeys[] =
 {
-	"gcpad", "wiimote", "nunchuk", "classic", "wupc", "wiidrc"
+	"gcpad", "wiimote", "nunchuk", "classic", "wupc", "wiidrc", "switchpro", "joycons", "joyconl", "joyconr"
 };
 static_assert(sizeof(ctrlMapHardwareKeys) / sizeof(ctrlMapHardwareKeys[0]) == INPUT_HW_MAX, "ctrlMapHardwareKeys needs one entry per GuiHardwareProfile");
 
@@ -239,6 +244,7 @@ preparePrefsData ()
 	createXMLSetting("rumble", "Rumble", BtoStr(EmuSettings.rumble));
 	createXMLSetting("language", "Language", toStr(EmuSettings.language));
 	createXMLSetting("previewImage", "Preview Image", toStr(EmuSettings.previewImage));
+	createXMLSetting("browserView", "Game List View", toStr(EmuSettings.browserView));
 
 	createXMLSection("Controller", "Controller Settings");
 
@@ -423,6 +429,9 @@ decodePrefsData ()
 	loadXMLSetting(&EmuSettings.rumble, "rumble");
 	loadXMLSetting(&EmuSettings.language, "language");
 	loadXMLSetting(&EmuSettings.previewImage, "previewImage");
+	loadXMLSetting(&EmuSettings.browserView, "browserView");
+	if(EmuSettings.browserView < 0 || EmuSettings.browserView >= BROWSERVIEW_LENGTH)
+		EmuSettings.browserView = BROWSERVIEW_LIST; // a hand-edited or newer file
 
 	// Controller Settings
 
@@ -486,7 +495,7 @@ void FixInvalidSettings()
 		EmuSettings.videoAspectRatioCorrection = VIDEO_ASPECT_RATIO_CORRECTION_NONE;
 	if(!(EmuSettings.videoMode >= VIDEOMODE_AUTO && EmuSettings.videoMode < VIDEOMODE_LENGTH))
 		EmuSettings.videoMode = VIDEOMODE_AUTO;
-#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__)
+#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__)
 	if(!(EmuSettings.videoUpscalingFilter >= UPSCALE_NONE && EmuSettings.videoUpscalingFilter < NUM_UPSCALE_FILTERS))
 		EmuSettings.videoUpscalingFilter = UPSCALE_NONE;
 #endif
@@ -543,6 +552,29 @@ static int GetWiiUSystemLanguage()
 }
 #endif
 
+#ifdef __SWITCH__
+static int GetSwitchSystemLanguage()
+{
+	// libnx's SetLanguage numbers, see NxSystem.h
+	switch(NxGetSystemLanguage())
+	{
+		case 0: return LANG_JAPANESE;
+		case 1: case 12: return LANG_ENGLISH;
+		case 2: case 13: return LANG_FRENCH;
+		case 3: return LANG_GERMAN;
+		case 4: return LANG_ITALIAN;
+		case 5: case 14: return LANG_SPANISH;
+		case 6: case 15: return LANG_SIMP_CHINESE;
+		case 7: return LANG_KOREAN;
+		case 8: return LANG_DUTCH;
+		case 9: return LANG_PORTUGUESE;
+		case 17: return LANG_BRAZILIAN_PORTUGUESE;
+		case 11: case 16: return LANG_SIMP_CHINESE; // traditional: not supported
+		default: return LANG_ENGLISH;
+	}
+}
+#endif
+
 void DefaultSettings()
 {
 	memset (&EmuSettings, 0, sizeof (EmuSettings));
@@ -556,7 +588,7 @@ void DefaultSettings()
 	EmuSettings.videoScanlines = false;
 #if defined(HW_RVL) || defined(HW_DOL)
 	EmuSettings.videoUpscalingFilter = UPSCALE_NONE;
-#elif defined(__WIIU__)
+#elif defined(__WIIU__) || defined(__SWITCH__)
 	EmuSettings.videoUpscalingFilter = UPSCALE_SHARP_BILINEAR;
 #else
 	EmuSettings.videoUpscalingFilter = 0;
@@ -574,6 +606,9 @@ void DefaultSettings()
 		EmuSettings.videoAspectRatioCorrection = VIDEO_ASPECT_RATIO_CORRECTION_16_9;
 	else
 		EmuSettings.videoAspectRatioCorrection = VIDEO_ASPECT_RATIO_CORRECTION_NONE;
+#elif defined(__SWITCH__)
+	// The picture is always shown on a 16:9 screen
+	EmuSettings.videoAspectRatioCorrection = VIDEO_ASPECT_RATIO_CORRECTION_16_9;
 #endif
 
 	EmuSettings.timing = TIMING_AUTOMATIC;
@@ -593,6 +628,7 @@ void DefaultSettings()
 	EmuSettings.sfxVolume = 40;
 	EmuSettings.rumble = true;
 	EmuSettings.previewImage = PREVIEWIMAGE_COVER;
+	EmuSettings.browserView = BROWSERVIEW_LIST;
 	
 #ifdef HW_RVL
 	EmuSettings.language = CONF_GetLanguage();
@@ -603,6 +639,8 @@ void DefaultSettings()
 	EmuSettings.language = SYS_GetLanguage() + LANG_ENGLISH;
 #elif defined(__WIIU__)
 	EmuSettings.language = GetWiiUSystemLanguage();
+#elif defined(__SWITCH__)
+	EmuSettings.language = GetSwitchSystemLanguage();
 #else
 	EmuSettings.language = LANG_ENGLISH;
 #endif
@@ -680,6 +718,8 @@ static int GetPrefsSubfolderCandidates(int device, const char * outFolders[2])
 
 #ifdef __WIIU__
 	outFolders[0] = "wiiu/apps/" APPFOLDER;
+#elif defined(__SWITCH__)
+	outFolders[0] = "switch/" APPFOLDER;
 #else
 	outFolders[0] = "apps/" APPFOLDER;
 #endif
@@ -706,12 +746,31 @@ static uint32_t HashBytes(const void * data, size_t size)
 	return hash;
 }
 
+//! The folder settings.xml is kept in - other files that belong next to it
+//! (favorites.txt) use the same folder, so they follow it to whatever device
+//! it ended up on. False while that location isn't known yet (nothing has
+//! been loaded from or saved to a settings.xml so far).
+bool GetPrefsFolder(char * folder, size_t folderSize)
+{
+	const char * src = prefpath[0] != 0 ? prefpath : appPath;
+
+	if(src[0] == 0)
+		return false;
+
+	return FormatString(folder, folderSize, "%s", src);
+}
+
 static bool SavePrefsNow()
 {
 	char filepath[MAXPATHLEN];
 	int datasize;
 	int offset = 0;
 	int device = DEVICE_AUTO;
+
+	// A bundled game's settings are the .wuhb's, which cannot change; the SD card's settings.xml
+	// belongs to the full app and is left as it is
+	if(Bundle_Active())
+		return true;
 
 	if(prefpath[0] != 0)
 	{
@@ -814,6 +873,36 @@ bool SavePrefsAndWait()
 
 	return SavePrefsNow();
 }
+
+#ifdef __WIIU__
+/****************************************************************************
+ * Load the settings of a bundled game (bundle.h), over the ones already loaded
+ ***************************************************************************/
+bool LoadBundlePrefs(const char * path)
+{
+	char filepath[MAXPATHLEN];
+
+	if(!FormatString(filepath, sizeof(filepath), "%s", path))
+		return false;
+
+	AllocSaveBuffer ();
+
+	const bool loaded = LoadFile(filepath, SILENT) > 0 && decodePrefsData ();
+
+	FreeSaveBuffer ();
+
+	if(!loaded)
+		return false;
+
+	FixInvalidSettings();
+	ApplySettings();
+
+	bg_music = (uint8_t * )bg_music_ogg;
+	bg_music_size = bg_music_ogg_size;
+	LoadBgMusic();
+	return true;
+}
+#endif
 
 /****************************************************************************
  * Load Preferences from specified filepath
@@ -921,7 +1010,7 @@ static bool ParseUsbPath(const char * path, int * outDevice, const char ** outSu
 //! path on another currently-mounted USB device and, if found, rewrite
 //! path in place to point at it. No-op for any path that isn't on a
 //! USB1/2/3 device - SD/DVD/SMB/GameCube card paths are left alone.
-static void RemapUsbPathIfNeeded(char * path, size_t pathSize)
+void RemapUsbPathIfNeeded(char * path, size_t pathSize)
 {
 	int device;
 	const char * suffix;

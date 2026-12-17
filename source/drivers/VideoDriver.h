@@ -1,7 +1,6 @@
 /****************************************************************************
- * libgui
- *
- * Daryl Borth 2009-2026
+ * Platform Abstraction Layer
+ * Daryl Borth 2026
  * VideoDriver.h
  *
  * Platform video backend GuiImage and GuiText delegates to. Exactly one driver
@@ -9,12 +8,14 @@
  ***************************************************************************/
 #pragma once
 
+#include <cmath>
 #include <stdint.h>
 #include <stddef.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
 
 #include "Mesh.h"
+#include "TexturePool.h"
 
 // PixelColor and MeshVertex live in Mesh.h so host builds can use them without FreeType
 
@@ -22,12 +23,20 @@ class ImageRenderer;
 class GlyphRenderer;
 class EmulatorVideoDriver;
 
+//!Platform video backend owning the frame lifecycle (init/render/clear,
+//!screen size, refresh rate, delta time) and handing out an ImageRenderer
+//!and a GlyphRenderer. GuiImage/GuiText never touch a platform texture
+//!type directly, only these two renderers.
+//!\ingroup grp_pal
 class VideoDriver
 {
 	public:
 		virtual ~VideoDriver() = default;
 
+		//!\param width Design canvas width in pixels
+		//!\param height Design canvas height in pixels
 		virtual void init(int width, int height) = 0;
+		//!Releases the video backend. Call after every other user of the renderers has finished.
 		virtual void shutdown() = 0;
 
 		virtual void startMenuVideo() = 0;
@@ -38,10 +47,15 @@ class VideoDriver
 		//! Clears the current frame buffer
 		virtual void clearScreen(const PixelColor& color) = 0;
 
+		//!\return the design canvas width in pixels (as passed to init())
 		virtual int getScreenWidth() const = 0;
+		//!\return the design canvas height in pixels (as passed to init())
 		virtual int getScreenHeight() const = 0;
+		//!\return the number of frames rendered so far (incremented once per render())
 		virtual uint32_t getFrameTimer() = 0;
+		//!\return the display refresh rate in Hz (50 for PAL/576i output, otherwise 60)
 		virtual int getRefreshRate() const = 0;
+		//!\return the nominal frame period in seconds (1/getRefreshRate()); not a measured time
 		virtual float getDeltaTime() const = 0;
 
 		//! Ratio of physical render-target pixels to design-canvas pixels
@@ -49,7 +63,9 @@ class VideoDriver
 		//! the driver upscales the design canvas to fill a higher-resolution.
 		virtual float getUIScale() const { return 1.0f; }
 
+		//!\return the renderer GuiImage/GuiImageData draw through
 		virtual ImageRenderer* getImageRenderer() = 0;
+		//!\return the renderer GuiTextRenderer draws glyphs through
 		virtual GlyphRenderer* getGlyphRenderer() = 0;
 		virtual EmulatorVideoDriver* getEmulatorVideo() = 0;
 };
@@ -58,6 +74,7 @@ class VideoDriver
 //!Exactly one driver implements this and assigns the single
 //!global instance below. GuiImageData/GuiImage never touch any platform
 //!texture type directly, only imageSystem.
+//!\ingroup grp_pal
 class ImageRenderer
 {
 	public:
@@ -80,10 +97,29 @@ class ImageRenderer
 		{
 			return width <= allocWidth && height <= allocHeight;
 		}
+		//!---- Optional: textures stored in a TexturePool (see TexturePool.h) ----
+		//!Whether textures of this format can live in a pool on this platform. The defaults say no,
+		//!and callers then use plain createTexture() textures.
+		virtual bool supportsTexturePool(TextureFormat format) const { (void)format; return false; }
+		//!Bytes one texture of this size takes in the given format (padding included); 0 if unsupported
+		virtual size_t textureBytes(int width, int height, TextureFormat format) const { (void)width; (void)height; (void)format; return 0; }
+		//!Makes pool the pool this renderer recognises: drawTexture() uses its format for textures it
+		//!owns, loadTextureData() converts into it, destroyTexture() hands slots back. nullptr detaches.
+		//!Detach before the pool is destroyed.
+		virtual void setTexturePool(TexturePool * pool) { (void)pool; }
+		//!Takes a slot from pool for a texture of this size, or nullptr (pool full, or too big for a slot)
+		virtual void * createTextureInPool(TexturePool & pool, int width, int height) { (void)pool; (void)width; (void)height; return nullptr; }
+		//!Draws a texture on any four-cornered shape, for panels seen at an angle (the Cover Flow). Every platform provides it.
+		//!\param corners x, y of the top left, top right, bottom right and bottom left corner, in design pixels
+		//!\param uvs the texture coordinates (0..1) of those four corners, same order: a part of the texture, or
+		//!reversed to flip it
+		//!\param width,height the texture's size, as for drawTexture()
+		virtual void drawTextureQuad(void * texture, uint16_t width, uint16_t height, const float corners[8], const float uvs[8], uint8_t alpha) { (void)texture; (void)width; (void)height; (void)corners; (void)uvs; (void)alpha; }
 		//!Destroys a texture created by createTexture.
 		virtual void destroyTexture(void * texture) = 0;
 		//!Draws a texture created by createTexture.
 		virtual void drawTexture(void * texture, float xpos, float ypos, uint16_t width, uint16_t height, float degrees, float scaleX, float scaleY, uint8_t alpha) = 0;
+		//!Draws a solid-color rectangle (alpha-blended using color.a).
 		virtual void drawRectangle(float x, float y, float width, float height, PixelColor color) = 0;
 		//!Draws a triangle list: three vertices per triangle, each with its own color.
 		//!Positions are in design-canvas pixels (the same space as drawRectangle()), colors are
@@ -117,12 +153,17 @@ class ImageRenderer
 		virtual void drawMeshInstance(void* mesh, float x, float y, float scaleX, float scaleY) { (void)mesh; (void)x; (void)y; (void)scaleX; (void)scaleY; }
 };
 
+//!Draws glyph textures and solid rectangles on behalf of GuiTextRenderer. Implemented per platform.
+//!\ingroup grp_pal
 class GlyphRenderer {
 	public:
 		virtual ~GlyphRenderer() = default;
 
+		//!Allocates an empty single-channel glyph texture. Returns an opaque handle.
 		virtual void* createTexture(uint16_t width, uint16_t height) = 0;
+		//!Uploads a rasterized FreeType glyph bitmap into a texture from createTexture().
 		virtual void loadTextureData(void* texture, FT_Bitmap* bitmap) = 0;
+		//!Destroys a texture created by createTexture().
 		virtual void destroyTexture(void* texture) = 0;
 
 		//! Bracket the drawQuad() calls for the glyphs of one string, so a renderer whose draws need state
@@ -132,5 +173,11 @@ class GlyphRenderer {
 		virtual void endText() {}
 
 		virtual void drawQuad(void* texture, int16_t screenX, int16_t screenY, uint16_t width, uint16_t height, const PixelColor& color) = 0;
+		//! drawQuad() at a position and size in fractional design pixels. A renderer that can place a quad between design pixels overrides
+		//! this; the default rounds to whole design pixels and calls drawQuad().
+		virtual void drawQuadF(void* texture, float x, float y, float width, float height, const PixelColor& color) {
+			const long w = std::lround(width), h = std::lround(height);
+			drawQuad(texture, (int16_t)std::lround(x), (int16_t)std::lround(y), (uint16_t)(w < 0 ? 0 : w), (uint16_t)(h < 0 ? 0 : h), color);
+		}
 		virtual void drawFeature(int16_t screenX, int16_t screenY, uint16_t width, uint16_t height, const PixelColor& color) = 0;
 };

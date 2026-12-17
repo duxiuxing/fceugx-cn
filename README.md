@@ -15,6 +15,9 @@ FCE Ultra GX is homebrew — it isn't signed by Nintendo, so your console needs 
   - [Wii](#wii)
   - [GameCube](#gamecube)
   - [Wii U](#wii-u)
+  - [Switch](#switch)
+- [Autoboot (Wii)](#autoboot-wii)
+- [A Game in Its Own App (Wii U)](#a-game-in-its-own-app-wii-u)
 - [Initial Setup](#initial-setup)
 - [Configuration](#configuration)
   - [Button Mappings](#button-mappings)
@@ -25,7 +28,11 @@ FCE Ultra GX is homebrew — it isn't signed by Nintendo, so your console needs 
   - [Language & Custom Fonts](#language--custom-fonts)
   - [Artwork](#artwork)
   - [Network Shares (SMB)](#network-shares-smb)
-- [File Browser](#file-browser)
+- [Game List](#game-list)
+  - [Modes](#modes)
+  - [Layouts](#layouts)
+  - [Controls](#controls)
+  - [Favorites](#favorites)
 - [Gameplay](#gameplay)
 - [Saves](#saves)
 - [Cheats & Game Genie](#cheats--game-genie)
@@ -51,6 +58,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 | Wii / vWii                  | [![Build Status][Build]][Actions]  | [![Download][Download]][fceugx-wii]         |
 | GameCube                    | [![Build Status][Build]][Actions]  | [![Download][Download]][fceugx-gamecube]    |
 | Wii U                       | [![Build Status][Build]][Actions]  | [![Download][Download]][fceugx-wiiu]        |
+| Switch                      | [![Build Status][Build]][Actions]  | [![Download][Download]][fceugx-switch]      |
 
 [Actions]: https://github.com/dborth/fceugx/actions/workflows/build.yml
 [Build]: https://github.com/dborth/fceugx/actions/workflows/build.yml/badge.svg
@@ -58,6 +66,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 [fceugx-wii]: https://github.com/dborth/fceugx/releases/download/Pre-release/FCEUltraGX-Wii.zip
 [fceugx-gamecube]: https://github.com/dborth/fceugx/releases/download/Pre-release/FCEUltraGX-GameCube.zip
 [fceugx-wiiu]: https://github.com/dborth/fceugx/releases/download/Pre-release/FCEUltraGX-WiiU.zip
+[fceugx-switch]: https://github.com/dborth/fceugx/releases/download/Pre-release/FCEUltraGX-Switch.zip
 
 > The Wii build also runs unmodified in **vWii** (the Wii U's built-in Wii-compatibility mode), including via Virtual Console-style injection. The Wii U build is a separate, **native** Wii U (Aroma) application — see [Wii U](#wii-u) below for how the three options compare.
 
@@ -73,6 +82,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 - iNES (`.nes`), Famicom Disk System (`.fds`), VS System, UNIF, and NSF (NES Sound Format) ROM support
 - **Famicom 3D System** and anaglyph-game support — see [Famicom 3D System & Anaglyph Games](#famicom-3d-system--anaglyph-games)
 - Cheat code support (`.cht` files) plus **Game Genie** code support
+- **Game list** with three modes, **Browse | Favorites | Recent**, and three layouts, **List**, **Cover Flow** and **Grid**. Press **+** (**Start** on GameCube) on a game to mark it with a star: Favorites collects every starred game across SD, USB and SMB, and Recent shows the last 8 games you played. The button tips on the page follow whichever controller you are using. See [Game List](#game-list)
 - Cover art / screenshot / artwork preview support
 - Save Mode: automatically resume from a Snapshot, keep the Cartridge Save, or manage everything yourself
 - Fully customizable, per-controller button mappings, including independent **Rapid Fire** bindings for A/B
@@ -80,9 +90,10 @@ Every push builds automatically. Grab the latest continuous-integration build:
 - Auto-detected PAL/NTSC/Dendy timing, 16:9 widescreen correction
 - Selectable video output mode including authentic 240p on Wii / GameCube
 - A dozen curated color palettes, plus the FCEUX default
-- Upscaling filters (hq2x, Scale2x, 2xBR, DDT on GameCube/Wii; ScaleFX on Wii U) plus scanlines
+- Upscaling filters (hq2x, Scale2x, 2xBR, DDT on GameCube/Wii; ScaleFX and Sharp Bilinear on Wii U and Switch) plus scanlines
 - Configurable and remappable Turbo Mode (distinct from per-button Rapid Fire — see [Turbo Mode & Rapid Fire](#turbo-mode--rapid-fire))
 - Adjustable screen zoom, screen position, and overscan cropping
+- **Autoboot** straight into a game: with launch arguments on the [Wii](#autoboot-wii), or as [its own app](#a-game-in-its-own-app-wii-u) on the Wii U
 - Open source
 
 ---
@@ -91,7 +102,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 
 ### All Platforms: SD Card & Folder Layout
 
-However you load FCE Ultra GX, it looks for its files in a `fceugx` folder at the root of your storage device. Format your SD card as **FAT32** — it's the most reliable, best-tested option across all three consoles, and the one this guide assumes throughout. USB drives, DVD, and SMB network shares are also supported (see [Storage](#storage) and [Network](#network)), but SD is the simplest starting point and works identically on GameCube, Wii, and Wii U.
+However you load FCE Ultra GX, it looks for its files in a `fceugx` folder at the root of your storage device. Format your SD card as **FAT32** — it's the most reliable, best-tested option across all three consoles, and the one this guide assumes throughout. USB drives, DVD, and SMB network shares are also supported (see [Storage](#storage) and [Network Shares (SMB)](#network-shares-smb)), but SD is the simplest starting point and works identically on GameCube, Wii, and Wii U.
 
 Once you've placed the loader files for your console (below), also create these folders and drop your content in:
 
@@ -229,13 +240,108 @@ Consult the injector's own documentation/thread for anything version-specific �
 
 ---
 
+### Switch
+
+A native Switch build, run as a homebrew application from the Homebrew Menu (with Atmosphere). It is a **preview**: the menus, sound, storage and the picture work, but it is new and has had little testing on real hardware.
+
+1. Download `FCEUltraGX-Switch.zip` (above) and copy its `switch/` folder to the root of your SD card. This puts `fceugx.nro` in `switch/fceugx/`.
+2. Put your games where every other version looks for them: the `fceugx/` folder at the root of the SD card (see [All Platforms: SD Card & Folder Layout](#all-platforms-sd-card--folder-layout)).
+3. Start **FCE Ultra GX** from the Homebrew Menu. Open the Homebrew Menu by holding **R** while starting a game ("title takeover") rather than from the Album, which gives applications far less memory.
+
+What to know:
+
+- **Controllers.** The Pro Controller, a pair of Joy-Con and handheld mode each have their own button mapping, and so does a single Joy-Con held sideways, where its four buttons are named by where they are (right is A, bottom is B, top is X, left is Y), SL and SR are L and R, and the stick moves. The touch screen works in the menus.
+- **Pressing HOME** saves, then pauses the emulator until you return. The Switch does not hand HOME to the application, so it cannot be used as an in-game button.
+- **Not there yet:** controller battery levels, and a game packed into its own app.
+- **Storage:** the SD card, up to three USB drives (FAT32 and exFAT) and SMB network shares.
+
+## Autoboot (Wii)
+
+FCE Ultra GX can start straight into a game, with no game list. The game is passed to the app as two launch arguments, from the Homebrew Channel or from WiiFlow:
+
+| Argument | What to give | Example |
+|---|---|---|
+| 1 | The folder the ROM is in, starting with `sd:/` or `usb:/`, with no file name | `sd:/fceugx/roms` |
+| 2 | The ROM's full file name, with its extension | `Super Game.nes` |
+
+Both are needed. The ROM can be uncompressed, a `.zip`, or a `.7z` (the first file in it is loaded). Give the whole file name: a partial one matches the first file that contains it.
+
+### From the Homebrew Channel
+
+Each channel in the Homebrew Channel is a folder in `apps/` holding a `boot.dol`, so give the game its own folder, with a copy of FCE Ultra GX's `boot.dol`, a `meta.xml` and, if you like, its own `icon.png`:
+
+```text
+SD:/apps/supergame/
+├── boot.dol          ← copied from apps/fceugx/
+├── meta.xml          ← with the <arguments> below
+└── icon.png
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>Super Game</name>
+  <short_description>FCE Ultra GX</short_description>
+  <long_description>Super Game, started in FCE Ultra GX</long_description>
+  <arguments>
+    <arg>sd:/fceugx/roms</arg>
+    <arg>Super Game.nes</arg>
+  </arguments>
+  <ahb_access />
+</app>
+```
+
+Each `<arg>` is one argument, so names with spaces need no quoting. A `&` in a name must be written `&amp;`. When you update FCE Ultra GX, copy the new `boot.dol` into these folders too.
+
+### From WiiFlow
+
+In the WiiFlow plugin `.ini` for FCE Ultra GX, set these two lines and leave the rest as they are:
+
+```text
+dolFile=apps/fceugx/boot.dol
+arguments={device}:/{path}|{name}
+```
+
+The `|` separates the two arguments. A third `|{loader}` argument, found in some plugin files, is ignored. Games on a USB drive need a FAT32 partition. WiiFlow keeps its game list in a cache, so use **Reload Cache** after adding games.
+
+### While autobooted
+
+- The in-game menu has **Exit** in place of **Main Menu**. It returns to the loader that started the game, or to the Wii Menu if there is none; the **Exit Action** setting is not used.
+- **Load Device** and **Save Device** are set to the drive named in the first argument, and saved in your settings. Saves for a game on `usb:/` therefore go to USB.
+- Your usual `settings.xml`, [Save Mode](#save-mode) and button mappings apply.
+- If the game cannot be loaded, FCE Ultra GX opens as usual.
+
+---
+
+## A Game in Its Own App (Wii U)
+
+On the native Wii U build, a game can be packed together with FCE Ultra GX into its own `.wuhb`, with its own icon on the Wii U Menu. Starting it goes straight into the game, with no game list, and the in-game menu has **Exit** in place of **Main Menu**. (On the Wii, see [Autoboot](#autoboot-wii): the Homebrew Channel and WiiFlow pass the game as launch arguments. The Wii U has no launch arguments, so the game travels inside the app.)
+
+The **Autoboot Kit** (`FCEUltraGX-WiiU-Autoboot-Kit.zip`, on the same download page as the app) has everything needed: `fceugx-wiiu.rpx`, the `wuhbtool` that packs a `.wuhb`, build scripts for Windows and Linux/macOS, and step-by-step instructions in its `README.md`. In short: put the ROM in the kit's `content/` folder, run the build script, and copy the `.wuhb` to `wiiu/apps/`.
+
+Aroma shows a `.wuhb`'s `content` folder to the app as read-only. What FCE Ultra GX finds there:
+
+```text
+content/
+├── Super Game.nes        the ROM (`.nes`, `.fds`, `.unf`, `.unif`, `.nez`, or a .zip of one). The only ROM here is the game
+├── autoboot.ini     optional: title =, rom =, settings =
+└── settings.xml     optional: settings for this game
+```
+
+- **The Game page shows the game's name:** `title` from `autoboot.ini`, or the ROM's file name. Use `rom` if `content/` holds more than one file that could be a ROM.
+- **Saves are on the SD card.** The Cartridge Save and Snapshots go in `fceugx/saves`, named after the ROM's file name, and [Save Mode](#save-mode) works as usual. They are shared with the full app if it is installed. A `.7z` cannot be used inside an app; a `.zip` can.
+- **Settings are read-only.** The SD card's `settings.xml` applies first, then the one in `content/` over it. Changes made in the menu last until you leave; neither file is written, so a bundled game never changes the full app's settings. A `settings.xml` made by the app also holds your network share's login: trim it to what the game needs before sharing the app.
+- **If the app cannot start its game** (no ROM, a name in `autoboot.ini` that is not there, a ROM that cannot be loaded), it says why and opens as usual, with the game list.
+
+---
+
 ## Initial Setup
 
-The first time you run FCE Ultra GX, it writes a new `settings.xml` next to the app (in `apps/fceugx/` on Wii/GameCube, `wiiu/apps/` on Wii U) to store your configuration. On launch it auto-detects your storage device and drops you straight into the ROM browser — highlight a game and press **A** to load it with default settings, or head into **Settings** first to configure things to your liking.
+The first time you run FCE Ultra GX, it writes a new `settings.xml` next to the app (in `apps/fceugx/` on Wii/GameCube, `wiiu/apps/` on Wii U) to store your configuration. On launch it auto-detects your storage device and drops you straight into the [game list](#game-list) — highlight a game and press **A** to load it with default settings, or head into **Settings** first to configure things to your liking.
 
 ## Configuration
 
-Press **A** on the **Settings** box from the main menu to open the settings screen, which is split into Button Mappings, Video, Emulation, Storage, Menu, and Network. **Reset Settings** restores everything to defaults; **Go Back** returns to the ROM browser.
+Press **A** on the **Settings** box from the main menu to open the settings screen, which is split into Button Mappings, Video, Emulation, Storage, Menu, and Network. **Reset Settings** restores everything to defaults; **Go Back** returns to the game list.
 
 ### Button Mappings
 
@@ -259,9 +365,9 @@ The **General Mappings** screen (reached from Button Mappings) also lets you con
 | **Aspect Ratio Correction** | None, 16:9 |
 | **Cropping** | Off, Vertical, Horizontal, Both — hides overscan pixels the original hardware output but most TVs never showed |
 | **Palette** | Default (FCEUX built-in), plus 11 curated presets: Digital Prime, Smooth, PVM Style D93, Composite Direct, Magnum, NES Classic, PC-10, Sony CXA, Wavebeam, PAL, Restored Wii VC, and Wii Virtual Console |
-| **Bilinear Filtering** | On/Off — has no effect when Sharp Bilinear is selected as the Wii U upscaling filter, since that filter does its own filtering |
+| **Bilinear Filtering** | On/Off — has no effect when Sharp Bilinear is selected as the Wii U or Switch upscaling filter, since that filter does its own filtering |
 | **Hardware Softening** *(GameCube/Wii only)* | Off, Auto, Sharp, Soft |
-| **Upscaling** | GameCube/Wii: None, hq2x, hq2x Soft, hq2x Bold, Scale2x, 2xBR, 2xBR-lv1, DDT · Wii U: None, ScaleFX, Sharp Bilinear |
+| **Upscaling** | GameCube/Wii: None, hq2x, hq2x Soft, hq2x Bold, Scale2x, 2xBR, 2xBR-lv1, DDT · Wii U and Switch: None, ScaleFX, Sharp Bilinear |
 | **Scanline Overlay** | On/Off |
 | **Screen Zoom** | Adjust horizontal/vertical zoom with the left/right arrows; 100% is default |
 | **Screen Position** | Nudge the output with the on-screen arrows if it isn't centered on your display |
@@ -299,6 +405,7 @@ Which saves are written and loaded for you automatically is set by the **Save Mo
 | **Rumble** | Enabled/Disabled — on Wii U, the GamePad uses a shorter, reduced-amplitude pattern than the Wiimote |
 | **Language** | See [Language & Custom Fonts](#language--custom-fonts) |
 | **Preview Image** | See [Artwork](#artwork) |
+| **Game List View** | List, Cover Flow, Grid — see [Layouts](#layouts) |
 
 ### Language & Custom Fonts
 
@@ -318,7 +425,7 @@ Copy the matching `.ttf` into your app folder — `apps/fceugx/` on Wii, or `fce
 
 ### Artwork
 
-Cover art, screenshots, or general artwork can be shown on the main menu when a game is highlighted. Pick which one to display under **Settings → Menu → Preview Image**. Each image lives in its matching folder (`fceugx/covers`, `fceugx/screenshots`, `fceugx/artwork`) and must be a PNG named exactly the same as the ROM (e.g. `Excitebike.png` for `Excitebike.nes`), no larger than 640×480. **256×240** — the NES's own native resolution — is the recommended size.
+Cover art, screenshots, or general artwork can be shown on the main menu when a game is highlighted. Pick which one to display under **Settings → Menu → Preview Image**. Each image lives in its matching folder (`fceugx/covers`, `fceugx/screenshots`, `fceugx/artwork`) and must be a PNG named exactly the same as the ROM (e.g. `Excitebike.png` for `Excitebike.nes`), no larger than 640×480. **256×240** — the NES's own native resolution — is the recommended size. The Cover Flow and Grid [layouts](#layouts) show the same images; a game without one gets a placeholder.
 
 ### Network Shares (SMB)
 
@@ -330,13 +437,61 @@ Network Shares (SMB) uses `libsmb2` on all three platforms, with the SMB dialect
 
 ---
 
-## File Browser
+## Game List
 
-The File Browser loads automatically on startup and lists the contents of your `fceugx/roms` folder (or wherever you've pointed Load Folder — see [Storage](#storage)). Click a game — uncompressed, or zipped in a `.zip`/`.7z` archive — to load it, or click **Up One Level** to navigate.
+The game list loads automatically on startup and lists the contents of your `fceugx/roms` folder (or wherever you've pointed Load Folder — see [Storage](#storage)). Open a game — uncompressed, or zipped in a `.zip`/`.7z` archive — to load it, or open **Up One Level** to navigate.
+
+The page is made of:
+
+- **Mode tabs** in the header: Browse, Favorites and Recent.
+- **The list**, in one of three [layouts](#layouts). A strip across its top says where you are — the open folder, or the mode — and which entry you are on (*9 of 13*).
+- **The game's image** beside the list (List layout), from the folder chosen under **Settings → Menu → Preview Image**.
+- **Button tips** along the bottom of the list: what the buttons of the controller you are using do. They change when you press a button on another controller, and they are only shown for buttons that make sense at that moment (a favorite can't be added to a folder).
+- **Settings** at the bottom left and **Exit** at the bottom right.
+
+### Modes
+
+- **Browse** — your folders and games, device by device. It remembers the folder you were in.
+- **Favorites** — every game you have starred, from every device, sorted by name. Games open from it like from any other folder.
+- **Recent** — the last 8 games you played, newest first.
+
+Step through the modes with the mode buttons (see [Controls](#controls)), or click a tab. Next from Recent goes to Browse. Each mode remembers its selection, and after a game or a restart the list opens in the mode you left it in.
+
+### Layouts
+
+- **List** — rows, eight to a page, with the game's image beside them.
+- **Cover Flow** — the covers in a row, the selected one in front; folders and **Up One Level** are tiles in the row like any other entry.
+- **Grid** — covers in a grid, with a scroll bar on the side.
+
+Switch layouts with the view button (see [Controls](#controls)), by clicking one of the three icons at the top right of the list, or under **Settings → Menu → Game List View**. The layout you leave the list in is the one it opens with. Cover Flow and Grid need some memory for the covers; if there isn't enough free memory for them, the list stays in the List layout.
+
+### Controls
+
+| Controller | Open | Favorite | Previous / next mode | Next layout |
+|---|---|---|---|---|
+| GameCube controller | **A** | **Start** | **L** / **R** | **Y** |
+| Wii Classic Controller, Wii U Pro Controller, Wii U GamePad | **A** | **+** | **L** / **R** | **Y** |
+| Wiimote | **A** | **+** | **1** / **-** | **2** |
+| Wiimote with a Nunchuk | **A** | **+** | **C** / **-** | **2** |
+| Wiimote held sideways | **2** | **+** | (none) / **-** | click the icons |
+| Wii U GamePad touch | tap | — | tap a tab | tap the icons |
+
+- **Up / Down** move through the list. In the List layout, **Left / Right** turn the page; in Cover Flow they move along the covers; in Grid they move in all four directions. The left analog stick moves the pointer instead.
+- **-** also steps to the next mode on any controller that has it.
+- A sideways Wiimote's 1 and 2 are its B and A, so they are never used for anything else on that page; with a Wiimote held sideways, change the layout with the pointer, or under Settings.
+- A pointer or touch can always click a row or cover, a tab, the layout icons, the scroll bar, **Settings** and **Exit**. **Home** exits (on Wii U it opens the Wii U menu overlay).
+
+### Favorites
+
+Press the favorite button (**+**, **Start** on GameCube) on a game in the list to add it to your favorites, and again to remove it. A favorite has a star at the right end of its row. Folders and files inside a 7z archive can't be favorites; the 7z itself can.
+
+In **Favorites** the favorite button removes the highlighted entry. In **Recent** it adds or removes a favorite.
+
+The lists are kept in `favorites.txt` (up to 300 favorites) and `recent.txt` next to `settings.xml`, one path per line.
 
 ## Gameplay
 
-Press **Home** while playing to open the in-game menu (Saves, Button Mappings, Reset, Controller, Game Settings). Select **Main Menu** to return to the File Browser, or **Close** to resume play.
+Press **Home** while playing to open the in-game menu (Saves, Button Mappings, Reset, Controller, Game Settings). Select **Main Menu** to return to the [game list](#game-list), or **Close** to resume play.
 
 - **Saves** manages your Snapshots and the game's Cartridge Save, and sets the Save Mode (see [Saves](#saves)).
 - **Button Mappings** opens the [button mapping](#button-mappings) screen.

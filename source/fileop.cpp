@@ -21,6 +21,7 @@
 #include "fileop.h"
 #include "menu/menu.h"
 #include "filebrowser.h"
+#include "favorites.h"
 #include "utils/decompress.h"
 #include "libgui/Gui.h"
 #include "widgets/GuiWidgets.h"
@@ -30,6 +31,7 @@
 #include "drivers/Cond.h"
 #include "drivers/Platform.h"
 #include "drivers/FileSystemDriver.h"
+#include "bundle.h"
 #include "drivers/safestr.h"
 #include "drivers/SmbDriver.h"
 
@@ -38,16 +40,18 @@
 
 static ThreadSync & WorkerSync() { static ThreadSync s; return s; }
 static Mutex & SaveBufferLock()  { static Mutex m; return m; }
+static Mutex & ParseLock()       { static Mutex m; return m; }
 
 unsigned char *savebuffer = nullptr;
 uint8_t *ext_font_ttf = nullptr;
 
 static DIR *dir = nullptr;
 static volatile bool parseHalt = true;
+static bool parseBackground = false; // protected by ParseLock() - the worker is finishing a scan ParseDirectory() started
 static bool parseFilter = true;
 static char parsePrefix[MAXJOLIET + 1] = { 0 }; // if set, only entries whose name starts with this are listed
 static size_t parsePrefixLen = 0;
-static bool ParseDirEntries(int batchSize);
+static bool ParseDirEntries(int batchSize, bool * overflow);
 static int  ContinueParseTask(void *);
 static void * devicecallback(void *);
 int selectLoadedFile = 0;
@@ -62,7 +66,7 @@ static Ticks deviceCheckingArmedAt = 0;
 #define DEVICE_THREAD_STOP_TIMEOUT_MS 1000 // longest StopDeviceChecking() waits for the thread
 
 #define WORKER_THREAD_STACKSIZE (96 * 1024)
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__SWITCH__)
 #define DEVICE_THREAD_STACKSIZE (128 * 1024)
 #else
 #define DEVICE_THREAD_STACKSIZE (8 * 1024)
@@ -180,11 +184,23 @@ void StopDeviceChecking()
 /****************************************************************************
  * HaltParseThread
  *
- * Tells an in-progress or queued directory scan to stop at its next opportunity
+ * Stops the background scan of a directory (the worker finishing a listing
+ * that ParseDirectory() started) and returns once the worker is not in the
+ * middle of a batch, so the caller may go on to reset or refill the browser.
+ * A scan that is being run to completion by ParseDirectory(true, ...) is not
+ * the background scan, and is left alone. Device removal stops either (see
+ * devicecallback).
+ *
+ * ParseLock() is only ever held for a batch or a short step of
+ * ParseDirectory(), never while waiting for the user or the GUI, so this
+ * can't hold up the GUI thread behind a prompt.
  ***************************************************************************/
 void HaltParseThread()
 {
-	parseHalt = true;
+	MutexLock guard(ParseLock());
+
+	if(parseBackground)
+		parseHalt = true;
 }
 
 /****************************************************************************
@@ -364,6 +380,7 @@ int GetWorkerThreadResult()
 void InitFileOpThreads()
 {
 	SaveBufferLock();
+	ParseLock();
 
 	WorkerSync();
 	workerThread.start(workercallback, nullptr, WORKER_THREAD_STACKSIZE, ThreadPriority::High, WakeWorkerThread);
@@ -599,12 +616,12 @@ void CreateAppPath(char * origpath)
 	free(path);
 }
 
-static char *GetExt(char *file)
+static const char *GetExt(const char *file)
 {
 	if(!file)
 		return nullptr;
 
-	char *ext = strrchr(file,'.');
+	const char *ext = strrchr(file,'.');
 	if(ext != nullptr)
 	{
 		ext++;
@@ -613,6 +630,30 @@ static char *GetExt(char *file)
 			return nullptr;
 	}
 	return ext;
+}
+
+/****************************************************************************
+ * The file types of this emulator - the one place that lists them
+ ***************************************************************************/
+
+// ext: a file extension without the dot ("nes"). ROM formats only, no archives.
+bool IsRomExtension(const char * ext)
+{
+	return strcasecmp(ext, "nes") == 0 || strcasecmp(ext, "fds") == 0 ||
+	       strcasecmp(ext, "nsf") == 0 || strcasecmp(ext, "unf") == 0 ||
+	       strcasecmp(ext, "nez") == 0 || strcasecmp(ext, "unif") == 0 ||
+	       strcasecmp(ext, "gba") == 0;
+}
+
+// The files the game list shows: ROMs, and the archives that can hold one
+bool IsGameFileName(const char * filename)
+{
+	const char * ext = GetExt(filename);
+
+	if(ext == nullptr)
+		return false;
+
+	return IsRomExtension(ext) || strcasecmp(ext, "zip") == 0 || strcasecmp(ext, "7z") == 0;
 }
 
 void FindAndSelectLastLoadedFile () 
@@ -628,6 +669,13 @@ void FindAndSelectLastLoadedFile ()
 		}
 	}
 
+	SelectBrowserEntry(indexFound);
+}
+
+// Moves the selection (and the page) to entry indexFound - nothing moves if it is not > 0 - and
+// marks the selecting as done
+void SelectBrowserEntry(int indexFound)
+{
 	// move to this file
 	if(indexFound > 0)
 	{
@@ -649,12 +697,16 @@ void FindAndSelectLastLoadedFile ()
 	selectLoadedFile = 2; // selecting done
 }
 
-static bool ParseDirEntries(int batchSize)
+// The caller holds ParseLock(). *overflow is set if the list ran out of room - the caller tells
+// the user once the lock is released
+static bool ParseDirEntries(int batchSize, bool * overflow)
 {
 	if(!dir)
+	{
+		parseBackground = false;
 		return false;
+	}
 
-	char *ext;
 	struct dirent *entry = nullptr;
 	int isdir;
 	bool listFull = false;
@@ -684,26 +736,17 @@ static bool ParseDirEntries(int batchSize)
 			isdir = 0;
 
 		// don't show the file if it's not a valid ROM
-		if(parseFilter && !isdir)
-		{
-			ext = GetExt(entry->d_name);
-			
-			if(ext == nullptr)
-				continue;
+		if(parseFilter && !isdir && !IsGameFileName(entry->d_name))
+			continue;
 
-			if(	strcasecmp(ext, "nes") != 0 && strcasecmp(ext, "fds") != 0 &&
-				strcasecmp(ext, "nsf") != 0 && strcasecmp(ext, "unf") != 0 &&
-				strcasecmp(ext, "nez") != 0 && strcasecmp(ext, "unif") != 0 &&
-				strcasecmp(ext, "gba") != 0 &&
-				strcasecmp(ext, "zip") != 0 && strcasecmp(ext, "7z") != 0)
-				continue;
-		}
-
-		if(!AddBrowserEntry())
+		if(browser.size >= MAX_BROWSER_SIZE)
 		{
 			listFull = true; // out of room - keep (and sort) what fits, ignore the rest
+			*overflow = true;
 			break;
 		}
+
+		AddBrowserEntry();
 
 		CopyString(browserList[browser.numEntries+i].filename, sizeof(browserList[0].filename), entry->d_name);
 		browserList[browser.numEntries+i].isdir = isdir; // flag this as a dir
@@ -719,6 +762,10 @@ static bool ParseDirEntries(int batchSize)
 		else
 		{
 			StripExt(browserList[browser.numEntries+i].displayname, utf8Name); // hide file extension
+
+			// Remember once, here, whether the file is a favorite - the list only shows the flag
+			if(parseFilter)
+				browserList[browser.numEntries+i].favorite = IsFavoriteFile(browser.dir, entry->d_name) ? 1 : 0;
 		}
 		i++;
 	}
@@ -736,7 +783,8 @@ static bool ParseDirEntries(int batchSize)
 	{
 		closedir(dir); // close directory
 		dir = nullptr;
-		
+		parseBackground = false;
+
 		return false; // no more entries
 	}
 	return true; // more entries
@@ -750,7 +798,17 @@ static bool ParseDirEntries(int batchSize)
  ***************************************************************************/
 static int ContinueParseTask(void *)
 {
-	if(ParseDirEntries(PARSE_BATCH_SIZE))
+	bool more;
+	bool overflow = false;
+	{
+		MutexLock guard(ParseLock());
+		more = ParseDirEntries(PARSE_BATCH_SIZE, &overflow);
+	}
+
+	if(overflow)
+		ErrorPrompt("Out of memory: too many files!");
+
+	if(more)
 		QueueBackgroundTask(ContinueParseTask, nullptr);
 
 	return 0;
@@ -764,34 +822,50 @@ int ParseDirectory(bool waitParse, bool filter, const char * namePrefix)
 	int retry = 1;
 	bool mounted = false;
 	int device;
-	parseFilter = filter;
-	snprintf(parsePrefix, sizeof(parsePrefix), "%s", namePrefix ? namePrefix : "");
-	parsePrefixLen = strlen(parsePrefix);
-	
-	ResetBrowser(); // reset browser
-	
+	DIR * d = nullptr;
+
+	{
+		// The worker may be part-way through an earlier scan. From here on it finds no
+		// directory to read, and the browser is ours alone to reset
+		MutexLock guard(ParseLock());
+
+		parseBackground = false;
+
+		if(dir)
+		{
+			closedir(dir);
+			dir = nullptr;
+		}
+
+		parseFilter = filter;
+		snprintf(parsePrefix, sizeof(parsePrefix), "%s", namePrefix ? namePrefix : "");
+		parsePrefixLen = strlen(parsePrefix);
+
+		ResetBrowser(); // reset browser
+	}
+
 	// add trailing slash
 	if(browser.dir[strlen(browser.dir)-1] != '/')
 		strcat(browser.dir, "/");
 
 	FindDevice(browser.dir, &device);
 
-	// open the directory
-	while(dir == nullptr && retry == 1)
+	// open the directory - mounting it and asking the user can wait on the GUI, so no lock is held
+	while(d == nullptr && retry == 1)
 	{
 		mounted = ChangeInterface(browser.dir, NOTSILENT);
 
 		if(mounted)
-			dir = opendir(browser.dir);
+			d = opendir(browser.dir);
 		else
 			return -1;
 
-		if(dir == nullptr)
+		if(d == nullptr)
 			retry = ErrorPromptRetry("Error opening directory!");
 	}
 
 	// if we can't open the dir, try higher levels
-	if (dir == nullptr)
+	if (d == nullptr)
 	{
 		char * devEnd = strrchr(browser.dir, '/');
 
@@ -804,43 +878,56 @@ int ParseDirectory(bool waitParse, bool filter, const char * namePrefix)
 				break;
 
 			devEnd[1] = 0; // strip remaining file listing
-			dir = opendir(browser.dir);
-			if (dir)
+			d = opendir(browser.dir);
+			if (d)
 				break;
 		}
 	}
-	
-	if(dir == nullptr)
+
+	if(d == nullptr)
 	{
 		if(device > DEVICE_AUTO)
 			platform->getFileSystem()->invalidateStorageDevice(device);
 		return -1;
 	}
 
-	// Always add a static "Up One Level" entry
-	AddBrowserEntry();
-	sprintf(browserList[0].filename, "..");
-	sprintf(browserList[0].displayname, "Up One Level");
-	browserList[0].isdir = 1; // flag this as a dir
-	browserList[0].icon = ICON_FOLDER;
-	browser.numEntries++;
-
-	parseHalt = false;
-
-	// Always show the first small batch right away
-	bool more = ParseDirEntries(PARSE_FIRST_BATCH);
-
-	if(waitParse) // caller needs the complete list before it can continue
+	bool overflow = false;
+	int numEntries;
 	{
-		while(more && !parseHalt)
-			more = ParseDirEntries(PARSE_BATCH_SIZE);
-	}
-	else if(more) // interactive browsing - show what we have, keep going in the background
-	{
-		QueueBackgroundTask(ContinueParseTask, nullptr);
+		MutexLock guard(ParseLock());
+
+		dir = d;
+
+		// Always add a static "Up One Level" entry
+		AddBrowserEntry();
+		sprintf(browserList[0].filename, "..");
+		sprintf(browserList[0].displayname, "Up One Level");
+		browserList[0].isdir = 1; // flag this as a dir
+		browserList[0].icon = ICON_FOLDER;
+		browser.numEntries++;
+
+		parseHalt = false;
+
+		// Always show the first small batch right away
+		bool more = ParseDirEntries(PARSE_FIRST_BATCH, &overflow);
+
+		if(waitParse) // caller needs the complete list before it can continue
+		{
+			while(more && !parseHalt)
+				more = ParseDirEntries(PARSE_BATCH_SIZE, &overflow);
+		}
+		else if(more) // interactive browsing - show what we have, keep going in the background
+		{
+			parseBackground = QueueBackgroundTask(ContinueParseTask, nullptr); // the worker can't start before the lock is released
+		}
+
+		numEntries = browser.numEntries;
 	}
 
-	return browser.numEntries;
+	if(overflow)
+		ErrorPrompt("Out of memory: too many files!");
+
+	return numEntries;
 }
 
 bool DirExists(const char * path) {
@@ -909,23 +996,32 @@ size_t LoadSzFile(char * filepath, unsigned char * rbuffer)
 
 /****************************************************************************
  * LoadFile
+ *
+ * Returns the number of bytes loaded
  ***************************************************************************/
 size_t LoadFile (char * rbuffer, char *filepath, size_t length, size_t buffersize, bool silent)
 {
 	char zipbuffer[2048];
 	size_t size = 0, offset = 0, readsize = 0;
 	int retry = 1;
-	int device;
+	int device = DEVICE_AUTO;
 
-	if(!FindDevice(filepath, &device))
+	// A file in the bundled game's folder is not on a storage device: nothing to find, mount or invalidate
+	const bool bundled = Bundle_IsPath(filepath);
+
+	if(!bundled && !FindDevice(filepath, &device))
+	{
+		if(!silent)
+			ErrorPrompt("Device not found!");
 		return 0;
+	}
 
 	HaltParseThread();
 
 	// open the file
 	while(retry)
 	{
-		if(!ChangeInterface(device, silent))
+		if(!bundled && !ChangeInterface(device, silent))
 			break;
 
 		FILE * fp = fopen (filepath, "rb");
@@ -942,6 +1038,9 @@ size_t LoadFile (char * rbuffer, char *filepath, size_t length, size_t buffersiz
 		if(length > 0 && length <= 2048) // do a partial read (eg: to check file header)
 		{
 			size = fread (rbuffer, 1, length, fp);
+
+			if(!size && !silent)
+				ErrorPrompt("Error reading file!");
 		}
 		else // load whole file
 		{
@@ -955,7 +1054,8 @@ size_t LoadFile (char * rbuffer, char *filepath, size_t length, size_t buffersiz
 					break;
 				}
 
-				platform->getFileSystem()->invalidateStorageDevice(device);
+				if(!bundled)
+					platform->getFileSystem()->invalidateStorageDevice(device);
 				retry = ErrorPromptRetry("Error reading file!");
 				fclose (fp);
 				continue;
@@ -963,7 +1063,11 @@ size_t LoadFile (char * rbuffer, char *filepath, size_t length, size_t buffersiz
 
 			if (IsZipFile (zipbuffer))
 			{
-				size = UnZipBuffer (fp, (unsigned char *)rbuffer, buffersize); // unzip
+				const char * zipError = nullptr;
+				size = UnZipBuffer (fp, (unsigned char *)rbuffer, buffersize, &zipError); // unzip
+
+				if(!size && zipError && !silent)
+					ErrorPrompt(zipError);
 			}
 			else
 			{
@@ -973,6 +1077,8 @@ size_t LoadFile (char * rbuffer, char *filepath, size_t length, size_t buffersiz
 
 				if(size > buffersize) {
 					size = 0;
+					if(!silent)
+						ErrorPrompt("Unsupported file size!");
 				}
 				else {
 					while(!feof(fp))

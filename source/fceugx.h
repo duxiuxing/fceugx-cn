@@ -18,7 +18,7 @@
 #include "fceultra/driver.h"
 
 #define APPNAME			"FCE Ultra GX"
-#define APPVERSION		"4.0.4"
+#define APPVERSION		"4.0.6"
 #define APPFOLDER 		"fceugx"
 #define PREF_FILE_NAME	"settings.xml"
 
@@ -71,6 +71,13 @@ enum {
 	SAVEMODE_GAMESAVE,		// keep the game's own save file; every start is a fresh boot
 	SAVEMODE_MANUAL,		// nothing is saved or loaded unless asked
 	SAVEMODE_LENGTH
+};
+
+enum {
+	BROWSERVIEW_LIST = 0,		// the game list as rows (always available)
+	BROWSERVIEW_COVERFLOW,		// covers in a flow; needs the cover memory (coverflow/CoverMemory.h)
+	BROWSERVIEW_GRID,			// covers in a grid; same
+	BROWSERVIEW_LENGTH
 };
 
 enum {
@@ -220,6 +227,7 @@ struct SEmuSettings
 	bool	rumble;
 	int 	language;
 	int		previewImage;
+	int		browserView;	// BROWSERVIEW_*
 	bool	turboModeEnabled;
 	int		turboModeButton;
 	int		gamepadMenuToggle;

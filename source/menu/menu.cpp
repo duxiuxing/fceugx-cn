@@ -24,7 +24,9 @@
 #include "fceusupport.h"
 #include "pad.h"
 #include "videosupport.h"
+#include "bundle.h"
 #include "filebrowser.h"
+#include "favorites.h"
 #include "fileop.h"
 #include "fceuram.h"
 #include "fceustate.h"
@@ -35,12 +37,15 @@
 #include "menu.h"
 #include "mappingui.h"
 #include "menupopover.h"
+#include "modetabs.h"
+#include "listcontrols.h"
 #include "controllerpicker.h"
 #include "fceuload.h"
 #include "filelist.h"
 #include "cheatmgr.h"
 #include "libgui/Gui.h"
 #include "widgets/GuiWidgets.h"
+#include "coverflow/CoverFlowConfig.h"
 #include "menuart.h"
 #include "controllerstatus.h"
 #include "utils/decompress.h"
@@ -67,8 +72,23 @@
 #include "drivers/wut/WutInputDriver.h"
 #include "drivers/wut/WutUpscaleFilters.h"
 #endif
+#ifdef __SWITCH__
+#include "drivers/nx/NxUpscaleFilters.h"
+#endif
 
 #define THREAD_SLEEP 100
+
+// Button that toggles "favorite" in the game list.
+#define FAVORITE_TOGGLE_BUTTON INPUT_BTN_PLUS
+
+// EmuSettings.browserView (BROWSERVIEW_*) and the widget's GameBrowserView are cast to each other below
+static_assert((int)GameBrowserView::List == BROWSERVIEW_LIST && (int)GameBrowserView::CoverFlow == BROWSERVIEW_COVERFLOW &&
+	(int)GameBrowserView::Grid == BROWSERVIEW_GRID && BROWSERVIEW_LENGTH == 3, "GameBrowserView and BROWSERVIEW_* must line up");
+
+// The other buttons of the game list - the ones that step through its modes (Browse | Favorites | Recent) and
+// its views (rows, Cover Flow, Grid) - differ by controller, and so do the tips that show them. They are
+// all in listcontrols.h: read with ListActionPressed(), drawn from ListControls. The three icons at the top
+// right of the list's card, and the tabs, can always be clicked.
 
 #ifndef HW_DOL
 static GuiImageData * pointer[4];
@@ -970,6 +990,30 @@ static char* getImageFolder()
 
 static bool ResolvePreviewImagePath(void *, int index, char * outPath, size_t outPathSize)
 {
+	if(InVirtualListView())
+	{
+		// favorites and recent games live on different devices: each entry's filename is its stored path
+		// (these lists have no "Up One Level" row, so index 0 is a game)
+		if(browser.numEntries <= 0 || index < 0 || index >= browser.numEntries || browserList[index].isdir)
+			return false;
+
+		char full[MAXJOLIET + 1];
+		int device;
+		if(!ResolveFavoritePath(browserList[index].filename, full, sizeof(full), &device))
+			return false;
+
+		const char * slash = strrchr(full, '/');
+		if(slash == nullptr)
+			return false;
+
+		char imageBase[MAXJOLIET + 1];
+		StripExt(imageBase, slash + 1);
+
+		char imageFile[MAXJOLIET + 16];
+		snprintf(imageFile, sizeof(imageFile), "%s.png", imageBase);
+		return platform->getFileSystem()->getPath(outPath, outPathSize, device, getImageFolder(), imageFile);
+	}
+
 	if(browser.dir[0] == 0 || EmuSettings.loadDevice <= 0 ||
 	   browser.numEntries <= 0 || index <= 0 || index >= browser.numEntries)
 		return false;
@@ -994,7 +1038,7 @@ static void OnPreviewImageChanged(void * context, GuiImage * target, bool isDefa
 
 	if(target->getWidth() > 0 && target->getHeight() > 0)
 	{
-		const float scale = std::min((MENU_PREVIEW_W - 36.0f) / target->getWidth(), (MENU_PREVIEW_H - 30.0f) / target->getHeight());
+		const float scale = std::min((float)MENU_GAMELIST_ART_W / target->getWidth(), (float)MENU_GAMELIST_ART_H / target->getHeight());
 		target->setScale(scale);
 		w = (int)(target->getWidth() * scale + 0.5f);
 		h = (int)(target->getHeight() * scale + 0.5f);
@@ -1016,7 +1060,10 @@ static int ChangeInterfaceTask(void * arg) {
 	return ChangeInterface(a->device, a->silent) ? 1 : 0;
 }
 
-static int OpenGameListTask(void *) { return OpenGameList(); }
+static int OpenGameListTask(void *) { FavoritesLoadTask(nullptr); return OpenGameList(); }
+
+static int browseModeToSwitchTo = BROWSE_MODE_FILES; // for BrowseModeTask(), which has no argument of its own
+static int BrowseModeTask(void *) { return SwitchBrowseMode(browseModeToSwitchTo); }
 
 static int AutoDetectDevicesTask(void *) { AutoDetectDevices(); return 0; }
 
@@ -1153,15 +1200,108 @@ static bool AutoSaveLeavingGame()
 	return RunWithGuiUpdates(AutoSaveTask, nullptr, job);
 }
 
+static void BuildListContext(char * text, size_t textSize, int * position, int * total)
+{
+	*position = 0;
+	*total = 0;
+
+	const int mode = CurrentBrowseMode();
+
+	// (Inside a folder the first row is "Up One Level": it is not one of the games, so it is not counted)
+	const int upRow = (mode == BROWSE_MODE_FILES && (browser.dir[0] != 0 || inSz)) ? 1 : 0;
+	if(browser.numEntries > upRow && browser.selIndex >= upRow && browser.selIndex < browser.numEntries)
+	{
+		*position = browser.selIndex + 1 - upRow;
+		*total = browser.numEntries - upRow;
+	}
+
+	if(inSz)
+	{
+		snprintf(text, textSize, "%s", szname);
+		return;
+	}
+	if(mode == BROWSE_MODE_FAVORITES || mode == BROWSE_MODE_RECENT)
+	{
+		const int n = browser.numEntries;
+		// (one message each for 1 and for more: the plural is not always the singular and an s)
+		if(n == 0)
+			snprintf(text, textSize, "%s", Tr("Nothing here yet"));
+		else if(mode == BROWSE_MODE_FAVORITES && n == 1)
+			snprintf(text, textSize, "%s", Tr("1 game, A to Z"));
+		else if(mode == BROWSE_MODE_FAVORITES)
+			snprintf(text, textSize, "%s", TrFormat("%d games, A to Z", n).c_str());
+		else
+			snprintf(text, textSize, "%s", Tr("Last played first"));
+		return;
+	}
+	if(browser.dir[0] == 0)
+	{
+		snprintf(text, textSize, "%s", Tr("Choose a location"));
+		return;
+	}
+
+	int device;
+	if(!FindDevice(browser.dir, &device))
+	{
+		snprintf(text, textSize, "%s", browser.dir);
+		return;
+	}
+
+	const char * prefix = platform->getFileSystem()->getDevicePrefix(device);
+	const char * rest = browser.dir + ((prefix != nullptr && strncmp(browser.dir, prefix, strlen(prefix)) == 0) ? strlen(prefix) : 0);
+	const char * name = DeviceChipLabel(device);
+
+	// the folders below the device, as (start, length) pairs
+	const char * start[48];
+	int length[48];
+	int count = 0;
+	while(*rest && count < 48)
+	{
+		while(*rest == '/') rest++;
+		const char * end = rest;
+		while(*end && *end != '/') end++;
+		if(end > rest) { start[count] = rest; length[count] = (int)(end - rest); count++; }
+		rest = end;
+	}
+
+	snprintf(text, textSize, "%s", name ? name : (prefix ? prefix : ""));
+	if(count > 2)
+		snprintf(text + strlen(text), textSize - strlen(text), " / ..");
+	for(int i = (count > 2 ? count - 2 : 0); i < count; i++)
+		snprintf(text + strlen(text), textSize - strlen(text), " / %.*s", length[i], start[i]);
+}
+
+// The game list page and the settings pages have shorter bars than the others (see MENU_LIST_BAR_TOP_H); this puts
+// them, and the logo with them, back as they were when the page ends, however it ends.
+struct ListPageLayout
+{
+	//!\param logoRight How far the logo's right edge is from the screen's: where the page's content ends
+	ListPageLayout(int logoRight = MENU_GAMELIST_LOGO_RIGHT)
+	{
+		menu->bgTopImg.setBarHeight(MENU_LIST_BAR_TOP_H, true);
+		menu->bgBottomImg.setBarHeight(MENU_LIST_BAR_BOTTOM_H, true);
+		menu->btnLogo.setPosition(-logoRight, MENU_GAMELIST_LOGO_Y);
+	}
+
+	~ListPageLayout()
+	{
+		if(!menu) return;
+		menu->bgTopImg.setBarHeight(MENU_BAR_TOP_H, false);
+		menu->bgBottomImg.setBarHeight(MENU_BAR_BOTTOM_H, false);
+		menu->btnLogo.setPosition(-50, 24);
+	}
+};
+
 static int MenuGameSelection()
 {
 	int selection = MENU_NONE;
 	bool res;
 	int i;
 
-	GuiText titleTxt("Choose Game", 26, (PixelColor){255, 255, 255, 255});
-	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	titleTxt.setPosition(50,50);
+	ListPageLayout listPageLayout;
+
+	const int sw = platform->getVideo()->getScreenWidth();
+	const int sh = platform->getVideo()->getScreenHeight();
 
 	GuiImageData iconHome(icon_home_png);
 	GuiImageData iconSettings(icon_settings_png);
@@ -1169,42 +1309,32 @@ static int MenuGameSelection()
 	GuiTrigger trigHome;
 	trigHome.setButtonOnlyTrigger(-1, INPUT_BTN_HOME);
 
-	GuiText settingsBtnTxt("Settings", 22, (PixelColor){0, 0, 0, 255});
-	GuiImage settingsBtnIcon(&iconSettings);
-	settingsBtnIcon.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
-	settingsBtnIcon.setPosition(14,0);
-	MenuButtonShape settingsBtnImg(MenuButtonShape::LONG);
-	GuiButton settingsBtn(MENU_BTN_LONG_W, MENU_BTN_LONG_H);
-	settingsBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	settingsBtn.setPosition(90, -35);
-	settingsBtn.setLabel(&settingsBtnTxt);
-	settingsBtn.setIcon(&settingsBtnIcon);
-	settingsBtn.setImage(&settingsBtnImg);
-	settingsBtn.setTrigger(trigA);
-	settingsBtn.setEffectGrow();
-
-	GuiText exitBtnTxt("Exit", 22, (PixelColor){0, 0, 0, 255});
-	GuiImage exitBtnIcon(&iconHome);
-	exitBtnIcon.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
-	exitBtnIcon.setPosition(14,0);
-	MenuButtonShape exitBtnImg(MenuButtonShape::LONG);
-	GuiButton exitBtn(MENU_BTN_LONG_W, MENU_BTN_LONG_H);
-	exitBtn.setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-	exitBtn.setPosition(-90, -35);
-	exitBtn.setLabel(&exitBtnTxt);
-	exitBtn.setIcon(&exitBtnIcon);
-	exitBtn.setImage(&exitBtnImg);
-	exitBtn.setTrigger(trigA);
+	// The smaller buttons of this page, each as wide as its own label needs: one at each end, as on the settings pages
+	MenuCompactButton settingsBtn("Settings", &iconSettings, ALIGN_H::LEFT, ALIGN_V::BOTTOM,
+		MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y);
+	MenuCompactButton exitBtn("Exit", &iconHome, ALIGN_H::RIGHT, ALIGN_V::BOTTOM,
+		-MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y);
 
 	#if defined(HW_RVL) || defined(HW_DOL)
 	exitBtn.setTrigger(&trigHome);
 	#endif
 
-	exitBtn.setEffectGrow();
-
 	GuiWindow buttonWindow(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 	buttonWindow.append(&settingsBtn);
 	buttonWindow.append(&exitBtn);
+
+	GuiTrigger trigFavorite;
+	trigFavorite.setButtonOnlyTrigger(-1, FAVORITE_TOGGLE_BUTTON);
+	GuiButton favoriteBtn;
+	favoriteBtn.setSoundOver(nullptr);
+	favoriteBtn.setSoundClick(nullptr);
+	favoriteBtn.setTrigger(&trigFavorite);
+	favoriteBtn.setSelectable(false);
+	buttonWindow.append(&favoriteBtn);
+
+	// The mode and view buttons are read in the loop below (ListActionPressed()): they depend on the controller,
+	// and a sideways Wiimote's 1 and 2 are its B and A. The controller whose buttons the tips show:
+	ListControls listControls;
 
 	#ifdef __WIIU__
 	GuiButton hiddenHomeBtn;
@@ -1217,19 +1347,72 @@ static int MenuGameSelection()
 
 	DeviceCheckingScope deviceChecking;
 
-	GuiGameBrowser gameBrowser(MENU_LIST_W, MENU_LIST_H);
-	gameBrowser.setPosition(MENU_LIST_X, MENU_LIST_Y);
+	GuiGameBrowser gameBrowser(MENU_GAMELIST_W, MENU_GAMELIST_H, MENU_GAMELIST_STRIP_H, MENU_GAMELIST_BAR_H);
+	gameBrowser.setPosition(MENU_GAMELIST_X, MENU_GAMELIST_Y);
+	gameBrowser.setCoverCardWidth(MENU_GAMELIST_COVER_W);
 	ResetBrowser();
+
+	// The game's cover, beside the list, on the page itself: centred in the space beside the list and as large
+	// as it fits. Positions here are from the screen's centre.
+	const int detailCenterX = MENU_GAMELIST_DETAIL_X + MENU_GAMELIST_DETAIL_W / 2 - sw / 2;
+	const int artCenterY = MENU_GAMELIST_Y + MENU_GAMELIST_H / 2 - sh / 2;
 
 	MenuCoverShadow previewShadow;
 	previewShadow.setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
-	previewShadow.setPosition(MENU_PREVIEW_X + MENU_PREVIEW_W/2 - platform->getVideo()->getScreenWidth()/2,
-		MENU_LIST_Y + MENU_PREVIEW_H/2 - platform->getVideo()->getScreenHeight()/2);
+	previewShadow.setPosition(detailCenterX, artCenterY);
 
 	GuiImage preview;
 	preview.setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
-	preview.setPosition(MENU_PREVIEW_X + MENU_PREVIEW_W/2 - platform->getVideo()->getScreenWidth()/2,
-		MENU_LIST_Y + MENU_PREVIEW_H/2 - platform->getVideo()->getScreenHeight()/2);
+	preview.setPosition(detailCenterX, artCenterY);
+
+	UiScope ui;
+
+	// The hints go in the bar across the bottom of the list card, the way the context strip is across
+	// the top: what the list is above, what the buttons do below. Gray, so they read as a label.
+	const GuiTheme& listTheme = GuiTheme::current();
+	GuiGlyph& glyphOpen = ui.glyph(GLYPH::BUTTON, "A");
+	GuiLabel& labelOpen = ui.label("Open").fontSize(15).textColor(listTheme.textMuted).nudgeY(1);
+	GuiLayout& hintOpen = ui.row().gap(7).align(LAYOUT_ALIGN::CENTRE);
+	hintOpen.add(glyphOpen).add(labelOpen);
+	GuiGlyph& glyphFavorite = ui.glyph(GLYPH::PLUS);
+	GuiLabel& labelFavorite = ui.label("Favorite").fontSize(15).textColor(listTheme.textMuted).nudgeY(1);
+	GuiLayout& hintFavorite = ui.row().gap(7).align(LAYOUT_ALIGN::CENTRE);
+	hintFavorite.add(glyphFavorite).add(labelFavorite);
+	GuiGlyph& glyphView = ui.glyph(GLYPH::BUTTON, "Y");
+	GuiLabel& labelView = ui.label("Change View").fontSize(15).textColor(listTheme.textMuted).nudgeY(1);
+	GuiLayout& hintView = ui.row().gap(7).align(LAYOUT_ALIGN::CENTRE);
+	hintView.add(glyphView).add(labelView);
+	GuiLayout& hintRow = ui.row().size(MENU_GAMELIST_W, MENU_GAMELIST_BAR_H).gap(22).align(LAYOUT_ALIGN::CENTRE)
+		.justifyContent(LAYOUT_JUSTIFY::CENTRE);
+	hintRow.add(hintOpen).add(hintFavorite).add(hintView);
+	hintRow.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
+	hintRow.setPosition(MENU_GAMELIST_X, MENU_GAMELIST_Y + MENU_GAMELIST_H - MENU_GAMELIST_BAR_H);
+
+	// what the list says while it has nothing in it
+	GuiLabel& emptyFavTitle = ui.label("No favorites yet").fontSize(20);
+	GuiLabel& emptyFavLine1 = ui.label("Highlight a game in Browse").fontSize(15).muted();
+	GuiLabel& emptyFavLine2 = ui.label("and press + to add it here.").fontSize(15).muted();
+	GuiLayout& emptyFavorites = ui.column().size(MENU_GAMELIST_W, 0).gap(6).align(LAYOUT_ALIGN::CENTRE);
+	emptyFavorites.add(emptyFavTitle).add(emptyFavLine1).add(emptyFavLine2);
+	GuiLabel& emptyRecentTitle = ui.label("No recent games yet").fontSize(20);
+	GuiLabel& emptyRecentLine = ui.label("The games you play show up here.").fontSize(15).muted();
+	GuiLayout& emptyRecent = ui.column().size(MENU_GAMELIST_W, 0).gap(6).align(LAYOUT_ALIGN::CENTRE);
+	emptyRecent.add(emptyRecentTitle).add(emptyRecentLine);
+	for(GuiLayout * empty : { &emptyFavorites, &emptyRecent })
+	{
+		empty->setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
+		empty->setPosition(MENU_GAMELIST_X, MENU_GAMELIST_Y + MENU_GAMELIST_STRIP_H + 44);
+		empty->setVisible(false);
+	}
+
+	static const char * const modeNames[MODE_TAB_COUNT] = { "Browse", "Favorites", "Recent" };
+	// These layouts are windows, and a window takes part in the focus change (B) unless told it cannot
+	for(GuiLayout * layout : { &hintRow, &emptyFavorites, &emptyRecent })
+		layout->setFocus(-1);
+
+	GuiModeTabs tabs(modeNames);
+	tabs.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
+	tabs.setPosition(MENU_GAMELIST_TABS_X, MENU_GAMELIST_TABS_Y);
 
 #if defined(HW_RVL) || defined(HW_DOL)
 	gameBrowser.setPreviewImage(&preview, ResolvePreviewImagePath, nullptr, 1, 0, 640, 480, OnPreviewImageChanged, &previewShadow);
@@ -1238,12 +1421,76 @@ static int MenuGameSelection()
 #endif
 
 	menu->btnLogo.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	menu->btnLogo.setPosition(-50, 24);
-	menu->mainWindow.appendWithAutoRemove(&titleTxt);
+	menu->btnLogo.setPosition(-MENU_GAMELIST_LOGO_RIGHT, MENU_GAMELIST_LOGO_Y);
+	menu->mainWindow.appendWithAutoRemove(&tabs);
 	menu->mainWindow.appendWithAutoRemove(&gameBrowser);
+	menu->mainWindow.appendWithAutoRemove(&emptyFavorites);
+	menu->mainWindow.appendWithAutoRemove(&emptyRecent);
 	menu->mainWindow.appendWithAutoRemove(&previewShadow);
 	menu->mainWindow.appendWithAutoRemove(&preview);
+	menu->mainWindow.appendWithAutoRemove(&hintRow);
 	menu->mainWindow.appendWithAutoRemove(&buttonWindow);
+
+	// Brings everything that depends on the list up to date: the tabs, the strip, the detail card, the
+	// hints and the empty message. Called when the signature (what they depend on) changes.
+	unsigned uiSignatureLast = 0;
+	bool uiSignatureValid = false;
+	auto uiSignature = [&]() -> unsigned
+	{
+		unsigned h = (unsigned)CurrentBrowseMode() * 31u + (unsigned)browser.selIndex * 131u + (unsigned)browser.numEntries * 7919u + (inSz ? 1u : 0u)
+			+ (unsigned)listControls.kind() * 104729u; // the tips are the controller's
+		for(const char * c = browser.dir; *c; c++)
+			h = h * 33u + (unsigned char)*c;
+		if(browser.numEntries > 0 && browser.selIndex >= 0 && browser.selIndex < browser.numEntries)
+			h = h * 5u + (browserList[browser.selIndex].favorite ? 1u : 0u) + (browserList[browser.selIndex].isdir ? 2u : 0u);
+		return h;
+	};
+	auto refreshListUi = [&]()
+	{
+		const int mode = CurrentBrowseMode();
+		const bool haveEntry = browser.numEntries > 0 && browser.selIndex >= 0 && browser.selIndex < browser.numEntries;
+
+		tabs.setMode(mode);
+
+		char text[MAXPATHLEN + 16];
+		int position, total;
+		BuildListContext(text, sizeof(text), &position, &total);
+		gameBrowser.setContext(text, position, total);
+
+		emptyFavorites.setVisible(browser.numEntries == 0 && mode == BROWSE_MODE_FAVORITES);
+		emptyRecent.setVisible(browser.numEntries == 0 && mode == BROWSE_MODE_RECENT);
+
+		bool isGame = false;
+		bool isFavorite = false;
+		if(haveEntry)
+		{
+			const BROWSERENTRY & e = browserList[browser.selIndex];
+			isGame = !e.isdir && !(inSz && browser.selIndex == 0);
+			isFavorite = e.favorite != 0;
+		}
+
+		// + : only on a game that can be a favorite (or, in Favorites, taken off the list)
+		bool canFavorite = false;
+		if(haveEntry && isGame)
+			canFavorite = (mode != BROWSE_MODE_FILES) || (!inSz && browser.dir[0] != 0 && IsGameFileName(browserList[browser.selIndex].filename));
+		labelFavorite.setText(mode == BROWSE_MODE_FAVORITES ? "Remove" : (isFavorite ? "Unfavorite" : "Favorite"));
+
+		// What the controller in use calls each button; a controller without that button, or with no buttons
+		// at all (a mouse), has no tip for it
+		const ListGlyph gOpen = listControls.glyph(ListAction::OPEN);
+		const ListGlyph gFavorite = listControls.glyph(ListAction::FAVORITE);
+		const ListGlyph gView = listControls.glyph(ListAction::VIEW);
+		if(gOpen.exists()) glyphOpen.set(gOpen.glyphKind(), gOpen.letter);
+		if(gFavorite.exists()) glyphFavorite.set(gFavorite.glyphKind(), gFavorite.letter);
+		if(gView.exists()) glyphView.set(gView.glyphKind(), gView.letter);
+		hintFavorite.setVisible(canFavorite && gFavorite.exists());
+		hintOpen.setVisible(haveEntry && gOpen.exists()); // an empty list has nothing to open
+		hintView.setVisible(gView.exists());
+		tabs.setGlyphs(listControls.glyph(ListAction::MODE_PREV), listControls.glyph(ListAction::MODE_NEXT));
+
+		uiSignatureLast = uiSignature();
+		uiSignatureValid = true;
+	};
 
 	// populate initial directory listing
 	selectLoadedFile = 1;
@@ -1252,14 +1499,40 @@ static int MenuGameSelection()
 	gameBrowser.resetState();
 	gameBrowser.fileList[0]->setState(STATE::SELECTED);
 	gameBrowser.triggerUpdate();
-	if(inSz)
-		titleTxt.setRawText(szname);
-	else
-		titleTxt.setText("Choose Game");
+	listControls.update();
+	refreshListUi();
+
+	// Shows the list as rows or covers. The cover views take the whole width, so the detail card
+	// (the cover beside the list) goes while they are up and the hints and empty messages widen.
+	// If the covers cannot be shown (not enough memory) the rows stay.
+	auto applyBrowserView = [&](int wanted)
+	{
+		GameBrowserView v = GameBrowserView::List;
+		if(wanted == BROWSERVIEW_COVERFLOW) v = GameBrowserView::CoverFlow;
+		else if(wanted == BROWSERVIEW_GRID) v = GameBrowserView::Grid;
+
+		if(!gameBrowser.setView(v))
+			gameBrowser.setView(GameBrowserView::List);
+
+		const bool covers = gameBrowser.getView() != GameBrowserView::List;
+		preview.setVisible(!covers);
+		if(covers)
+			previewShadow.setVisible(false); // back in the rows, the preview callback shows it again
+		const int cardW = covers ? MENU_GAMELIST_COVER_W : MENU_GAMELIST_W;
+		hintRow.size(cardW, MENU_GAMELIST_BAR_H);
+		emptyFavorites.size(cardW, 0);
+		emptyRecent.size(cardW, 0);
+		uiSignatureValid = false; // the strip is the covers' own: set it again
+	};
+	applyBrowserView(EmuSettings.browserView);
 
 	while(selection == MENU_NONE)
 	{
 		if(!UpdateGui()) return MENU_EXIT;
+
+		listControls.update(); // which controller the tips are for
+		if(!uiSignatureValid || uiSignature() != uiSignatureLast)
+			refreshListUi();
 
 		deviceChecking.update(); // starts device checking once its delay has elapsed
 
@@ -1267,7 +1540,9 @@ static int MenuGameSelection()
 		const uint32_t removedMask = __atomic_exchange_n(&removedDeviceMask, 0, __ATOMIC_RELAXED);
 		if(removedMask != 0)
 		{
-			if(browser.dir[0] != 0)
+			// (The Favorites and Recent lists are not on one device. A game on a device that is gone just
+			// says "Device not found" when it is launched.)
+			if(browser.dir[0] != 0 && !InVirtualListView())
 			{
 				int currentDevice;
 				if(!FindDevice(browser.dir, &currentDevice) || (removedMask & (1u << currentDevice)))
@@ -1340,10 +1615,6 @@ static int MenuGameSelection()
 						break;
 					}
 
-					if(inSz)
-						titleTxt.setRawText(szname);
-					else
-						titleTxt.setText("Choose Game");
 				}
 				else
 				{
@@ -1364,7 +1635,11 @@ static int MenuGameSelection()
 						}
 
 						if(GetWorkerThreadResult())
+						{
+							// the game just loaded is first in the Recent list now: write it out
+							if(!RunWithGuiUpdates(SaveRecentTask)) return MENU_EXIT;
 							selection = MENU_EXIT;
+						}
 						else
 							menu->mainWindow.setState(STATE::DEFAULT);
 					}
@@ -1374,6 +1649,87 @@ static int MenuGameSelection()
 					}
 				}
 			}
+		}
+
+		// The mode buttons step through the modes from anywhere on the page (wrapping: next on Recent goes to Browse)
+		int modeStep = 0;
+		if(ListActionPressed(ListAction::MODE_PREV))
+			modeStep = BROWSE_MODE_COUNT - 1;
+		else if(ListActionPressed(ListAction::MODE_NEXT))
+			modeStep = 1;
+
+		const int clickedTab = tabs.takeClickedTab(); // a pointer or touch on a tab
+		if(modeStep != 0 || clickedTab >= 0)
+		{
+			browseModeToSwitchTo = (clickedTab >= 0) ? clickedTab : (CurrentBrowseMode() + modeStep) % BROWSE_MODE_COUNT;
+			gameBrowser.setState(STATE::DISABLED);
+
+			if(RunOnWorkerThread(BrowseModeTask))
+			{
+				while(!IsWorkerThreadFinished())
+				{
+					if(!UpdateGui()) return MENU_EXIT;
+					gameBrowser.setState(STATE::DISABLED);
+				}
+				GetWorkerThreadResult();
+
+				// the list is another one: forget the rows, drop cached previews, show the remembered row
+				gameBrowser.resetState();
+				gameBrowser.refreshPreview();
+				gameBrowser.triggerUpdate(); // takes browser.selIndex / pageIndex, as set by the switch
+				if(browser.numEntries > 0 && browser.selIndex - browser.pageIndex >= 0 && browser.selIndex - browser.pageIndex < FILE_PAGESIZE)
+					gameBrowser.fileList[browser.selIndex - browser.pageIndex]->setState(STATE::SELECTED);
+			}
+			else
+				gameBrowser.setState(STATE::DEFAULT);
+		}
+
+		GameBrowserView asked;
+		if(gameBrowser.takeViewRequest(asked)) // an icon at the top of the card was clicked
+		{
+			EmuSettings.browserView = (int)asked; // the enums line up
+			applyBrowserView(EmuSettings.browserView);
+		}
+
+		if(ListActionPressed(ListAction::VIEW)) // rows -> Cover Flow -> Grid -> rows
+		{
+			EmuSettings.browserView = ((int)gameBrowser.getView() + 1) % BROWSERVIEW_LENGTH;
+			applyBrowserView(EmuSettings.browserView);
+		}
+
+		if(favoriteBtn.getState() == STATE::CLICKED)
+		{
+			favoriteBtn.resetState();
+
+			int favResult = ToggleFavoriteOnSelection();
+
+			if(favResult == FAVORITE_ADDED || favResult == FAVORITE_REMOVED)
+			{
+				int saved = 0;
+				if(!RunWithGuiUpdates(SaveFavoritesTask, &saved)) return MENU_EXIT;
+				if(!saved) favResult = FAVORITE_SAVE_ERROR;
+
+				// Removing inside the favorites view rebuilds the list: keep the selected row
+				// visible, and drop cached preview images (indices now mean other files).
+				if(InFavoritesView())
+				{
+					if(browser.selIndex < browser.pageIndex)
+						browser.pageIndex = browser.selIndex;
+					else if(browser.selIndex >= browser.pageIndex + FILE_PAGESIZE)
+						browser.pageIndex = browser.selIndex - FILE_PAGESIZE + 1;
+					gameBrowser.refreshPreview();
+				}
+
+				// re-reads the display names and the selection (browser.selIndex / pageIndex)
+				gameBrowser.triggerUpdate();
+			}
+
+			if(favResult == FAVORITE_LIST_FULL)
+				ErrorPrompt("Favorites list is full!");
+			else if(favResult == FAVORITE_NO_LOCATION)
+				ErrorPrompt("Favorites can't be used: settings location not available!");
+			else if(favResult == FAVORITE_SAVE_ERROR)
+				ErrorPrompt("Could not save favorites!");
 		}
 
 		if(settingsBtn.getState() == STATE::CLICKED) {
@@ -1504,7 +1860,10 @@ static int MenuGame()
 	}
 
 	char romTitle[512];
-	platform->getFileSystem()->nameToDisplay(romFilename, romTitle, sizeof(romTitle)); // raw name -> UTF-8 for display only
+	if(Bundle_Title()[0]) // a bundled game is known by the name its app gives it
+		snprintf(romTitle, sizeof(romTitle), "%s", Bundle_Title());
+	else
+		platform->getFileSystem()->nameToDisplay(romFilename, romTitle, sizeof(romTitle)); // raw name -> UTF-8 for display only
 	GuiText titleTxt(nullptr, 22, (PixelColor){255, 255, 255, 255});
 	titleTxt.setRawText(romTitle);
 	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
@@ -2410,7 +2769,10 @@ static int MenuGameSaves()
 	const PixelColor white = (PixelColor){255, 255, 255, 255};
 
 	char romTitle[512];
-	platform->getFileSystem()->nameToDisplay(romFilename, romTitle, sizeof(romTitle)); // raw name -> UTF-8 for display only
+	if(Bundle_Title()[0]) // a bundled game is known by the name its app gives it
+		snprintf(romTitle, sizeof(romTitle), "%s", Bundle_Title());
+	else
+		platform->getFileSystem()->nameToDisplay(romFilename, romTitle, sizeof(romTitle)); // raw name -> UTF-8 for display only
 
 	GuiText titleTxt("Saves", 26, white);
 	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
@@ -3459,7 +3821,7 @@ static int MenuSettingsVideo()
 #else
 	options.name[i++][0] = 0; // Hardware Softening is GameCube / Wii only
 #endif
-#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__)
+#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__)
 	sprintf(options.name[i++], "Upscaling");
 #else
 	options.name[i++][0] = 0; // upscaling filters not available on this platform
@@ -3533,7 +3895,7 @@ static int MenuSettingsVideo()
 					EmuSettings.videoHardwareSoften = VIDEO_HW_SOFTEN_OFF;
 				break;
 
-#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__)
+#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__)
 			case 6:
 				EmuSettings.videoUpscalingFilter++;
 				if (EmuSettings.videoUpscalingFilter >= NUM_UPSCALE_FILTERS)
@@ -3592,7 +3954,7 @@ static int MenuSettingsVideo()
 
 			sprintf (options.value[3], "%s", EmuSettings.currentPalette ? palettes[EmuSettings.currentPalette-1].desc : "Default");
 
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__SWITCH__)
 			if (EmuSettings.videoUpscalingFilter == UPSCALE_SHARP_BILINEAR)
 				sprintf (options.value[4], "N/A"); // Sharp Bilinear does its own filtering
 			else
@@ -3611,7 +3973,7 @@ static int MenuSettingsVideo()
 					sprintf (options.value[5], "Soft"); break;
 			}
 
-#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__)
+#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__)
 			sprintf (options.value[6], "%s", GetUpscaleFilterName(EmuSettings.videoUpscalingFilter));
 #endif
 			sprintf (options.value[7], "%s", EmuSettings.videoScanlines ? "On" : "Off");
@@ -3721,10 +4083,12 @@ static int MenuSettingsEmulation()
  ***************************************************************************/
 static int MenuSettings()
 {
+	ListPageLayout pageLayout; // the bars and the logo of the game list page
+
 	int selection = MENU_NONE;
 	GuiText titleTxt("Settings", 26, (PixelColor){255, 255, 255, 255});
-	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	titleTxt.setPosition(50,50);
+	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE); // on the line the game list's tabs are centred on
+	titleTxt.setPosition(MENU_SETTINGS_TITLE_X, MENU_SETTINGS_TITLE_CENTRE_Y - platform->getVideo()->getScreenHeight() / 2);
 
 	MenuIconData iconFile(icon_settings_file_png);
 	MenuIconData iconMenu(icon_settings_menu_png);
@@ -3742,9 +4106,11 @@ static int MenuSettings()
 	
 	MenuLargeButton creditsBtn("Credits", &iconCredits, 125, 250);
 
-	MenuButton backBtn(MenuButtonShape::LONG, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 90, -35, &trigB);
+	GuiImageData iconBack(icon_back_png);
+	GuiImageData iconReset(icon_reset_png);
+	MenuCompactButton backBtn("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::BOTTOM, MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y, &trigB);
 
-	MenuButton resetBtn(MenuButtonShape::LONG, "Reset Settings", ALIGN_H::RIGHT, ALIGN_V::BOTTOM, -90, -35);
+	MenuCompactButton resetBtn("Reset Settings", &iconReset, ALIGN_H::RIGHT, ALIGN_V::BOTTOM, -MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y);
 
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 	w.append(&titleTxt);
@@ -3826,6 +4192,8 @@ static int MenuSettings()
 
 static int MenuSettingsStorage()
 {
+	ListPageLayout pageLayout; // the bars and the logo of the game list page
+
 	int selection = MENU_NONE;
 	int ret;
 	int i = 0;
@@ -3845,16 +4213,17 @@ static int MenuSettingsStorage()
 		options.value[i][0] = 0;
 
 	GuiText titleTxt("Settings - Storage", 26, (PixelColor){255, 255, 255, 255});
-	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	titleTxt.setPosition(50,50);
+	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE); // on the line the game list's tabs are centred on
+	titleTxt.setPosition(MENU_SETTINGS_TITLE_X, MENU_SETTINGS_TITLE_CENTRE_Y - platform->getVideo()->getScreenHeight() / 2);
 
 	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	MenuButton backBtn(MenuButtonShape::LONG, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 90, -35, &trigB);
+	GuiImageData iconBack(icon_back_png);
+	MenuCompactButton backBtn("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::BOTTOM, MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y, &trigB);
 
-	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_OPTIONS_H, &options);
-	optionBrowser.setPosition(0, MENU_LIST_Y);
+	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_SETTINGS_LIST_H, &options);
+	optionBrowser.setPosition(0, MENU_SETTINGS_LIST_Y);
 	optionBrowser.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
 	optionBrowser.setCol2Position(215);
 
@@ -3990,12 +4359,16 @@ static void ResetText()
 static void GetFontFilePath(char *filepath, size_t size, const char *fontName)
 {
 	snprintf(filepath, size, "%s/%s", appPath, fontName);
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__SWITCH__)
 	struct stat st;
 	if(appPath[0] != 0 && stat(filepath, &st) == 0)
 		return;
 
+#ifdef __SWITCH__
+	static const char * const folders[] = { "switch/" APPFOLDER, APPFOLDER };
+#else
 	static const char * const folders[] = { "wiiu/apps/" APPFOLDER, APPFOLDER };
+#endif
 
 	for(const char * folder : folders)
 	{
@@ -4072,6 +4445,8 @@ void ChangeLanguage() {
 
 static int MenuSettingsMenu()
 {
+	ListPageLayout pageLayout; // the bars and the logo of the game list page
+
 	int selection = MENU_NONE;
 	int ret;
 	int i = 0;
@@ -4090,22 +4465,24 @@ static int MenuSettingsMenu()
 	sprintf(options.name[i++], "Rumble");
 	sprintf(options.name[i++], "Language");
 	sprintf(options.name[i++], "Preview Image");
+	sprintf(options.name[i++], "Game List View");
 	options.length = i;
 
 	for(i=0; i < options.length; i++)
 		options.value[i][0] = 0;
 
 	GuiText titleTxt("Settings - Menu", 26, (PixelColor){255, 255, 255, 255});
-	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	titleTxt.setPosition(50,50);
+	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE); // on the line the game list's tabs are centred on
+	titleTxt.setPosition(MENU_SETTINGS_TITLE_X, MENU_SETTINGS_TITLE_CENTRE_Y - platform->getVideo()->getScreenHeight() / 2);
 
 	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	MenuButton backBtn(MenuButtonShape::LONG, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 90, -35, &trigB);
+	GuiImageData iconBack(icon_back_png);
+	MenuCompactButton backBtn("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::BOTTOM, MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y, &trigB);
 
-	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_OPTIONS_H, &options);
-	optionBrowser.setPosition(0, MENU_LIST_Y);
+	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_SETTINGS_LIST_H, &options);
+	optionBrowser.setPosition(0, MENU_SETTINGS_LIST_Y);
 	optionBrowser.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
 	optionBrowser.setCol2Position(275);
 
@@ -4167,6 +4544,11 @@ static int MenuSettingsMenu()
 				EmuSettings.previewImage++;
 				if(EmuSettings.previewImage >= PREVIEWIMAGE_LENGTH)
 					EmuSettings.previewImage = PREVIEWIMAGE_SCREENSHOT;
+				break;
+			case 7:
+				EmuSettings.browserView++;
+				if(EmuSettings.browserView >= BROWSERVIEW_LENGTH)
+					EmuSettings.browserView = BROWSERVIEW_LIST;
 				break;
 		}
 
@@ -4245,6 +4627,13 @@ static int MenuSettingsMenu()
 					sprintf(options.value[6], "Artwork");
 					break; 
 			}
+
+			switch(EmuSettings.browserView)
+			{
+				case BROWSERVIEW_COVERFLOW: sprintf(options.value[7], "Cover Flow"); break;
+				case BROWSERVIEW_GRID: sprintf(options.value[7], "Grid"); break;
+				default: sprintf(options.value[7], "List"); break;
+			}
 			
 			optionBrowser.triggerUpdate();
 		}
@@ -4264,6 +4653,8 @@ static int MenuSettingsMenu()
 
 static int MenuSettingsNetwork()
 {
+	ListPageLayout pageLayout; // the bars and the logo of the game list page
+
 	int selection = MENU_NONE;
 	int ret;
 	int i = 0;
@@ -4279,16 +4670,17 @@ static int MenuSettingsNetwork()
 		options.value[i][0] = 0;
 
 	GuiText titleTxt("Settings - Network Share", 26, (PixelColor){255, 255, 255, 255});
-	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-	titleTxt.setPosition(50,50);
+	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE); // on the line the game list's tabs are centred on
+	titleTxt.setPosition(MENU_SETTINGS_TITLE_X, MENU_SETTINGS_TITLE_CENTRE_Y - platform->getVideo()->getScreenHeight() / 2);
 
 	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	MenuButton backBtn(MenuButtonShape::LONG, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 90, -35, &trigB);
+	GuiImageData iconBack(icon_back_png);
+	MenuCompactButton backBtn("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::BOTTOM, MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y, &trigB);
 
-	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_OPTIONS_H, &options);
-	optionBrowser.setPosition(0, MENU_LIST_Y);
+	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_SETTINGS_LIST_H, &options);
+	optionBrowser.setPosition(0, MENU_SETTINGS_LIST_Y);
 	optionBrowser.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
 	optionBrowser.setCol2Position(290);
 
