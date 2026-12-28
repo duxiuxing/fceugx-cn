@@ -91,6 +91,9 @@ msgstr "Omlaag"
 msgid "DOWN"
 msgstr "OMLAAG"
 
+msgid "Drive not found!"
+msgstr "Schijf niet gevonden!"
+
 msgid "Dutch"
 msgstr "Nederlands"
 
@@ -166,14 +169,26 @@ msgstr "Spel Timen"
 msgid "GameCube Controller"
 msgstr "GameCube Controller"
 
+msgid "Gamepad"
+msgstr "Gamepad"
+
 msgid "German"
 msgstr "Duits"
 
 msgid "Go Back"
 msgstr "Ga Terug"
 
+msgid "Home"
+msgstr "Thuis"
+
+msgid "Home Folder"
+msgstr "Thuismap"
+
 msgid "Horizontal"
 msgstr "Horizontaal"
+
+msgid "Host and share must be filled in."
+msgstr "Host en gedeelde map moeten ingevuld zijn."
 
 msgid "Information"
 msgstr "Informatie"
@@ -196,6 +211,9 @@ msgstr "Italiaans"
 msgid "Japanese"
 msgstr "Japans"
 
+msgid "Keyboard + Mouse"
+msgstr "Toetsenbord + muis"
+
 msgid "Korean"
 msgstr "Koreaans"
 
@@ -210,6 +228,9 @@ msgstr "Links"
 
 msgid "LEFT"
 msgstr "LINKS"
+
+msgid "Left Stick Pointer"
+msgstr "Aanwijzer linkerstick"
 
 msgid "Load"
 msgstr "Openen"
@@ -261,6 +282,18 @@ msgstr "Netwerk"
 
 msgid "Network Share"
 msgstr "Gedeelde map"
+
+msgid "Network is not available."
+msgstr "Netwerk is niet beschikbaar."
+
+msgid "Network share did not respond."
+msgstr "De gedeelde map reageert niet."
+
+msgid "Network share host/name is blank."
+msgstr "Host/naam van de gedeelde map is leeg."
+
+msgid "Network shares are not available on Linux."
+msgstr "Gedeelde mappen zijn niet beschikbaar op Linux."
 
 msgid "New"
 msgstr "Nieuw"
@@ -361,6 +394,9 @@ msgstr "RECHTS"
 msgid "Rumble"
 msgstr "Tril"
 
+msgid "SAVE MODE"
+msgstr "OPSLAGMODUS"
+
 msgid "Save Device"
 msgstr "Opslaan Apparaat"
 
@@ -412,11 +448,20 @@ msgstr "Spaans"
 msgid "Sprite Limit"
 msgstr "Sprite Limiet"
 
+msgid "The server did not answer."
+msgstr "De server heeft niet geantwoord."
+
+msgid "Unable to connect to the share."
+msgstr "Verbinden met de gedeelde map is mislukt."
+
 msgid "Unable to initialize network!"
 msgstr "Kan netwerk niet initialiseren!"
 
 msgid "Unknown file type!"
 msgstr "Onbekend bestandstype!"
+
+msgid "Unknown network share error."
+msgstr "Onbekende fout met de gedeelde map."
 
 msgid "Unrecognized DVD format."
 msgstr "Onbekend DVD formaat."

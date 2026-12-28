@@ -1,19 +1,12 @@
 /****************************************************************************
- * Platform Abstraction Layer (Nintendo Switch driver)
+ * Platform Abstraction Layer (Switch driver)
  * Daryl Borth 2026
  * NxPlatform.cpp
  ***************************************************************************/
 #include <stdlib.h>
 #include <stdio.h>
+#include <sys/stat.h>
 #include "NxPlatform.h"
-
-// The one Platform. A function, so that app code can reach it without including NxPlatform.h and so libnx:
-// its u8..u64 typedefs clash with the emulator core's
-Platform * NxGetPlatform()
-{
-	static NxPlatform instance;
-	return &instance;
-}
 
 // Called by libnx from inside appletMainLoop(), on the main thread, as the OS sends messages
 void NxPlatform::AppletHookCallback(AppletHookType type, void* param)
@@ -69,7 +62,7 @@ void NxPlatform::init(const PlatformConfig& config)
 	this->threadDriver->init();
 
 	this->videoDriver = new NxVideoDriver();
-	this->videoDriver->init(config.canvasWidth, config.canvasHeight);
+	this->videoDriver->init(config.canvasHeight, config.displayAspect);
 
 	this->audioDriver = new NxAudioDriver();
 	this->audioDriver->init();
@@ -90,7 +83,12 @@ void NxPlatform::init(const PlatformConfig& config)
 	static const int deviceCandidates[] = { DEVICE_SD };
 	const char * mountPath = FindFirstMountedPath(this->fileSystemDriver, deviceCandidates, 1);
 	if(mountPath[0] != '\0')
-		snprintf(logConfig.filePath, sizeof(logConfig.filePath), "%sdebug.log", mountPath);
+	{
+		// in the app's own folder, never one that other apps share
+		snprintf(logConfig.filePath, sizeof(logConfig.filePath), "%sfceugx", mountPath);
+		mkdir(logConfig.filePath, 0777); // fails harmlessly if it already exists
+		snprintf(logConfig.filePath, sizeof(logConfig.filePath), "%sfceugx/debug.log", mountPath);
+	}
 
 	this->logger->init(logConfig);
 #endif
@@ -189,7 +187,7 @@ SystemEvent NxPlatform::getSystemEvent()
 const char* NxPlatform::getConsoleDetails()
 {
 	static char description[64];
-	snprintf(description, sizeof(description), "Nintendo Switch (%s)", docked ? "docked" : "handheld");
+	snprintf(description, sizeof(description), "Switch (%s)", docked ? "docked" : "handheld");
 	return description;
 }
 

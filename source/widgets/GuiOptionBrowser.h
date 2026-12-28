@@ -27,6 +27,9 @@ class GuiOptionBrowser : public GuiElement
 		void setCol2Position(int x);
 		int findMenuItem(int c, int d);
 		int getClickedOption();
+		//! The option that was pressed, or stepped with left/right while selected, else -1.
+		//! step: 0 for a press, -1 for left, +1 for right
+		int getChangedOption(int & step);
 		void resetState();
 		void setFocus(int f);
 		void draw() override;
@@ -73,5 +76,9 @@ class GuiOptionBrowser : public GuiElement
 		GuiTrigger * trigA;
 		GuiTrigger * trigHeldA;
 
+		GuiScrollTouch scroll;		// scrolling by touch: a drag in the list, or a finger on the scrollbar
+
 		bool listChanged;
+		int steppedOption;			// option stepped with left/right and not read yet, or -1
+		int steppedDir;
 };

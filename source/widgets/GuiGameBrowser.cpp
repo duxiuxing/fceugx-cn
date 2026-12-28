@@ -94,6 +94,7 @@ GuiGameBrowser::GuiGameBrowser(int w, int h, int stripH, int barH)
 	}
 
 	iconFolder = new GuiImageData(icon_folder_png);
+	iconHomeFolder = new GuiImageData(icon_home_folder_png);
 	iconSD = new GuiImageData(icon_sd_png);
 	iconUSB = new GuiImageData(icon_usb_png);
 	iconDVD = new GuiImageData(icon_dvd_png);
@@ -237,6 +238,7 @@ GuiGameBrowser::~GuiGameBrowser()
 	delete thumbShape;
 
 	delete iconFolder;
+	delete iconHomeFolder;
 	delete iconSD;
 	delete iconUSB;
 	delete iconDVD;
@@ -282,10 +284,14 @@ void GuiGameBrowser::resetState()
 	state = STATE::DEFAULT;
 	stateChan = -1;
 	selectedItem = 0;
+	selectionReset = true;
 
 	for(int i=0; i<FILE_PAGESIZE; i++)
 	{
 		fileList[i]->resetState();
+		// The rows are about to show another listing: the old selection's highlight must not fade
+		// out over it (and the new one appears at once, instead of fading in)
+		fileListBg[i]->snapToState();
 	}
 
 	if(covers)
@@ -469,6 +475,36 @@ void GuiGameBrowser::update(InputController * controller)
 		focus = false;
 	}
 
+	// touch: a drag in the list scrolls it, and a finger on the scrollbar holds the thumb
+	{
+		GuiScrollMetrics m;
+		m.rowsTotal = browser.numEntries;
+		m.rowsVisible = FILE_PAGESIZE;
+		m.firstRow = browser.pageIndex;
+		m.rowPitch = ROW_HEIGHT;
+		m.areaLeft = this->getLeft();
+		m.areaTop = this->getTop() + stripH;
+		m.areaRight = this->getLeft() + width - SB_INSET - SB_WIDTH;
+		m.areaBottom = this->getTop() + height - barH;
+		m.trackLeft = this->getLeft() + width - SB_INSET - SB_WIDTH;
+		m.trackRight = this->getLeft() + width;
+		m.trackTop = this->getTop() + trackY;
+		m.trackHeight = scrollTravel + SB_THUMB_HEIGHT;
+		m.thumbHeight = SB_THUMB_HEIGHT;
+
+		int first;
+		if(scroll.update(controller, m, first))
+		{
+			browser.pageIndex = first;
+			listChanged = true;
+		}
+		if(scroll.thumbHeld())
+		{
+			positionWiimote = scroll.thumbPos();	// the thumb goes under the finger
+			listChanged = true;
+		}
+	}
+
     // Evaluate simulated D-Pad actions via on-screen buttons
 	bool simulateDown = arrowDownBtn->getState() == STATE::HELD && arrowDownBtn->getStateChan() == currentChan;
 	bool simulateUp = arrowUpBtn->getState() == STATE::HELD && arrowUpBtn->getStateChan() == currentChan;
@@ -572,6 +608,27 @@ void GuiGameBrowser::update(InputController * controller)
 
 	endNavigation:
 
+	// A new listing starts at its first row, but a pointer resting on a row is what the person is
+	// looking at: let it pick the selection now, so the first row is not shown selected for a frame.
+	// (update() runs once per controller, channel 0 last: the request stays until all had their say.)
+	if(selectionReset && focus)
+	{
+		if(pad.validPointer)
+		{
+			for(int i=0; i<FILE_PAGESIZE && browser.pageIndex+i < browser.numEntries; ++i)
+			{
+				if(fileList[i]->isInside(pad.cursor_x, pad.cursor_y))
+				{
+					selectedItem = i;
+					browser.selIndex = browser.pageIndex + i;
+					break;
+				}
+			}
+		}
+		if(currentChan == 0)
+			selectionReset = false;
+	}
+
 	for(int i=0; i<FILE_PAGESIZE; ++i)
 	{
 		if(listChanged || numEntries != browser.numEntries)
@@ -597,6 +654,9 @@ void GuiGameBrowser::update(InputController * controller)
 				{
 					case ICON_FOLDER:
 						fileListIcon[i] = new GuiImage(iconFolder);
+						break;
+					case ICON_HOME_FOLDER:
+						fileListIcon[i] = new GuiImage(iconHomeFolder);
 						break;
 					case ICON_SD:
 						fileListIcon[i] = new GuiImage(iconSD);
@@ -861,6 +921,7 @@ void GuiGameBrowser::updateCoverView(InputController * controller)
 		return;
 	}
 
+	scroll.reset();
 	covers->update(controller);
 
 	if(covers->takeSelectionChanged())

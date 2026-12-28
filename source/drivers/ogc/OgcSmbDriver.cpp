@@ -21,6 +21,7 @@
 #include <smb2/smb2.h>
 #include <smb2/libsmb2.h>
 #include <cstdio>
+#include <string>
 #include <network.h>
 #include "OgcSmbDriver.h"
 #include "../Logger.h"
@@ -63,7 +64,11 @@ static void CaptureSmb2Error(const char * context)
 /****************************************************************************
  * Path / error helpers
  ***************************************************************************/
-static const char * RelativePath(const char * path)
+// Folder inside the share that everything is relative to ("" for the share's root). Set by
+// connect() from the share setting, see SplitSmbShare().
+static std::string g_shareFolder;
+
+static std::string RelativePath(const char * path)
 {
 	// Devoptab callbacks get the ORIGINAL path exactly as the app passed
 	// it to opendir()/open()/etc - including our own "smb:" device prefix
@@ -74,7 +79,11 @@ static const char * RelativePath(const char * path)
 
 	if(path[0] == '/')
 		path++;
-	return path;
+
+	if(g_shareFolder.empty())
+		return path;
+
+	return path[0] ? g_shareFolder + "/" + path : g_shareFolder;
 }
 
 static int SetErrnoFromSmb2(int smb2Result)
@@ -101,10 +110,11 @@ static void FillStatFromSmb2(struct stat * st, const smb2_stat_64 & src)
  * connection with pread/pwrite (explicit offsets) rather than depending on
  * an internal libsmb2 seek position.
  ***************************************************************************/
+//!Per-open-file state for the smb: devoptab file callbacks.
 struct SmbFileState
 {
-	smb2fh * fh;
-	uint64_t offset;
+	smb2fh * fh;     //!< libsmb2 handle of the open file
+	uint64_t offset; //!< Current read/write position, passed explicitly to smb2_pread/smb2_pwrite
 };
 
 static int smb_open_r(struct _reent *, void * fileStruct, const char * path, int flags, int)
@@ -116,7 +126,7 @@ static int smb_open_r(struct _reent *, void * fileStruct, const char * path, int
 	// the tracked write cursor, so it's stripped before handing flags off
 	// rather than relying on the server/library to honor it.
 	bool append = (flags & O_APPEND) != 0;
-	smb2fh * fh = smb2_open(OgcSmbDriver::getContext(), RelativePath(path), flags & ~O_APPEND);
+	smb2fh * fh = smb2_open(OgcSmbDriver::getContext(), RelativePath(path).c_str(), flags & ~O_APPEND);
 	if(!fh)
 	{
 		CaptureSmb2Error("open");
@@ -203,7 +213,7 @@ static int smb_fstat_r(struct _reent *, void * fileStruct, struct stat * st)
 static int smb_stat_r(struct _reent *, const char * path, struct stat * st)
 {
 	smb2_stat_64 s;
-	int result = smb2_stat(OgcSmbDriver::getContext(), RelativePath(path), &s);
+	int result = smb2_stat(OgcSmbDriver::getContext(), RelativePath(path).c_str(), &s);
 	if(result < 0)
 	{
 		CaptureSmb2Error("stat");
@@ -216,38 +226,39 @@ static int smb_stat_r(struct _reent *, const char * path, struct stat * st)
 
 static int smb_unlink_r(struct _reent *, const char * path)
 {
-	int result = smb2_unlink(OgcSmbDriver::getContext(), RelativePath(path));
+	int result = smb2_unlink(OgcSmbDriver::getContext(), RelativePath(path).c_str());
 	return (result < 0) ? SetErrnoFromSmb2(result) : 0;
 }
 
 static int smb_mkdir_r(struct _reent *, const char * path, int)
 {
-	int result = smb2_mkdir(OgcSmbDriver::getContext(), RelativePath(path));
+	int result = smb2_mkdir(OgcSmbDriver::getContext(), RelativePath(path).c_str());
 	return (result < 0) ? SetErrnoFromSmb2(result) : 0;
 }
 
 static int smb_rmdir_r(struct _reent *, const char * path)
 {
-	int result = smb2_rmdir(OgcSmbDriver::getContext(), RelativePath(path));
+	int result = smb2_rmdir(OgcSmbDriver::getContext(), RelativePath(path).c_str());
 	return (result < 0) ? SetErrnoFromSmb2(result) : 0;
 }
 
 /****************************************************************************
  * Directory iteration
  ***************************************************************************/
+//!Per-open-directory state for the smb: devoptab directory callbacks.
 struct SmbDirState
 {
-	smb2dir * dir;
+	smb2dir * dir; //!< libsmb2 handle of the directory being iterated
 };
 
 static DIR_ITER * smb_diropen_r(struct _reent *, DIR_ITER * dirState, const char * path)
 {
-	const char * relPath = RelativePath(path);
-	smb2dir * dir = smb2_opendir(OgcSmbDriver::getContext(), relPath);
+	std::string relPath = RelativePath(path);
+	smb2dir * dir = smb2_opendir(OgcSmbDriver::getContext(), relPath.c_str());
 	if(!dir)
 	{
 		char context[64];
-		snprintf(context, sizeof(context), "opendir '%s'", relPath[0] ? relPath : "(root)");
+		snprintf(context, sizeof(context), "opendir '%s'", !relPath.empty() ? relPath.c_str() : "(root)");
 		CaptureSmb2Error(context);
 		SetErrnoFromSmb2(-ENOENT);
 		return nullptr;
@@ -316,10 +327,11 @@ static devoptab_t BuildSmbDevoptab()
 /****************************************************************************
  * Connect wait loop
  ***************************************************************************/
+//!State shared between a connect attempt and its completion callback.
 struct ConnectWait
 {
-	volatile bool finished;
-	int status;
+	volatile bool finished; //!< set by the callback once the connect has completed (or failed)
+	int status;             //!< libsmb2 status passed to the callback; 0 on success
 };
 
 static void ConnectCallback(struct smb2_context *, int status, void *, void * privateData)
@@ -329,12 +341,13 @@ static void ConnectCallback(struct smb2_context *, int status, void *, void * pr
 	wait->finished = true;
 }
 
+//!How WaitForConnect() ended.
 enum class WaitResult
 {
-	Finished,
-	TimedOut,
-	Cancelled,
-	Failed
+	Finished,  //!< the connect callback ran (check ConnectWait::status)
+	TimedOut,  //!< no answer within the connect deadline
+	Cancelled, //!< the SmbCancelCheck asked to stop
+	Failed     //!< a network or service error, see getLastError()
 };
 
 static WaitResult WaitForConnect(smb2_context * ctx, ConnectWait & wait, SmbCancelCheck cancelCheck)
@@ -439,7 +452,10 @@ SmbConnectResult OgcSmbDriver::connect(const SmbShareInfo & info)
 {
 	lastError[0] = '\0';
 
-	if(info.host[0] == '\0' || info.share[0] == '\0')
+	std::string shareName, shareFolder;
+	SplitSmbShare(info.share, shareName, shareFolder);
+
+	if(info.host[0] == '\0' || shareName.empty())
 		return SmbConnectResult::InvalidSettings;
 
 	if(ctx && strcmp(current.host, info.host) == 0 && strcmp(current.share, info.share) == 0 && strcmp(current.user, info.user) == 0)
@@ -465,7 +481,7 @@ SmbConnectResult OgcSmbDriver::connect(const SmbShareInfo & info)
 
 	// DNS resolution, TCP connect, and the SMB2 negotiate/session-setup/tree-connect exchange
 	ConnectWait wait = { false, 0 };
-	int startResult = smb2_connect_share_async(ctx, info.host, info.share, info.user[0] ? info.user : nullptr, ConnectCallback, &wait);
+	int startResult = smb2_connect_share_async(ctx, info.host, shareName.c_str(), info.user[0] ? info.user : nullptr, ConnectCallback, &wait);
 	WaitResult waitResult = WaitResult::Failed;
 
 	if(startResult == 0)
@@ -496,6 +512,19 @@ SmbConnectResult OgcSmbDriver::connect(const SmbShareInfo & info)
 		return result;
 	}
 
+	// A folder inside the share was asked for: it has to be there, or everything would fail later
+	// with errors that say nothing about the cause
+	if(!shareFolder.empty())
+	{
+		smb2_stat_64 folderStat;
+		if(smb2_stat(ctx, shareFolder.c_str(), &folderStat) < 0 || folderStat.smb2_type != SMB2_TYPE_DIRECTORY)
+		{
+			snprintf(lastError, sizeof(lastError), "Folder '%s' not found in the share", shareFolder.c_str());
+			disconnect(); // the usual way out: it bounds the blocking tree-disconnect with a timeout
+			return SmbConnectResult::ConnectFailed;
+		}
+	}
+
 	static devoptab_t smbDevoptab = BuildSmbDevoptab();
 	int devnum = AddDevice(&smbDevoptab);
 	if(devnum < 0)
@@ -509,6 +538,7 @@ SmbConnectResult OgcSmbDriver::connect(const SmbShareInfo & info)
 	}
 	devoptabAdded = true;
 
+	g_shareFolder = shareFolder;
 	current = info;
 	return SmbConnectResult::Success;
 }

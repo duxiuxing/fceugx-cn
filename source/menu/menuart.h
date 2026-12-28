@@ -20,6 +20,25 @@
 
 //!A button face. LONG, LARGE, NORMAL, SHORT and SMALL match the sizes of the buttons
 //!they replace (see the MENU_BTN_* sizes); NORMAL is the standard 196x52 button and
+// The pages are laid out for a 640 wide screen. A wider one shares what it adds among their controls;
+// on a 640 wide screen every function here returns the number it was given.
+static inline int MenuExtraWidth()
+{
+	const int extra = platform->getVideo()->getScreenWidth() - 640;
+	return extra > 0 ? extra : 0;
+}
+//!A horizontal offset from the middle of the screen, spread out with the screen
+static inline int MenuSpreadX(int x) { return x * (640 + MenuExtraWidth()) / 640; }
+//!The width of a page's text button that is baseW wide at 640 (dialog buttons keep their size)
+static inline int MenuPageBtnW(int baseW) { return baseW + MenuExtraWidth() / 8; }
+static inline int MenuLargeBtnW() { return MENU_BTN_LARGE_W + MenuExtraWidth() / 6; }
+//!From the middle of one large tile to the middle of the next in its row. Three across sit at -step, 0
+//!and step; two across at -step / 2 and step / 2
+static inline int MenuTileStep() { return MenuLargeBtnW() + MENU_TILE_GAP + MenuExtraWidth() / 10; }
+static inline int MenuOptionsW() { return MENU_OPTIONS_W + MenuExtraWidth(); }
+//!The value column of an option browser, moved over in proportion to the browser's width
+static inline int MenuOptionsCol2(int x) { return x * MenuOptionsW() / MENU_OPTIONS_W; }
+
 //!the one used in dialogs.
 class MenuButtonShape : public GuiShape
 {
@@ -36,7 +55,7 @@ class MenuButtonShape : public GuiShape
 
 		//!A button face of this kind, but narrower or wider than its standard width
 		MenuButtonShape(Kind kind, int width) :
-			GuiShape(width, heightOf(kind))
+			GuiShape(width, heightOf(kind)), kind(kind)
 		{
 			setCorners(GuiCorners(radiusOf(kind)));
 			setStyle(MenuButtonStyle());
@@ -204,9 +223,9 @@ class MenuButton : public GuiButton
 {
 	public:
 		MenuButton(MenuButtonShape::Kind kind, const char * text, ALIGN_H h, ALIGN_V v, int x, int y,
-			GuiTrigger * extra = nullptr, int fontSize = 22) :
-			GuiButton(MenuButtonShape::widthOf(kind), MenuButtonShape::heightOf(kind)),
-			labelTxt(text, fontSize, (PixelColor){0, 0, 0, 255}), face(kind)
+			GuiTrigger * extra = nullptr, int fontSize = 22, int width = 0) :
+			GuiButton(width > 0 ? width : MenuButtonShape::widthOf(kind), MenuButtonShape::heightOf(kind)),
+			labelTxt(text, fontSize, (PixelColor){0, 0, 0, 255}), face(kind, width > 0 ? width : MenuButtonShape::widthOf(kind))
 		{
 			setAlignment(h, v);
 			setPosition(x, y);
@@ -275,18 +294,29 @@ class MenuCompactButton : public GuiButton
 		GuiImage iconImg;
 };
 
-//!A large tile button: icon above a wrapped label, centered at the top of its window, placed by x and y.
-//!wrapPad is how much narrower than the button the label wraps.
+//!Places the art of a large tile: centred, near its top
+static inline void MenuPlaceTileIcon(GuiElement & icon)
+{
+	icon.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
+	icon.setPosition(0, MENU_TILE_ICON_Y);
+}
+
+//!A large tile button: art above its label (which wraps to a second line if it must), centred at the top of
+//!its window, placed by x (see MenuTileStep()) and y.
 //!
-//!   MenuLargeButton videoBtn("Video", &iconVideo, 100, 120);
+//!   MenuLargeButton videoBtn("Video", &iconVideo, MenuTileStep() / 2, 108);
 class MenuLargeButton : public GuiButton
 {
 	public:
-		MenuLargeButton(const char * text, GuiImageData * iconData, int x, int y, int wrapPad = 20) :
-			GuiButton(MENU_BTN_LARGE_W, MENU_BTN_LARGE_H),
-			labelTxt(text, 22, (PixelColor){0, 0, 0, 255}), face(MenuButtonShape::LARGE), iconImg(iconData)
+		MenuLargeButton(const char * text, GuiImageData * iconData, int x, int y) :
+			GuiButton(MenuLargeBtnW(), MENU_BTN_LARGE_H),
+			labelTxt(text, 18, (PixelColor){0, 0, 0, 255}), face(MenuButtonShape::LARGE, MenuLargeBtnW()), iconImg(iconData)
 		{
-			labelTxt.setWrap(true, MENU_BTN_LARGE_W - wrapPad);
+			labelTxt.setWrap(true, MenuLargeBtnW() - 2 * MENU_BTN_LARGE_LABEL_INSET);
+			labelTxt.setLineSpacing(-2);
+			labelTxt.setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
+			labelTxt.setPosition(0, MENU_TILE_LABEL_Y);
+			MenuPlaceTileIcon(iconImg);
 			setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
 			setPosition(x, y);
 			setLabel(&labelTxt);
@@ -349,15 +379,6 @@ class MenuArrowButton : public GuiButton
 
 		MenuArrowImage face;
 		GuiTrigger key;
-};
-
-class MenuIconData : public GuiImageData
-{
-	public:
-		MenuIconData(const uint8_t * png, float offsetX = 0.0f, float offsetY = 0.0f)
-		{
-			loadClipped(png, MENU_BTN_LARGE_W, MENU_BTN_LARGE_H, MENU_BTN_LARGE_RADIUS, MENU_BTN_ICON_INSET, offsetX, offsetY);
-		}
 };
 
 //!The header (top) or footer (bottom) bar

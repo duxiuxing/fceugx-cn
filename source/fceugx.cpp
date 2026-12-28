@@ -25,6 +25,8 @@
 #include "bundle.h"
 #include "filebrowser.h"
 #include "videosupport.h"
+#include <limits.h>
+#include <stdio.h>
 #include "pad.h"
 #include "filelist.h"
 #include "font_ttf.h"
@@ -41,7 +43,10 @@
 	#include "drivers/ogc/gamecube/vm/vmalloc.h"
 #endif
 
-#ifdef HW_DOL
+#ifdef LIBGUI_HOST // the menu preview on a PC (test/preview)
+#include "HostPlatform.h"
+static HostPlatform platformInstance;
+#elif defined(HW_DOL)
 #include "drivers/ogc/gamecube/GameCubePlatform.h"
 static GameCubePlatform platformInstance;
 #elif HW_RVL
@@ -50,13 +55,14 @@ static WiiPlatform platformInstance;
 #elif __WIIU__
 #include "drivers/wut/WutPlatform.h"
 static WutPlatform platformInstance;
+#elif __SWITCH__
+#include "drivers/nx/NxPlatform.h"
+static NxPlatform platformInstance;
+#elif defined(__linux__)
+#include "drivers/sdl/SdlPlatform.h"
+static SdlPlatform platformInstance;
 #endif
-#ifdef __SWITCH__
-Platform* NxGetPlatform(); // drivers/nx/NxPlatform.cpp
-Platform* platform = NxGetPlatform();
-#else
 Platform* platform = &platformInstance;
-#endif
 
 AppRequest appRequest = AppRequest::NONE;
 
@@ -76,19 +82,19 @@ static void SaveAppDataBeforeRelease();
  * This is where it all happens!
  ***************************************************************************/
 
-#if defined(HW_RVL) || defined(__SWITCH__)
+#if defined(HW_RVL) || defined(__linux__)
 int main(int argc, char *argv[])
 #else
 int main(int, char *[])
 #endif
 {
 	PlatformConfig platformConfig;
-	platformConfig.canvasWidth = 640;
-	platformConfig.canvasHeight = 480;
-#if defined(__WIIU__) || defined(__SWITCH__)
-	platformConfig.assetScaleX = 3.0f;
-	platformConfig.assetScaleY = 2.25f;
+#if defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
+	platformConfig.assetScale = 2.25f; // data/images_hd, drawn for 1080p
 #endif
+	platformConfig.appFolder = APPFOLDER;
+	platformConfig.appName = APPNAME;
+	platformConfig.appVersion = APPVERSION;
 	platform->init(platformConfig);
 	platform->setSaveHandler(SaveAppDataBeforeRelease);
 
@@ -97,16 +103,20 @@ int main(int, char *[])
 	void * decodeScratch = malloc(IMAGE_DECODE_SCRATCH_SIZE);
 	GuiImageData::setDecodeScratch(decodeScratch, IMAGE_DECODE_SCRATCH_SIZE);
 
-	fontSystem = new GuiTextRenderer(font_ttf, font_ttf_size, platform->getVideo()->getGlyphRenderer(), platform->getVideo()->getUIScale());
+	fontSystem = new GuiTextRenderer(font_ttf, font_ttf_size, platform->getVideo()->getGlyphRenderer(),
+		platform->getVideo()->getTextScaleX(), platform->getVideo()->getTextScaleY());
 
 	DefaultSettings();
 	ApplySettings();
 	platform->getVideo()->startMenuVideo();
 	
-	#if defined(HW_RVL) || defined(__SWITCH__)
+	#ifdef HW_RVL
 	// store path app was loaded from
 	if(argc > 0 && argv[0] != nullptr)
 		CreateAppPath(argv[0]);
+	#elif defined(__SWITCH__) || defined(__linux__)
+	if(platform->getFileSystem()->getPath(appPath, sizeof(appPath), platform->getFileSystem()->getAppDevice(), APPFOLDER))
+		CreateDirectory(appPath);
 	#endif
 
 	savebuffer = (unsigned char *)memalign(FILE_BUFFER_ALIGN,SAVEBUFFERSIZE);
@@ -151,6 +161,42 @@ int main(int, char *[])
 	}
 #endif
 
+#ifdef __linux__
+	// fceugx-linux <game>: start straight into the game, as Steam launch options and "Open With" pass it.
+	// The game has to be on Home or a removable drive, since those are the places the file browser knows
+	if(argc > 1 && argv[1] != nullptr && argv[1][0] != '\0')
+	{
+		char resolved[PATH_MAX];
+		char * name = nullptr;
+		if(realpath(argv[1], resolved) != nullptr)
+			name = strrchr(resolved, '/');
+
+		char folder[PATH_MAX + 2];
+		int device;
+		if(name == nullptr)
+		{
+			fprintf(stderr, "fceugx: cannot open %s\n", argv[1]);
+		}
+		else if(*name = '\0', snprintf(folder, sizeof(folder), "%s/", resolved) >= (int)sizeof(folder) || !FindDevice(folder, &device))
+		{
+			fprintf(stderr, "fceugx: %s is not on the home folder or a removable drive\n", argv[1]);
+		}
+		else
+		{
+			// The first run has no settings yet: set up what the menu would have (see FirstRunTask)
+			if(!LoadPrefs())
+			{
+				AutoDetectDevices();
+				CreateMissingDirectories();
+				SavePrefs();
+			}
+			EmuSettings.loadDevice = device; // where the game is, whatever the settings say
+			EmuSettings.autoloadGame = AutoloadGame(folder, name + 1);
+			autoboot = EmuSettings.autoloadGame;
+		}
+	}
+#endif
+
 #ifdef __WIIU__
 	// A game bundled in this .wuhb (bundle.h): start straight into it. The Wii U has no launch
 	// arguments, so the game travels inside the app. The menu then has Exit where it has Main Menu.
@@ -166,7 +212,7 @@ int main(int, char *[])
 		if(!autoboot) {
 			platform->getAudio()->startMenuAudio();
 
-			SetStickPointerEnabled(true); // In the menu the left stick moves the pointer; in the game it does not
+			SetStickPointerEnabled(EmuSettings.stickPointer); // In the menu the left stick can move the pointer; in the game it never does
 
 			if(!romLoaded)
 				MainMenu(MENU_GAMESELECTION);

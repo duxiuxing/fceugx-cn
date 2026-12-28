@@ -271,6 +271,50 @@ GuiImageData::DecodedImage GuiImageData::decodeToRgba(const uint8_t * pngData, i
 	return out;
 }
 
+//!Gives each fully transparent pixel the average color of its visible neighbours.
+//!Bilinear filtering blends RGB without regard to alpha, so whatever color an image
+//!editor left in those pixels (often white) would show as a fringe around the edges
+//!wherever the image is scaled, rotated or drawn between pixels.
+//!Alpha is unchanged, so the pass can work in place.
+static void BleedTransparentEdges(uint8_t * rgba, int width, int height)
+{
+	for(int y = 0; y < height; ++y)
+	{
+		for(int x = 0; x < width; ++x)
+		{
+			uint8_t * p = rgba + (static_cast<size_t>(y) * width + x) * 4;
+			if(p[3] != 0)
+				continue;
+
+			unsigned int r = 0, g = 0, b = 0, n = 0;
+			for(int ny = y - 1; ny <= y + 1; ++ny)
+			{
+				for(int nx = x - 1; nx <= x + 1; ++nx)
+				{
+					if(nx < 0 || ny < 0 || nx >= width || ny >= height)
+						continue;
+
+					const uint8_t * q = rgba + (static_cast<size_t>(ny) * width + nx) * 4;
+					if(q[3] == 0)
+						continue;
+
+					r += q[0];
+					g += q[1];
+					b += q[2];
+					++n;
+				}
+			}
+
+			if(n > 0)
+			{
+				p[0] = static_cast<uint8_t>(r / n);
+				p[1] = static_cast<uint8_t>(g / n);
+				p[2] = static_cast<uint8_t>(b / n);
+			}
+		}
+	}
+}
+
 bool GuiImageData::uploadDecoded(DecodedImage && decoded)
 {
 	if(!decoded.valid())
@@ -298,6 +342,10 @@ bool GuiImageData::uploadDecoded(DecodedImage && decoded)
 			return false;
 	}
 
+	// A pooled (RGB565) texture has no alpha, so there are no transparent edges to fix
+	if(!pooled)
+		BleedTransparentEdges(decoded.rgba.get(), w, h);
+
 	platform->getVideo()->getImageRenderer()->loadTextureData(newTexture, decoded.rgba.get(), w, h);
 
 	if(!haveUsableTexture)
@@ -315,14 +363,15 @@ bool GuiImageData::uploadDecoded(DecodedImage && decoded)
 		// Report the design-canvas size. Keeps every GuiImage's on-screen footprint
 		// pinned to canvas pixels even though the backing texture is full native resolution
 		const PlatformConfig& config = platform->getConfig();
-		width = static_cast<int>(w / config.assetScaleX + 0.5f);
-		height = static_cast<int>(h / config.assetScaleY + 0.5f);
+		width = static_cast<int>(w / config.assetScale + 0.5f);
+		height = static_cast<int>(h / config.assetScale + 0.5f);
 		if(width < 1) width = 1;
 		if(height < 1) height = 1;
 	}
 	else
 	{
-		// Caller fit this decode to an explicit maxw/maxh box (eg. a cover-art thumbnail)
+		// Caller fit this decode to an explicit maxw/maxh box (eg. a cover-art thumbnail).
+		// Canvas units are square, so its pixels are its size in units
 		width = w;
 		height = h;
 	}
@@ -339,14 +388,10 @@ bool GuiImageData::loadClipped(const uint8_t * pngData, int boxW, int boxH, floa
 	if(!src.valid())
 		return false;
 
-	// Work in the decoded image's own pixels (which are assetScale times the design size),
-	// but evaluate the mask in design pixels so the corner stays round when the two axes
-	// are scaled differently.
-	const PlatformConfig& config = platform->getConfig();
-	const float sx = config.assetScaleX;
-	const float sy = config.assetScaleY;
-	const int dstW = static_cast<int>(boxW * sx + 0.5f);
-	const int dstH = static_cast<int>(boxH * sy + 0.5f);
+	// Work in the decoded image's own pixels, which are assetScale times the design size
+	const float scale = platform->getConfig().assetScale;
+	const int dstW = static_cast<int>(boxW * scale + 0.5f);
+	const int dstH = static_cast<int>(boxH * scale + 0.5f);
 
 	DecodedImage out;
 	out.rgba.reset(static_cast<uint8_t *>(calloc(static_cast<size_t>(dstW) * dstH, 4)));
@@ -357,8 +402,8 @@ bool GuiImageData::loadClipped(const uint8_t * pngData, int boxW, int boxH, floa
 	out.assetScaled = true;
 
 	// source pixel that lands on destination (0,0): centred, then moved by the offset
-	const int shiftX = static_cast<int>(offsetX * sx + (offsetX < 0 ? -0.5f : 0.5f));
-	const int shiftY = static_cast<int>(offsetY * sy + (offsetY < 0 ? -0.5f : 0.5f));
+	const int shiftX = static_cast<int>(offsetX * scale + (offsetX < 0 ? -0.5f : 0.5f));
+	const int shiftY = static_cast<int>(offsetY * scale + (offsetY < 0 ? -0.5f : 0.5f));
 	const int originX = (src.width - dstW) / 2 - shiftX;
 	const int originY = (src.height - dstH) / 2 - shiftY;
 
@@ -369,7 +414,7 @@ bool GuiImageData::loadClipped(const uint8_t * pngData, int boxW, int boxH, floa
 	if(r > halfW) r = halfW;
 	if(r > halfH) r = halfH;
 	if(r < 0.0f) r = 0.0f;
-	const float fringe = sx < sy ? sx : sy; // physical pixels per design pixel
+	const float fringe = scale; // source pixels per design unit
 
 	for(int y = 0; y < dstH; ++y)
 	{
@@ -377,7 +422,7 @@ bool GuiImageData::loadClipped(const uint8_t * pngData, int boxW, int boxH, floa
 		if(srcY < 0 || srcY >= src.height)
 			continue;
 
-		const float qy = fabsf((y + 0.5f) / sy - boxH * 0.5f) - (halfH - r);
+		const float qy = fabsf((y + 0.5f) / scale - boxH * 0.5f) - (halfH - r);
 
 		for(int x = 0; x < dstW; ++x)
 		{
@@ -389,7 +434,7 @@ bool GuiImageData::loadClipped(const uint8_t * pngData, int boxW, int boxH, floa
 			if(s[3] == 0)
 				continue;
 
-			const float qx = fabsf((x + 0.5f) / sx - boxW * 0.5f) - (halfW - r);
+			const float qx = fabsf((x + 0.5f) / scale - boxW * 0.5f) - (halfW - r);
 			const float ox = qx > 0.0f ? qx : 0.0f;
 			const float oy = qy > 0.0f ? qy : 0.0f;
 			const float inner = qx > qy ? qx : qy;

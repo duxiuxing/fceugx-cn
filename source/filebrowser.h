@@ -55,7 +55,8 @@ enum
 	ICON_USB,
 	ICON_DVD,
 	ICON_SMB,
-	ICON_STAR
+	ICON_STAR,
+	ICON_HOME_FOLDER
 };
 
 extern char romFilename[MAXJOLIET + 1];
@@ -65,8 +66,8 @@ extern bool inSz;
 
 bool isValidLoadDevice(int device);
 bool isValidSaveDevice(int device);
-int getNextLoadDevice(int device);
-int getNextSaveDevice(int device);
+int getNextLoadDevice(int device, int step = 1);
+int getNextSaveDevice(int device, int step = 1);
 // Moves the files an older version named differently to where they belong, for the game
 // that is loaded: an auto slot Snapshot, and a Cartridge Save that was named for Auto
 void MigrateSaveFileNames();
@@ -83,6 +84,10 @@ bool AddBrowserEntry();
 int AddDeviceListing();
 bool IsDeviceRoot(char * path);
 void GetDefaultFolderPath(char * fullPath, const char * folderName);
+//! The default ROM folder on a device, relative to it
+void GetDefaultRomFolder(char * folderPath, int device);
+//! Where Load Folder is a default that isn't on the load device, uses that device's default
+void UpdateDefaultRomFolder();
 //! false (with filepath emptied) when the path does not fit
 __attribute__((warn_unused_result)) bool MakeFilePathForFolderPath(char * filepath, int device, const char * folder);
 int BrowserLoadSz();

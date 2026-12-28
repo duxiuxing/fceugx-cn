@@ -17,6 +17,8 @@
 #include "fceugx.h"
 #include "fceusupport.h"
 #include "menu/menu.h"
+#include "gameprofile.h"
+extern uint32 iNESGameCRC32; // ines.cpp
 #include "filebrowser.h"
 #include "fileop.h"
 #include "pad.h"
@@ -72,25 +74,25 @@ bool isValidSaveDevice(int device)
 	return false;
 }
 
-int getNextLoadDevice(int device)
+int getNextLoadDevice(int device, int step)
 {
 	int numLoadDevices;
 	const int * loadDevices = platform->getFileSystem()->getValidLoadDevices(numLoadDevices);
 	for (int i = 0; i < numLoadDevices; i++) {
 		if (loadDevices[i] == device) {
-			return loadDevices[(i + 1) % numLoadDevices];
+			return loadDevices[(i + step + numLoadDevices) % numLoadDevices];
 		}
 	}
 	return DEVICE_AUTO;
 }
 
-int getNextSaveDevice(int device)
+int getNextSaveDevice(int device, int step)
 {
 	int numSaveDevices;
 	const int * saveDevices = platform->getFileSystem()->getValidSaveDevices(numSaveDevices);
 	for (int i = 0; i < numSaveDevices; i++) {
 		if (saveDevices[i] == device) {
-			return saveDevices[(i + 1) % numSaveDevices];
+			return saveDevices[(i + step + numSaveDevices) % numSaveDevices];
 		}
 	}
 	return DEVICE_AUTO;
@@ -108,8 +110,6 @@ static int ScanForLoadDevice(bool tried[DEVICE_LENGTH], bool mounted[DEVICE_LENG
 	char defaultFolderPath[MAXPATHLEN];
 	char fullPath[MAXPATHLEN];
 	int firstConnectedDevice = DEVICE_AUTO;
-
-	GetDefaultFolderPath(defaultFolderPath, loadFolder[LOADFOLDER_ROMS].name);
 
 	int numLoadDevices;
 	const int * loadDevices = platform->getFileSystem()->getValidLoadDevices(numLoadDevices);
@@ -130,6 +130,7 @@ static int ScanForLoadDevice(bool tried[DEVICE_LENGTH], bool mounted[DEVICE_LENG
 		if (firstConnectedDevice == DEVICE_AUTO)
 			firstConnectedDevice = id;
 
+		GetDefaultRomFolder(defaultFolderPath, id);
 		if (MakeFilePathForFolderPath(fullPath, id, defaultFolderPath) && DirExists(fullPath))
 			return id;
 	}
@@ -205,6 +206,7 @@ void AutoDetectDevices()
 	if (!haveSave)
 		EmuSettings.saveDevice = ScanForSaveDevice(tried, mounted);
 
+	UpdateDefaultRomFolder();
 	CancelAction();
 }
 
@@ -357,6 +359,42 @@ int UpdateDirName()
 
 void GetDefaultFolderPath(char *folderPath, const char *folderName) {
     sprintf(folderPath, "%s/%s", APPFOLDER, folderName);
+}
+
+// ROMs are the user's own files, so in the home folder they are somewhere easy to see rather than
+// with the app's data
+#define HOME_ROM_FOLDER "Games/NES"
+
+void GetDefaultRomFolder(char *folderPath, int device) {
+	if(device == DEVICE_AUTO)
+		device = platform->getFileSystem()->getAppDevice();
+
+	if(device == DEVICE_HOME_DIR)
+		strcpy(folderPath, HOME_ROM_FOLDER);
+	else
+		GetDefaultFolderPath(folderPath, loadFolder[LOADFOLDER_ROMS].name);
+}
+
+void UpdateDefaultRomFolder() {
+	if(EmuSettings.loadDevice <= DEVICE_AUTO)
+		return;
+
+	// the browser saves the folder with a trailing '/'
+	char current[MAXPATHLEN];
+	CopyString(current, sizeof(current), EmuSettings.loadFolder);
+	size_t len = strlen(current);
+	if(len > 0 && current[len-1] == '/')
+		current[len-1] = 0;
+
+	char removableDefault[MAXPATHLEN];
+	GetDefaultFolderPath(removableDefault, loadFolder[LOADFOLDER_ROMS].name);
+	if(strcmp(current, HOME_ROM_FOLDER) != 0 && strcmp(current, removableDefault) != 0)
+		return;
+
+	// a folder that is really there is kept
+	char fullPath[MAXPATHLEN];
+	if(!MakeFilePathForFolderPath(fullPath, EmuSettings.loadDevice, current) || !DirExists(fullPath))
+		GetDefaultRomFolder(EmuSettings.loadFolder, EmuSettings.loadDevice);
 }
 
 bool MakeFilePathForFolderPath(char *fullPath, int device, const char *folder) {
@@ -810,6 +848,7 @@ int BrowserLoadFile()
 		if(GCMemROM(filesize) > 0)
 		{
 			romLoaded = true;
+			GameProfile_Load(iNESGameCRC32);
 			ClearPlayingFrom(); // a new game does not start from the last game's snapshot
 
 			AutoLoadOnGameOpen();
@@ -836,6 +875,7 @@ static int DeviceIcon(int deviceId)
 {
 	switch(deviceId)
 	{
+		case DEVICE_HOME_DIR: return ICON_HOME_FOLDER;
 		case DEVICE_SD:
 		case DEVICE_SD_SLOTA:
 		case DEVICE_SD_SLOTB:

@@ -127,6 +127,51 @@ msgstr "下"
 msgid "DOWN"
 msgstr "下"
 
+msgid "Drive not found!"
+msgstr "未找到驱动器！"
+
+msgid "Gamepad"
+msgstr "游戏手柄"
+
+msgid "Home"
+msgstr "主目录"
+
+msgid "Home Folder"
+msgstr "主目录"
+
+msgid "Host and share must be filled in."
+msgstr "必须填写主机和共享名称。"
+
+msgid "Keyboard + Mouse"
+msgstr "键盘 + 鼠标"
+
+msgid "Left Stick Pointer"
+msgstr "左摇杆指针"
+
+msgid "Network is not available."
+msgstr "网络不可用。"
+
+msgid "Network share did not respond."
+msgstr "网络共享没有响应。"
+
+msgid "Network share host/name is blank."
+msgstr "网络共享的主机/名称为空。"
+
+msgid "Network shares are not available on Linux."
+msgstr "Linux 上无法使用网络共享。"
+
+msgid "SAVE MODE"
+msgstr "存档模式"
+
+msgid "The server did not answer."
+msgstr "服务器没有响应。"
+
+msgid "Unable to connect to the share."
+msgstr "无法连接到共享。"
+
+msgid "Unknown network share error."
+msgstr "未知的网络共享错误。"
+
 msgid "dsbomb, others"
 msgstr "duxiuxing/fceugx-cn"
 

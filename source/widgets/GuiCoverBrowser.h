@@ -74,6 +74,10 @@ class GuiCoverBrowser : public GuiElement
 		void releaseCache();
 		void select(int index);
 		void requestAround();
+		void updateFlowTouch(InputController * controller);
+		void updateGridTouch(InputController * controller);
+		bool inSwipeArea(float x, float y);
+		bool onTouchTrack(float x, float y) const;
 		void drawFlow(float seconds);
 		void drawFlowTrack(int n);
 		void drawCover3D(int index, float offset, float centerX, float floorY, bool reflection, float * bounds);
@@ -118,12 +122,23 @@ class GuiCoverBrowser : public GuiElement
 		GuiTrigger trigPrimary;
 		GuiText * title;
 		int titleIndex = -1;
-		static const int GRID_LABELS = 10;
+		static const int GRID_LABELS = 16;	//!< most grid cells: 2 rows of 8
+		int gridCols = 5;					//!< grid columns that fit the card
 		GuiText * gridLabel[GRID_LABELS];
 		int gridLabelIndex[GRID_LABELS];
 		bool gridLabelSelected[GRID_LABELS];
 
 		float position = 0.0f;		//!< where the flow is, in list indices (glides toward browser.selIndex)
+		//! What moves the flow: it glides to the selection; a finger holds it (position follows the finger, and
+		//! the selection follows position); a let-go finger flings it, and it glides again when it slows
+		enum class FlowMotion { Settle, Drag, Fling };
+		FlowMotion motion = FlowMotion::Settle;
+		GuiScrollTouch gridScroll;				//!< scrolling the grid by touch: a drag in it, or a finger on its scroll bar
+		float flingVelocity = 0.0f;			//!< covers per second
+		float dragAnchor = 0.0f;				//!< position when the finger's drag began
+		bool touchInside = false;				//!< the touch in progress went down on the flow
+		bool touchOnTrack = false;			//!< ... on its scroll bar
+		bool touchTrackHeld = false;			//!< a finger holds the scroll bar (the thumb draws held)
 		int topRow = 0;				//!< first visible grid row
 		int requestedIndex = -1;
 		int trackX = 0, trackY = 0, trackWidth = 0, trackHeight = 0;	//!< the scroll bar on screen (flow: wide, grid: tall), for dragging

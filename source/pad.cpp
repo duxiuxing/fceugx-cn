@@ -11,6 +11,7 @@
 #include "fceugx.h"
 #include "fceusupport.h"
 #include "pad.h"
+#include "playerseats.h"
 #include "menu/menu.h"
 #include "videosupport.h"
 #include "filebrowser.h"
@@ -212,6 +213,42 @@ void ResetControls(int consoleCtrl, int hardwareProfile)
 		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_TRIGGER_L;
 	}
 
+	/*** SDL gamepad Padmap (Linux). The face buttons keep the positions the Switch Pro's have: NES B on the left
+	     button, NES A on the bottom one, the rapid fire buttons on the top and right. SDL names them by position,
+	     where the Switch names them by label, so left is X, bottom A, top Y and right B ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && hardwareProfile == INPUT_HW_GAMEPAD))
+	{
+		i=0;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_X;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_A;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_Y;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_B;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_MINUS;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_PLUS;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_UP;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_DOWN;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_LEFT;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_RIGHT;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_TRIGGER_L;
+	}
+
+	/*** Keyboard Padmap (Linux): Z is NES B, X is NES A, Q and E the rapid fire buttons, Shift Select, Tab Start ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && hardwareProfile == INPUT_HW_KEYBOARD))
+	{
+		i=0;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_TRIGGER_ZL;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_BTN_X;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_TRIGGER_L;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_TRIGGER_R;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_BTN_MINUS;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_BTN_PLUS;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_BTN_UP;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_BTN_DOWN;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_BTN_LEFT;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_BTN_RIGHT;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_TRIGGER_ZR;
+	}
+
 	/*** Nunchuk + Wiimote Padmap ***/
 	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && hardwareProfile == INPUT_HW_NUNCHUK))
 	{
@@ -241,6 +278,30 @@ void ResetControls(int consoleCtrl, int hardwareProfile)
 	{
 		btnmap[CTRL_ZAPPER][INPUT_HW_WIIMOTE][0] = INPUT_BTN_B; // shoot
 		btnmap[CTRL_ZAPPER][INPUT_HW_WIIMOTE][1] = INPUT_BTN_A; // insert coin
+	}
+
+	/*** Zapper : Switch controllers button mapping (the stick or touch aims) ***/
+	for(uint32_t hw : { INPUT_HW_SWITCH_PRO, INPUT_HW_SWITCH_JOYCONS, INPUT_HW_SWITCH_JOYCON_L, INPUT_HW_SWITCH_JOYCON_R })
+	{
+		if(consoleCtrl == -1 || (consoleCtrl == CTRL_ZAPPER && hardwareProfile == (int)hw))
+		{
+			btnmap[CTRL_ZAPPER][hw][0] = INPUT_BTN_A; // shoot
+			btnmap[CTRL_ZAPPER][hw][1] = INPUT_BTN_B; // insert coin
+		}
+	}
+
+	/*** Zapper : SDL gamepad button mapping (the stick aims). Shoot is on the right button, where the Switch's A is ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_ZAPPER && hardwareProfile == INPUT_HW_GAMEPAD))
+	{
+		btnmap[CTRL_ZAPPER][INPUT_HW_GAMEPAD][0] = INPUT_BTN_B; // shoot
+		btnmap[CTRL_ZAPPER][INPUT_HW_GAMEPAD][1] = INPUT_BTN_A; // insert coin
+	}
+
+	/*** Zapper : keyboard and mouse button mapping (the mouse aims). The left click is A, so it shoots ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_ZAPPER && hardwareProfile == INPUT_HW_KEYBOARD))
+	{
+		btnmap[CTRL_ZAPPER][INPUT_HW_KEYBOARD][0] = INPUT_BTN_A; // shoot
+		btnmap[CTRL_ZAPPER][INPUT_HW_KEYBOARD][1] = INPUT_BTN_B; // insert coin
 	}
 }
 
@@ -291,14 +352,21 @@ static void UpdateCursorPosition(int chan)
 
 	EmulatorVideoDriver* emuVideo = platform->getVideo()->getEmulatorVideo();
 
-	// If we have an active IR pointer / touch, snap directly to coordinates
-	if (pad.validPointer)
+	// A finger on the touch screen aims where it is, whether it taps or drags: this reads the touch itself, not the
+	// menu's pointer (which a drag hides). Otherwise an IR pointer does.
+	const TouchGesture& touch = controller[chan]->touch();
+	const bool touching = touch.active || touch.ended;
+	const float ptrX = touching ? touch.x : pad.cursor_x;
+	const float ptrY = touching ? touch.y : pad.cursor_y;
+	const bool ptrTouch = touching ? true : pad.isTouch;
+
+	if (touching || pad.validPointer)
 	{
 		int frameX, frameY;
 
 		// The video driver maps through the game's real on-screen placement
 		// (aspect correction, zoom, shift, cropping)
-		if (emuVideo && emuVideo->mapPointerToFrame(pad.cursor_x, pad.cursor_y, pad.isTouch, &frameX, &frameY))
+		if (emuVideo && emuVideo->mapPointerToFrame(ptrX, ptrY, ptrTouch, &frameX, &frameY))
 		{
 			pos_x = frameX;
 			pos_y = frameY;
@@ -306,8 +374,8 @@ static void UpdateCursorPosition(int chan)
 		else
 		{
 			// No driver mapping: assume the frame fills the whole canvas
-			pos_x = (int)((pad.cursor_x * NES_WIDTH) / platform->getVideo()->getScreenWidth());
-			pos_y = (int)((pad.cursor_y * NES_HEIGHT) / platform->getVideo()->getScreenHeight());
+			pos_x = (int)((ptrX * NES_WIDTH) / platform->getVideo()->getScreenWidth());
+			pos_y = (int)((ptrY * NES_HEIGHT) / platform->getVideo()->getScreenHeight());
 		}
 	}
 	else
@@ -393,6 +461,23 @@ static unsigned char DecodeJoy(unsigned short chan)
 			}
 		}
 
+		// A tap on the touch screen fires, where it landed. A tap is over in a frame, so the trigger is held a few, as a
+		// button press would be
+		static const int TOUCH_FIRE_FRAMES = 3;
+		static int touchFireFrames = 0;
+		if (chan == 0)
+		{
+			if (controller[0] && controller[0]->touch().tapped)
+				touchFireFrames = TOUCH_FIRE_FRAMES;
+			else if (touchFireFrames > 0)
+				touchFireFrames--;
+		}
+		if (touchFireFrames > 0)
+		{
+			myzappers[z][2] |= 2; // Shoot
+			zapper_triggered = true;
+		}
+
 		int zapperChan = 0;
 
 		if (controller[1] && controller[1]->getPadData().validPointer) {
@@ -446,6 +531,33 @@ static unsigned char DecodeJoy(unsigned short chan)
 	return J;
 }
 
+//! Whether this controller has both stick clicks
+static bool HasStickClicks(const InputPadData& pad)
+{
+#if defined(HW_RVL) || defined(HW_DOL)
+	(void)pad;
+	return false; // the GameCube / Wii input driver reports no stick clicks
+#else
+	return pad.hw_connected[INPUT_HW_WUPC] || pad.hw_connected[INPUT_HW_DRC] || pad.hw_connected[INPUT_HW_SWITCH_PRO] ||
+		pad.hw_connected[INPUT_HW_SWITCH_JOYCONS] || pad.hw_connected[INPUT_HW_GAMEPAD];
+#endif
+}
+
+//! Whether this controller has both ZL and ZR. A single Joy-Con does not
+static bool HasZLAndZR(const InputPadData& pad)
+{
+	return pad.hw_connected[INPUT_HW_SWITCH_PRO] || pad.hw_connected[INPUT_HW_SWITCH_JOYCONS] ||
+		pad.hw_connected[INPUT_HW_CLASSIC] || pad.hw_connected[INPUT_HW_WUPC] ||
+		pad.hw_connected[INPUT_HW_DRC] || pad.hw_connected[INPUT_HW_GAMEPAD];
+}
+
+//! Whether this controller has both Plus and Minus (Start and Select)
+static bool HasPlusAndMinus(const InputPadData& pad)
+{
+	return pad.hw_connected[INPUT_HW_WIIMOTE] || pad.hw_connected[INPUT_HW_CLASSIC] || HasStickClicks(pad) ||
+		pad.hw_connected[INPUT_HW_WUPC] || pad.hw_connected[INPUT_HW_DRC];
+}
+
 bool isMenuRequested()
 {
 	for(int i=0; i<4; i++)
@@ -455,6 +567,11 @@ bool isMenuRequested()
 
 		bool rightStickLeft = (pad.substickX < -0.55f);
 		bool homePressed = (pad.buttons_h & INPUT_BTN_HOME);
+
+		// The keyboard can't make the gamepad combinations, so its menu keys work whatever the setting
+		if (pad.hw_connected[INPUT_HW_KEYBOARD] &&
+			(pad.hw_buttons_h[INPUT_HW_KEYBOARD] & (INPUT_BTN_ESCAPE | INPUT_BTN_HOME)))
+			return true;
 
 		bool lPlusRPlusStart = (pad.buttons_h & INPUT_TRIGGER_L) &&
 							   (pad.buttons_h & INPUT_TRIGGER_R) &&
@@ -470,17 +587,43 @@ bool isMenuRequested()
 						  (pad.buttons_h & INPUT_BTN_2) &&
 						  (pad.buttons_h & INPUT_BTN_PLUS);
 
-		if (EmuSettings.gamepadMenuToggle == GAMEPAD_MENU_TOGGLE_HOME_RIGHTSTICK)
+		const uint32_t sticks = INPUT_THUMB_L | INPUT_THUMB_R;
+		const uint32_t startSelect = INPUT_BTN_PLUS | INPUT_BTN_MINUS;
+		const bool l3PlusR3 = (pad.buttons_h & sticks) == sticks;
+		const bool plusMinus = (pad.buttons_h & startSelect) == startSelect;
+		const uint32_t zTriggers = INPUT_TRIGGER_ZL | INPUT_TRIGGER_ZR;
+		const bool zlPlusZr = (pad.buttons_h & zTriggers) == zTriggers;
+
+		// A combination chosen on its own must not lock out a controller that can't make it
+		int toggle = EmuSettings.gamepadMenuToggle;
+		if ((toggle == GAMEPAD_MENU_TOGGLE_L3R3 && !HasStickClicks(pad)) ||
+			(toggle == GAMEPAD_MENU_TOGGLE_PLUSMINUS && !HasPlusAndMinus(pad)) ||
+			(toggle == GAMEPAD_MENU_TOGGLE_ZLZR && !HasZLAndZR(pad)))
+			toggle = GAMEPAD_MENU_TOGGLE_DEFAULT;
+
+		if (toggle == GAMEPAD_MENU_TOGGLE_HOME_RIGHTSTICK)
 		{
 			if (rightStickLeft || homePressed) return true;
 		}
-		else if (EmuSettings.gamepadMenuToggle == GAMEPAD_MENU_TOGGLE_LRSTART_12PLUS)
+		else if (toggle == GAMEPAD_MENU_TOGGLE_LRSTART_12PLUS)
 		{
 			if (lPlusRPlusStart || oneTwoPlus) return true;
 		}
-		else // All toggle options enabled
+		else if (toggle == GAMEPAD_MENU_TOGGLE_L3R3)
 		{
-			if (rightStickLeft || homePressed || lPlusRPlusStart || oneTwoPlus) return true;
+			if (l3PlusR3) return true;
+		}
+		else if (toggle == GAMEPAD_MENU_TOGGLE_PLUSMINUS)
+		{
+			if (plusMinus) return true;
+		}
+		else if (toggle == GAMEPAD_MENU_TOGGLE_ZLZR)
+		{
+			if (zlPlusZr) return true;
+		}
+		else // All toggle options enabled (Plus+Minus and ZL+ZR are opt-in: games can use them)
+		{
+			if (rightStickLeft || homePressed || lPlusRPlusStart || oneTwoPlus || l3PlusR3) return true;
 		}
 	}
 	return false;
@@ -488,13 +631,18 @@ bool isMenuRequested()
 
 bool IsTurboModeInputPressed()
 {
-	if (!controller[0]) return false;
-	const InputPadData& pad = controller[0]->getPadData();
+	const int first = PlayerSeats::ChannelFor(0); // fast forward is Player 1's
+	if (first < 0 || !controller[first]) return false;
+	const InputPadData& pad = controller[first]->getPadData();
 
 	switch(EmuSettings.turboModeButton)
 	{
 		case TURBO_BUTTON_RSTICK:
-			return (pad.substickX > 0.55f);
+			if (pad.substickX > 0.55f)
+				return true;
+			// A single Joy-Con has no right stick: its stick click stands in
+			return (pad.hw_connected[INPUT_HW_SWITCH_JOYCON_L] && (pad.hw_buttons_h[INPUT_HW_SWITCH_JOYCON_L] & INPUT_THUMB_L)) ||
+				(pad.hw_connected[INPUT_HW_SWITCH_JOYCON_R] && (pad.hw_buttons_h[INPUT_HW_SWITCH_JOYCON_R] & INPUT_THUMB_L));
 		case TURBO_BUTTON_A:
 			return (pad.buttons_h & INPUT_BTN_A);
 		case TURBO_BUTTON_B:
@@ -523,6 +671,10 @@ bool IsTurboModeInputPressed()
 			return (pad.buttons_h & INPUT_BTN_PLUS);
 		case TURBO_BUTTON_MINUS:
 			return (pad.buttons_h & INPUT_BTN_MINUS);
+		case TURBO_BUTTON_L3:
+			return (pad.buttons_h & INPUT_THUMB_L);
+		case TURBO_BUTTON_R3:
+			return (pad.buttons_h & INPUT_THUMB_R);
 		default:
 			return false;
 	}
@@ -531,7 +683,7 @@ bool IsTurboModeInputPressed()
 void GetJoy()
 {
 	JSReturn = 0; // reset buttons pressed
-	unsigned char pad[4];
+	unsigned char pad[4] = {0};
 	short i;
 
 	platform->getInput()->update();
@@ -544,10 +696,18 @@ void GetJoy()
 	}
 	// request to go back to menu
 	if(isMenuRequested())
-		appRequest = AppRequest::MENU; // go to the menu
+	{
+		appRequest = AppRequest::MENU;
+		return; // JSReturn is 0
+	}
 
+	// every channel is read (the Zapper is aimed by whichever can point), even one that is no player
 	for (i = 0; i < 4; i++)
-		pad[playerMapping[i]] = DecodeJoy(i);
+	{
+		const unsigned char joy = DecodeJoy(i);
+		if (playerMapping[i] >= 0)
+			pad[playerMapping[i]] = joy;
+	}
 
 	JSReturn = pad[0] | pad[1] << 8 | pad[2] << 16 | pad[3] << 24;
 }

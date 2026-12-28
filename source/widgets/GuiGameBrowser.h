@@ -99,6 +99,7 @@ class GuiGameBrowser : public GuiElement
 		GuiShape * thumbShape;
 
 		GuiImageData * iconFolder;
+		GuiImageData * iconHomeFolder;
 		GuiImageData * iconSD;
 		GuiImageData * iconUSB;
 		GuiImageData * iconDVD;
@@ -111,7 +112,12 @@ class GuiGameBrowser : public GuiElement
 		int scrollTravel;		// how far the scrollbar thumb can move, in pixels
 		int selectedItem;
 		int numEntries;
+		GuiScrollTouch scroll;		// scrolling by touch: a drag in the list, or a finger on the scrollbar
 		bool listChanged;
+
+		// Set by resetState(): the next update() lets a pointer that is over a row pick the selection,
+		// instead of the first row being highlighted for a frame before the pointer takes over
+		bool selectionReset = false;
 
 		// How long the on-screen scrollbar up/down arrow has been continuously held
 		// Drives the fast-scroll step size in update(). Reset to 0 whenever

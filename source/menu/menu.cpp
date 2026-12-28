@@ -8,6 +8,7 @@
  * Main menu flow control
  ****************************************************************************/
 #include <stdlib.h>
+#include <math.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <algorithm>
@@ -35,6 +36,7 @@
 #include "button_mapping.h"
 #include "filelist.h"
 #include "menu.h"
+#include "drivers/InputController.h"
 #include "mappingui.h"
 #include "menupopover.h"
 #include "modetabs.h"
@@ -48,6 +50,8 @@
 #include "coverflow/CoverFlowConfig.h"
 #include "menuart.h"
 #include "controllerstatus.h"
+#include "playerspanel.h"
+#include "gameprofile.h"
 #include "utils/decompress.h"
 #include "utils/pngcodec.h"
 
@@ -75,6 +79,9 @@
 #ifdef __SWITCH__
 #include "drivers/nx/NxUpscaleFilters.h"
 #endif
+#ifdef __linux__
+#include "drivers/sdl/SdlUpscaleFilters.h"
+#endif
 
 #define THREAD_SLEEP 100
 
@@ -90,10 +97,8 @@ static_assert((int)GameBrowserView::List == BROWSERVIEW_LIST && (int)GameBrowser
 // all in listcontrols.h: read with ListActionPressed(), drawn from ListControls. The three icons at the top
 // right of the list's card, and the tabs, can always be clicked.
 
-#ifndef HW_DOL
 static GuiImageData * pointer[4];
 static GuiImage cursorImg[4];
-#endif
 
 static GuiTrigger * trigA = nullptr;
 
@@ -404,16 +409,23 @@ static void ProcessInputData() {
 static void DrawGui() {
 	menu->mainWindow.draw();
 
-	#ifndef HW_DOL
 	for(int i = 3; i >= 0; i--)
 	{
-		if(controller[i]->getPadData().validPointer) {
-			cursorImg[i].setPosition(controller[i]->getPadData().cursor_x - cursorImg[i].getWidth()/2, controller[i]->getPadData().cursor_y - cursorImg[i].getHeight()/2);
-			cursorImg[i].setAngle(controller[i]->getPadData().cursor_angle);
+		const InputPadData & pad = controller[i]->getPadData();
+
+		if(pad.validPointer && !pad.isTouch) {
+			// The art is cropped to the hand: the point, which it also turns about, is a fifth of its width left of
+			// its centre and 5/14 of its height above
+			const float angle = pad.cursor_angle * 0.0174532925f;
+			const float offsetX = cursorImg[i].getWidth() * 0.2f;
+			const float offsetY = cursorImg[i].getHeight() * (5.0f / 14.0f);
+			const float centreX = pad.cursor_x + offsetX * cosf(angle) - offsetY * sinf(angle);
+			const float centreY = pad.cursor_y + offsetX * sinf(angle) + offsetY * cosf(angle);
+			cursorImg[i].setPosition(lroundf(centreX) - cursorImg[i].getWidth() / 2, lroundf(centreY) - cursorImg[i].getHeight() / 2);
+			cursorImg[i].setAngle(pad.cursor_angle);
 			cursorImg[i].draw();
 		}
 	}
-	#endif
 
 	platform->getVideo()->renderMenu();
 }
@@ -429,8 +441,10 @@ static bool UpdateGui();
 
 static void CreditsWindow()
 {
-	int i = 0;
-	int y = 14;
+	const MenuPalette& pal = MenuPaletteCurrent();
+
+	// everything in the window; declared before it, so it outlives it
+	std::vector<std::unique_ptr<GuiElement>> items;
 
 	GuiWindow creditsWindowBox(MENU_CREDITS_W, MENU_CREDITS_H);
 	creditsWindowBox.setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
@@ -438,81 +452,92 @@ static void CreditsWindow()
 	MenuDialogShape creditsBoxImg(MENU_CREDITS_W, MENU_CREDITS_H, MENU_CREDITS_HEADER_H);
 	creditsWindowBox.append(&creditsBoxImg);
 
-	int numEntries = 24;
-	GuiText * txt[numEntries];
+	auto add = [&](GuiElement * e) {
+		items.emplace_back(e);
+		creditsWindowBox.append(e);
+	};
+	auto shape = [&](int x, int y, int w, int h) -> GuiShape * {
+		GuiShape * s = new GuiShape(w, h);
+		s->setPosition(x, y);
+		add(s);
+		return s;
+	};
+	// x is the left edge, right edge or centre of the text, as `justify` says
+	auto makeText = [](const char * str, int size, PixelColor color, int x, int y, uint16_t justify) -> GuiText * {
+		GuiText * t = new GuiText(str, size, color);
+		t->setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
+		t->setStyle(justify | GUI_TEXT_ALIGN_TOP);	// after setAlignment(), which replaces the style
+		t->setMaxWidth(0);
+		t->setPosition(x, y);
+		return t;
+	};
+	auto text = [&](const char * str, int size, PixelColor color, int x, int y, uint16_t justify) -> GuiText * {
+		GuiText * t = makeText(str, size, color, x, y, justify);
+		add(t);
+		return t;
+	};
 
 	// the title sits on the dialog's chrome band, so it is white; the credits start below the band
-	txt[i] = new GuiText("Credits", 30, (PixelColor){255, 255, 255, 255});
-	txt[i]->setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP); txt[i]->setPosition(0, MENU_CREDITS_TITLE_Y); i++; y+=56;
+	GuiText * title = new GuiText("Credits", 30, (PixelColor){255, 255, 255, 255});
+	title->setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
+	title->setPosition(0, MENU_CREDITS_TITLE_Y);
+	add(title);
 
-	txt[i] = new GuiText("Official Site: https://github.com/dborth/fceugx", 20, (PixelColor){0, 0, 0, 255});
-	txt[i]->setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP); txt[i]->setPosition(0,y); i++; y+=32;
+	// the pill is sized to the (translated) address, and drawn under it
+	GuiText * site = makeText("Official Site: https://github.com/dborth/fceugx", 16, pal.accentDark,
+		MENU_CREDITS_W / 2, MENU_CREDITS_SITE_Y + 8, GUI_TEXT_JUSTIFY_CENTER);
+	const int pillW = std::min(site->getTextWidth() + 36, MENU_CREDITS_W - 2 * MENU_CREDITS_SIDE);
+	GuiShape * pill = shape((MENU_CREDITS_W - pillW) / 2, MENU_CREDITS_SITE_Y, pillW, MENU_CREDITS_SITE_H);
+	pill->setCapsule();
+	pill->setPaint(MenuCreditsSitePaint());
+	add(site);
 
-	GuiText::setPresets(20, (PixelColor){0, 0, 0, 255}, 0, GUI_TEXT_JUSTIFY_LEFT | GUI_TEXT_ALIGN_TOP, ALIGN_H::LEFT, ALIGN_V::TOP);
+	int y = MENU_CREDITS_ROWS_Y;
 
-	txt[i] = new GuiText("Coding & menu design");
-	txt[i]->setPosition(40,y); i++;
-	txt[i] = new GuiText("Tantric");
-	txt[i]->setPosition(335,y); i++; y+=24;
-	txt[i] = new GuiText("Menu sound");
-	txt[i]->setPosition(40,y); i++;
-	txt[i] = new GuiText("Peter de Man");
-	txt[i]->setPosition(335,y); i++; y+=24;
-	txt[i] = new GuiText("Logo");
-	txt[i]->setPosition(40,y); i++;
-	txt[i] = new GuiText("mvit");
-	txt[i]->setPosition(335,y); i++; y+=24;
-	txt[i] = new GuiText("Additional improvements");
-	txt[i]->setPosition(40,y); i++;
-	txt[i] = new GuiText("Zopenko, Askot,");
-	txt[i]->setPosition(335,y); i++; y+=24;
-	txt[i] = new GuiText("InfiniteBlue, others");
-	txt[i]->setPosition(335,y); i++; y+=24;
+	// a role (nullptr to carry on the one above) and who filled it
+	auto row = [&](const char * role, const char * name) {
+		if(role)
+		{
+			y += MENU_CREDITS_ENTRY_GAP;
+			GuiText * t = text(role, 16, pal.textMuted, MENU_CREDITS_ROLE_R, y + 1, GUI_TEXT_JUSTIFY_RIGHT);
+			t->setMaxWidth(MENU_CREDITS_ROLE_R - MENU_CREDITS_SIDE / 2);
+		}
+		GuiText * t = text(name, 17, pal.text, MENU_CREDITS_NAME_X, y, GUI_TEXT_JUSTIFY_LEFT);
+		t->setMaxWidth(MENU_CREDITS_W - MENU_CREDITS_NAME_X - MENU_CREDITS_SIDE / 2);
+		y += MENU_CREDITS_ROW_H;
+	};
+	// a hairline between groups
+	auto rule = [&]() {
+		y += 7;
+		shape(3 * MENU_CREDITS_SIDE, y, MENU_CREDITS_W - 6 * MENU_CREDITS_SIDE, 1)->setPaint(GuiPaint().color(pal.outline));
+		y += 4;
+	};
 
-	txt[i] = new GuiText("FCE Ultra GX GameCube");
-	txt[i]->setPosition(40,y); i++;
-	txt[i] = new GuiText("SoftDev, askot,");
-	txt[i]->setPosition(335,y); i++; y+=24;
-	txt[i] = new GuiText("dsbomb, others");
-	txt[i]->setPosition(335,y); i++; y+=24;
-	txt[i] = new GuiText("FCE Ultra");
-	txt[i]->setPosition(40,y); i++;
-	txt[i] = new GuiText("Xodnizel");
-	txt[i]->setPosition(335,y); i++; y+=24;
-	txt[i] = new GuiText("Original FCE");
-	txt[i]->setPosition(40,y); i++;
-	txt[i] = new GuiText("BERO");
-	txt[i]->setPosition(335,y); i++; y+=24;
+	row("Coding & menu design", "Tantric");
+	row("Menu sound", "Peter de Man");
+	row("Logo", "mvit");
+	row("Additional improvements", "Zopenko, Askot,");
+	row(nullptr, "InfiniteBlue, others");
+	rule();
+	row("FCE Ultra GX GameCube", "SoftDev, askot,");
+	row(nullptr, "dsbomb, others");
+	row("FCE Ultra", "Xodnizel");
+	row("Original FCE", "BERO");
+	row("libogc / devkitPPC", "shagkur & WinterMute");
 
-	txt[i] = new GuiText("libogc / devkitPPC");
-	txt[i]->setPosition(40,y); i++;
-	txt[i] = new GuiText("shagkur & WinterMute");
-	txt[i]->setPosition(335,y); i++;
+	// footer band, inside the card's outline and rounded with it
+	GuiShape * footer = shape(2, MENU_CREDITS_FOOTER_Y, MENU_CREDITS_W - 4, MENU_CREDITS_H - MENU_CREDITS_FOOTER_Y - 2);
+	footer->setCorners(GuiCorners(0.0f, 0.0f, MENU_DIALOG_RADIUS - 2.0f, MENU_DIALOG_RADIUS - 2.0f));
+	footer->setPaint(MenuCreditsFooterPaint());
+	shape(2, MENU_CREDITS_FOOTER_Y, MENU_CREDITS_W - 4, 1)->setPaint(GuiPaint().color(pal.outline));
 
-	char consoleDetails[40];
-	char memoryFreeInfo[50];
+	text(nullptr, 13, pal.text, MENU_CREDITS_SIDE, MENU_CREDITS_FOOTER_Y + 10, GUI_TEXT_JUSTIFY_LEFT)
+		->setRawText(platform->getConsoleDetails());
+	text(nullptr, 13, pal.text, MENU_CREDITS_W - MENU_CREDITS_SIDE, MENU_CREDITS_FOOTER_Y + 10, GUI_TEXT_JUSTIFY_RIGHT)
+		->setRawText(platform->getMemoryFreeInfo());
 
-	snprintf(consoleDetails, sizeof(consoleDetails), "%s", platform->getConsoleDetails());
-	snprintf(memoryFreeInfo, sizeof(memoryFreeInfo), "%s", platform->getMemoryFreeInfo());
-
-	txt[i] = new GuiText(nullptr, 14, (PixelColor){0, 0, 0, 255});
-	txt[i]->setRawText(consoleDetails);
-	txt[i]->setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-	txt[i]->setPosition(-20,-66); i++;
-	txt[i] = new GuiText(nullptr, 14, (PixelColor){0, 0, 0, 255});
-	txt[i]->setRawText(memoryFreeInfo);
-	txt[i]->setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-	txt[i]->setPosition(-20,-52); i++;
-
-	GuiText::setPresets(12, (PixelColor){0, 0, 0, 255}, 0, GUI_TEXT_JUSTIFY_CENTER | GUI_TEXT_ALIGN_TOP, ALIGN_H::CENTRE, ALIGN_V::BOTTOM);
-
-	txt[i] = new GuiText("This software is open source and may be copied, distributed, or modified");
-	txt[i]->setPosition(0, -32); i++;
-	txt[i] = new GuiText("under the terms of the GNU General Public License (GPL) Version 2.");
-	txt[i]->setPosition(0, -20);
-
-	for(i=0; i < numEntries; i++)
-		creditsWindowBox.append(txt[i]);
+	text("This software is open source and may be copied, distributed, or modified", 12, pal.textMuted, MENU_CREDITS_W / 2, MENU_CREDITS_H - 34, GUI_TEXT_JUSTIFY_CENTER);
+	text("under the terms of the GNU General Public License (GPL) Version 2.", 12, pal.textMuted, MENU_CREDITS_W / 2, MENU_CREDITS_H - 20, GUI_TEXT_JUSTIFY_CENTER);
 
 	STATE oldState = menu->mainWindow.getState();
 	menu->mainWindow.setState(STATE::DISABLED);
@@ -534,9 +559,6 @@ static void CreditsWindow()
 		running = UpdateGui();
 
 	menu->mainWindow.remove(&creditsWindowBox);
-
-	for(i=0; i < numEntries; i++)
-		delete txt[i];
 
 	// credits closed - wait for button to be unpressed (so we don't just reopen credits)
 	while(running && buttonPressed())
@@ -1030,6 +1052,15 @@ static bool ResolvePreviewImagePath(void *, int index, char * outPath, size_t ou
 	return platform->getFileSystem()->getPath(outPath, outPathSize, EmuSettings.loadDevice, getImageFolder(), imageFile);
 }
 
+// The game list page is laid out for a 640 wide screen (menustyle.h). A wider one shares what it
+// adds between the list and the cover beside it
+static int GameListExtraWidth() { return platform->getVideo()->getScreenWidth() - 640; }
+static int GameListWidth() { return MENU_GAMELIST_W + GameListExtraWidth() / 2; }
+static int GameDetailX() { return MENU_GAMELIST_DETAIL_X + GameListExtraWidth() / 2; }
+static int GameDetailWidth() { return MENU_GAMELIST_DETAIL_W + GameListExtraWidth() - GameListExtraWidth() / 2; }
+static int GameArtWidth() { return GameDetailWidth() - MENU_GAMELIST_ART_MARGIN; }
+static int GameCoverCardWidth() { return platform->getVideo()->getScreenWidth() - 2 * MENU_GAMELIST_X; }
+
 // Fits the preview image inside its card (with a margin) and sizes the shadow behind it to match
 static void OnPreviewImageChanged(void * context, GuiImage * target, bool isDefault)
 {
@@ -1038,7 +1069,7 @@ static void OnPreviewImageChanged(void * context, GuiImage * target, bool isDefa
 
 	if(target->getWidth() > 0 && target->getHeight() > 0)
 	{
-		const float scale = std::min((float)MENU_GAMELIST_ART_W / target->getWidth(), (float)MENU_GAMELIST_ART_H / target->getHeight());
+		const float scale = std::min((float)GameArtWidth() / target->getWidth(), (float)MENU_GAMELIST_ART_H / target->getHeight());
 		target->setScale(scale);
 		w = (int)(target->getWidth() * scale + 0.5f);
 		h = (int)(target->getHeight() * scale + 0.5f);
@@ -1264,7 +1295,7 @@ static void BuildListContext(char * text, size_t textSize, int * position, int *
 		rest = end;
 	}
 
-	snprintf(text, textSize, "%s", name ? name : (prefix ? prefix : ""));
+	snprintf(text, textSize, "%s", name ? Tr(name) : (prefix ? prefix : ""));
 	if(count > 2)
 		snprintf(text + strlen(text), textSize - strlen(text), " / ..");
 	for(int i = (count > 2 ? count - 2 : 0); i < count; i++)
@@ -1303,7 +1334,7 @@ static int MenuGameSelection()
 	const int sw = platform->getVideo()->getScreenWidth();
 	const int sh = platform->getVideo()->getScreenHeight();
 
-	GuiImageData iconHome(icon_home_png);
+	GuiImageData iconExit(icon_exit_png);
 	GuiImageData iconSettings(icon_settings_png);
 
 	GuiTrigger trigHome;
@@ -1312,7 +1343,7 @@ static int MenuGameSelection()
 	// The smaller buttons of this page, each as wide as its own label needs: one at each end, as on the settings pages
 	MenuCompactButton settingsBtn("Settings", &iconSettings, ALIGN_H::LEFT, ALIGN_V::BOTTOM,
 		MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y);
-	MenuCompactButton exitBtn("Exit", &iconHome, ALIGN_H::RIGHT, ALIGN_V::BOTTOM,
+	MenuCompactButton exitBtn("Exit", &iconExit, ALIGN_H::RIGHT, ALIGN_V::BOTTOM,
 		-MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y);
 
 	#if defined(HW_RVL) || defined(HW_DOL)
@@ -1347,14 +1378,14 @@ static int MenuGameSelection()
 
 	DeviceCheckingScope deviceChecking;
 
-	GuiGameBrowser gameBrowser(MENU_GAMELIST_W, MENU_GAMELIST_H, MENU_GAMELIST_STRIP_H, MENU_GAMELIST_BAR_H);
+	GuiGameBrowser gameBrowser(GameListWidth(), MENU_GAMELIST_H, MENU_GAMELIST_STRIP_H, MENU_GAMELIST_BAR_H);
 	gameBrowser.setPosition(MENU_GAMELIST_X, MENU_GAMELIST_Y);
-	gameBrowser.setCoverCardWidth(MENU_GAMELIST_COVER_W);
+	gameBrowser.setCoverCardWidth(GameCoverCardWidth());
 	ResetBrowser();
 
 	// The game's cover, beside the list, on the page itself: centred in the space beside the list and as large
 	// as it fits. Positions here are from the screen's centre.
-	const int detailCenterX = MENU_GAMELIST_DETAIL_X + MENU_GAMELIST_DETAIL_W / 2 - sw / 2;
+	const int detailCenterX = GameDetailX() + GameDetailWidth() / 2 - sw / 2;
 	const int artCenterY = MENU_GAMELIST_Y + MENU_GAMELIST_H / 2 - sh / 2;
 
 	MenuCoverShadow previewShadow;
@@ -1382,7 +1413,7 @@ static int MenuGameSelection()
 	GuiLabel& labelView = ui.label("Change View").fontSize(15).textColor(listTheme.textMuted).nudgeY(1);
 	GuiLayout& hintView = ui.row().gap(7).align(LAYOUT_ALIGN::CENTRE);
 	hintView.add(glyphView).add(labelView);
-	GuiLayout& hintRow = ui.row().size(MENU_GAMELIST_W, MENU_GAMELIST_BAR_H).gap(22).align(LAYOUT_ALIGN::CENTRE)
+	GuiLayout& hintRow = ui.row().size(GameListWidth(), MENU_GAMELIST_BAR_H).gap(22).align(LAYOUT_ALIGN::CENTRE)
 		.justifyContent(LAYOUT_JUSTIFY::CENTRE);
 	hintRow.add(hintOpen).add(hintFavorite).add(hintView);
 	hintRow.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
@@ -1392,11 +1423,11 @@ static int MenuGameSelection()
 	GuiLabel& emptyFavTitle = ui.label("No favorites yet").fontSize(20);
 	GuiLabel& emptyFavLine1 = ui.label("Highlight a game in Browse").fontSize(15).muted();
 	GuiLabel& emptyFavLine2 = ui.label("and press + to add it here.").fontSize(15).muted();
-	GuiLayout& emptyFavorites = ui.column().size(MENU_GAMELIST_W, 0).gap(6).align(LAYOUT_ALIGN::CENTRE);
+	GuiLayout& emptyFavorites = ui.column().size(GameListWidth(), 0).gap(6).align(LAYOUT_ALIGN::CENTRE);
 	emptyFavorites.add(emptyFavTitle).add(emptyFavLine1).add(emptyFavLine2);
 	GuiLabel& emptyRecentTitle = ui.label("No recent games yet").fontSize(20);
 	GuiLabel& emptyRecentLine = ui.label("The games you play show up here.").fontSize(15).muted();
-	GuiLayout& emptyRecent = ui.column().size(MENU_GAMELIST_W, 0).gap(6).align(LAYOUT_ALIGN::CENTRE);
+	GuiLayout& emptyRecent = ui.column().size(GameListWidth(), 0).gap(6).align(LAYOUT_ALIGN::CENTRE);
 	emptyRecent.add(emptyRecentTitle).add(emptyRecentLine);
 	for(GuiLayout * empty : { &emptyFavorites, &emptyRecent })
 	{
@@ -1518,7 +1549,7 @@ static int MenuGameSelection()
 		preview.setVisible(!covers);
 		if(covers)
 			previewShadow.setVisible(false); // back in the rows, the preview callback shows it again
-		const int cardW = covers ? MENU_GAMELIST_COVER_W : MENU_GAMELIST_W;
+		const int cardW = covers ? GameCoverCardWidth() : GameListWidth();
 		hintRow.size(cardW, MENU_GAMELIST_BAR_H);
 		emptyFavorites.size(cardW, 0);
 		emptyRecent.size(cardW, 0);
@@ -1697,7 +1728,7 @@ static int MenuGameSelection()
 			applyBrowserView(EmuSettings.browserView);
 		}
 
-		if(favoriteBtn.getState() == STATE::CLICKED)
+		if(favoriteBtn.getState() == STATE::CLICKED || ListFavoriteAltPressed())
 		{
 			favoriteBtn.resetState();
 
@@ -1753,59 +1784,6 @@ static int MenuGameSelection()
 	ResetBrowser();
 	return selection;
 }
-
-#ifndef HW_DOL
-static int playerMappingChan = 0;
-
-static void PlayerMappingWindowUpdate(void * ptr, int dir)
-{
-	GuiButton * b = (GuiButton *)ptr;
-	if(b->getState() == STATE::CLICKED)
-	{
-		playerMapping[playerMappingChan] += dir;
-
-		if(playerMapping[playerMappingChan] > 3)
-			playerMapping[playerMappingChan] = 0;
-		if(playerMapping[playerMappingChan] < 0)
-			playerMapping[playerMappingChan] = 3;
-
-		settingText->setFormat("Player %d", playerMapping[playerMappingChan]+1);
-		b->resetState();
-	}
-}
-
-static void PlayerMappingWindowLeftClick(void * ptr) { PlayerMappingWindowUpdate(ptr, -1); }
-static void PlayerMappingWindowRightClick(void * ptr) { PlayerMappingWindowUpdate(ptr, +1); }
-
-static void PlayerMappingWindow(int chan)
-{
-	playerMappingChan = chan;
-
-	GuiWindow * w = new GuiWindow(300,250);
-	w->setAlignment(ALIGN_H::CENTRE, ALIGN_V::MIDDLE);
-
-	MenuArrowButton arrowLeftBtn(SHAPE::TRIANGLE_LEFT, ALIGN_H::LEFT, ALIGN_V::MIDDLE, 0, 0, PlayerMappingWindowLeftClick);
-
-	MenuArrowButton arrowRightBtn(SHAPE::TRIANGLE_RIGHT, ALIGN_H::RIGHT, ALIGN_V::MIDDLE, 0, 0, PlayerMappingWindowRightClick);
-
-	settingText = new GuiText(nullptr, 22, (PixelColor){0, 0, 0, 255});
-	settingText->setFormat("Player %d", playerMapping[playerMappingChan]+1);
-
-	w->append(&arrowLeftBtn);
-	w->append(&arrowRightBtn);
-	w->append(settingText);
-
-	const std::string title = TrFormat("Player Mapping - Controller %d", chan+1);
-
-	int previousPlayerMapping = playerMapping[playerMappingChan];
-
-	if(!SettingWindow(title.c_str(),w))
-		playerMapping[playerMappingChan] = previousPlayerMapping; // undo changes
-
-	delete(w);
-	delete(settingText);
-}
-#endif
 
 /****************************************************************************
  * FlushEmulatorAudio
@@ -1869,30 +1847,35 @@ static int MenuGame()
 	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
 	titleTxt.setPosition(50,40);
 
-	MenuIconData iconMappings(icon_settings_mappings_png, -4.0f);
-	MenuIconData iconSave(icon_game_save_png);
-	MenuIconData iconReset(icon_game_reset_png);
+	GuiImageData iconMappings(icon_settings_mappings_png);
+	GuiImageData iconSave(icon_game_save_png);
+	GuiImageData iconReset(icon_game_reset_png);
 
 	GuiTrigger trigHome;
 	GuiTrigger trigB;
 	trigHome.setButtonOnlyTrigger(-1, INPUT_BTN_HOME);
 	trigB.setSecondaryTrigger();
 	
-	MenuLargeButton mappingBtn("Button Mappings", &iconMappings, -200, 150, 30);
+	MenuLargeButton mappingBtn("Button Mappings", &iconMappings, -MenuTileStep(), 142);
 
-	MenuLargeButton saveBtn("Saves", &iconSave, 0, 150);
+	MenuLargeButton saveBtn("Saves", &iconSave, 0, 142);
 
-	MenuLargeButton resetBtn("Reset", &iconReset, 200, 150);
+	MenuLargeButton resetBtn("Reset", &iconReset, MenuTileStep(), 142);
 
 	// Second row: the controller chip (a popover), Game Genie, and Game Settings
 	UiScope ui;
 	bool controllerRequest = false;
-	// Row 2 uses the same width and columns as the large buttons above it
-	const int row2W = MENU_BTN_LARGE_W;
+	// Row 2 is centred by its own widths, not set in the columns above: Game Settings is as wide as its
+	// translation needs, and the gaps close up when that is long
+	const int row2W = MenuLargeBtnW();
+	const int gameSettingsW = MenuCompactButton::widthFor("Game Settings");
+	const int row2Room = platform->getVideo()->getScreenWidth() - 2 * 16 - 2 * row2W - gameSettingsW;
+	const int row2Gap = std::min(MENU_TILE_GAP, row2Room / 2);
+	const int row2Left = -(2 * row2W + gameSettingsW + 2 * row2Gap) / 2;
 	GuiCard& controllerChip = MenuPopover_Chip(ui, row2W, "CONTROLLER", [](UiText& t){ t.set(ControllerChipValue()); });
 	controllerChip.onClick([&controllerRequest]{ controllerRequest = true; });
 	controllerChip.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	controllerChip.setPosition(-200, 296);
+	controllerChip.setPosition(row2Left + row2W / 2, 280);
 
 	// Game Genie is a button with an on/off switch inside it: it flips where it is, rather than opening a popover.
 	// It takes effect when the game is reset (or the next game is loaded).
@@ -1907,35 +1890,30 @@ static int MenuGame()
 	MenuSwitch genieSwitch(EmuSettings.gameGenie);
 	genieSwitch.setAlignment(ALIGN_H::RIGHT, ALIGN_V::MIDDLE);
 	genieSwitch.setPosition(-16, 0);
-	MenuButtonShape genieBtnImg(MenuButtonShape::NORMAL, row2W);
-	GuiButton genieBtn(row2W, MENU_BTN_NORMAL_H);
+	MenuButtonShape genieBtnImg(MenuButtonShape::COMPACT, row2W);
+	GuiButton genieBtn(row2W, MENU_BTN_COMPACT_H);
 	genieBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	genieBtn.setPosition(0, 290);
+	genieBtn.setPosition(row2Left + row2W + row2Gap + row2W / 2, 280);
 	genieBtn.setLabel(&genieBtnTxt);
 	genieBtn.setImage(&genieBtnImg);
 	genieBtn.setIcon(&genieSwitch);
 	genieBtn.setTrigger(trigA);
 	genieBtn.setEffectGrow();
 
-	GuiText gameSettingsBtnTxt("Game Settings", 22, (PixelColor){0, 0, 0, 255});
-	MenuButtonShape gameSettingsBtnImg(MenuButtonShape::NORMAL, row2W);
-	GuiButton gameSettingsBtn(row2W, MENU_BTN_NORMAL_H);
-	gameSettingsBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	gameSettingsBtn.setPosition(200, 290);
-	gameSettingsBtn.setLabel(&gameSettingsBtnTxt);
-	gameSettingsBtn.setImage(&gameSettingsBtnImg);
-	gameSettingsBtn.setTrigger(trigA);
-	gameSettingsBtn.setEffectGrow();
+	GuiImageData iconGameSettings(icon_game_settings_png);
+	MenuCompactButton gameSettingsBtn("Game Settings", &iconGameSettings, ALIGN_H::CENTRE, ALIGN_V::TOP,
+		-row2Left - gameSettingsW / 2, 280);
 
-	MenuButton mainmenuBtn(MenuButtonShape::NORMAL, EmuSettings.autoloadGame ? "Exit" : "Main Menu", ALIGN_H::CENTRE, ALIGN_V::BOTTOM, 0, -35);
+	GuiImageData iconMainMenu(EmuSettings.autoloadGame ? icon_exit_png : icon_home_png);
+	MenuCompactButton mainmenuBtn(EmuSettings.autoloadGame ? "Exit" : "Main Menu", &iconMainMenu, ALIGN_H::CENTRE, ALIGN_V::BOTTOM, 0, MENU_SETTINGS_BTN_Y);
 
-	MenuButton closeBtn(MenuButtonShape::SMALL, "Close", ALIGN_H::RIGHT, ALIGN_V::TOP, -50, 35, &trigHome, 20);
+	GuiImageData iconClose(icon_close_png);
+	MenuCompactButton closeBtn("Close", &iconClose, ALIGN_H::RIGHT, ALIGN_V::TOP, -MENU_SETTINGS_EDGE, MENU_CLOSE_BTN_Y, &trigHome);
 	closeBtn.setSoundClick(nullptr);
 	closeBtn.setTrigger(&trigB);
 
 	#ifndef HW_DOL
 	ControllerStatus controllerStatus(trigA);
-	int controllerClicked;
 	#endif
 
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
@@ -1948,6 +1926,8 @@ static int MenuGame()
 	w.append(&gameSettingsBtn);
 		
 	#ifndef HW_DOL
+	controllerStatus.setPlaces(GameProfile_PlayersSetup().places);
+	controllerStatus.update();
 	controllerStatus.appendTo(w);
 	#endif
 
@@ -1992,6 +1972,7 @@ static int MenuGame()
 		if(!UpdateGui()) return MENU_EXIT;
 
 		#ifndef HW_DOL
+		controllerStatus.setPlaces(GameProfile_PlayersSetup().places);
 		controllerStatus.update();
 		#endif
 
@@ -2057,9 +2038,12 @@ static int MenuGame()
 			selection = MENU_GAMESETTINGS;
 		}
 #ifndef HW_DOL
-		else if((controllerClicked = controllerStatus.clicked()) >= 0)
+		else if(controllerStatus.clicked())
 		{
-			PlayerMappingWindow(controllerClicked);
+			if(RunPlayersPanel(GameProfile_PlayersSetup(), controllerStatus))
+				GameProfile_ApplyAction();
+			controllerStatus.setPlaces(GameProfile_PlayersSetup().places);
+			SelectButton(w, controllerStatus.button());
 		}
 #endif
 		else if(mainmenuBtn.getState() == STATE::CLICKED)
@@ -2387,26 +2371,11 @@ static int PrepareSaves()
  ***************************************************************************/
 enum { SAVEACT_LOAD, SAVEACT_UPDATE, SAVEACT_DELETE, SAVEACT_SAVENOW, SAVEACT_BACKUP, SAVEACT_BACKUPS, SAVEACT_RESTORE };
 
-// A button's width from its label: the words with `padX` either side, at least `minW` (the width English gets), at most
-// `maxW` (past it the words are cut to fit), so a longer translation gets a wider button.
-static int FitButtonWidth(GuiText & label, int minW, int padX, int maxW)
-{
-	int w = label.getTextWidth() + 2 * padX;
-	if(w < minW)
-		w = minW;
-	if(w > maxW)
-	{
-		w = maxW;
-		label.setMaxWidth(maxW - 2 * padX);
-	}
-	return w;
-}
-
 #define SAVE_LIST_Y		116		// the grid's top, under the header bar
-#define SAVE_LIST_W		540
-#define SAVE_CARD_W		250	// a card of the browser, and the pitch from one column to the next: both are the
+#define SAVE_LIST_W		(540 + MenuExtraWidth())
+#define SAVE_CARD_W		(250 + MenuExtraWidth() / 2)	// a card of the browser, and the pitch from one column to the next: both are the
 #define SAVE_CARD_H		72	// browser's, repeated here for the note that stands in the empty column
-#define SAVE_COL_PITCH	258
+#define SAVE_COL_PITCH	(SAVE_CARD_W + 8)
 #define SAVE_POPOVER_W	240	// the card popovers: the longest hint ("Make a copy of the save") needs about this
 #define SAVE_MAX_BACKUPS	6	// the most the Backups list shows: a popover doesn't scroll
 #define SAVE_TOAST_W	224
@@ -2786,34 +2755,13 @@ static int MenuGameSaves()
 	GuiTrigger trigHome;
 	trigHome.setButtonOnlyTrigger(-1, INPUT_BTN_HOME);
 
-	const int footerRoom = 390;	// the left margin to the logo, less a gap
-	GuiText backBtnTxt("Go Back", 22, (PixelColor){0, 0, 0, 255});
-	const int backBtnW = FitButtonWidth(backBtnTxt, 140, 24, 200);
-	MenuButtonShape backBtnImg(MenuButtonShape::NORMAL);
-	backBtnImg.setSize(backBtnW, MENU_BTN_NORMAL_H);
-	GuiButton backBtn(backBtnW, MENU_BTN_NORMAL_H);
-	backBtn.setAutoFit(false);	// sized above, with the buttons beside it placed from that
-	backBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	backBtn.setPosition(50, -35);
-	backBtn.setLabel(&backBtnTxt);
-	backBtn.setImage(&backBtnImg);
-	backBtn.setTrigger(trigA);
-	backBtn.setEffectGrow();
-
-	GuiText closeBtnTxt("Close", 20, (PixelColor){0, 0, 0, 255});
-	const int closeBtnW = FitButtonWidth(closeBtnTxt, MENU_BTN_SMALL_W, 22, 190);
-	MenuButtonShape closeBtnImg(MenuButtonShape::SMALL);
-	closeBtnImg.setSize(closeBtnW, MENU_BTN_SMALL_H);
-	GuiButton closeBtn(closeBtnW, MENU_BTN_SMALL_H);
-	closeBtn.setAutoFit(false);	// sized above, with the buttons beside it placed from that
-	closeBtn.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	closeBtn.setPosition(-50, 35);
-	closeBtn.setLabel(&closeBtnTxt);
-	closeBtn.setImage(&closeBtnImg);
-	closeBtn.setTrigger(trigA);
-	closeBtn.setTrigger(&trigHome);
+	const int footerRoom = 390 + MenuExtraWidth();	// the left margin to the logo, less a gap
+	GuiImageData iconBack(icon_back_png);
+	GuiImageData iconClose(icon_close_png);
+	MenuCompactButton backBtn("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::BOTTOM, MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y);
+	const int backBtnW = backBtn.getWidth();
+	MenuCompactButton closeBtn("Close", &iconClose, ALIGN_H::RIGHT, ALIGN_V::TOP, -MENU_SETTINGS_EDGE, MENU_CLOSE_BTN_Y, &trigHome);
 	closeBtn.setSoundClick(nullptr);
-	closeBtn.setEffectGrow();
 
 	// Save Mode: what is saved and loaded on its own. A button as tall as Go Back, beside it, that opens a list of
 	// the three modes. It says which one is on.
@@ -2822,17 +2770,17 @@ static int MenuGameSaves()
 		"Picks up exactly where you left off, as if you never turned the console off.",
 		"Like a real console: the game's own save is kept for you, and the game starts fresh each time.",
 		"Nothing is saved or loaded unless you do it yourself." };
-	GuiText modeLabelTxt("Save Mode", 12, (PixelColor){90, 90, 90, 255});
+	GuiText modeLabelTxt("SAVE MODE", 11, (PixelColor){90, 90, 90, 255});
 	modeLabelTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
-	modeLabelTxt.setPosition(22, -11);
-	GuiText modeValueTxt(modeNames[EmuSettings.saveMode], 18, (PixelColor){0, 0, 0, 255});
+	modeLabelTxt.setPosition(22, -8);
+	GuiText modeValueTxt(modeNames[EmuSettings.saveMode], 16, (PixelColor){0, 0, 0, 255});
 	modeValueTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
-	modeValueTxt.setPosition(22, 9);
+	modeValueTxt.setPosition(22, 8);
 
 	int modeTextW = modeLabelTxt.getTextWidth();
 	for(int k = 0; k < SAVEMODE_LENGTH; k++)
 	{
-		GuiText probe(modeNames[k], 18, (PixelColor){0, 0, 0, 255});
+		GuiText probe(modeNames[k], 16, (PixelColor){0, 0, 0, 255});
 		if(probe.getTextWidth() > modeTextW)
 			modeTextW = probe.getTextWidth();
 	}
@@ -2850,12 +2798,11 @@ static int MenuGameSaves()
 	modeChevron.setArrow(SHAPE::TRIANGLE_UP, pal.accent, pal.accent);	// it opens upward
 	modeChevron.setAlignment(ALIGN_H::RIGHT, ALIGN_V::MIDDLE);
 	modeChevron.setPosition(-22, 0);
-	MenuButtonShape modeBtnImg(MenuButtonShape::NORMAL);
-	modeBtnImg.setSize(modeBtnW, MENU_BTN_NORMAL_H);
-	GuiButton modeBtn(modeBtnW, MENU_BTN_NORMAL_H);
+	MenuButtonShape modeBtnImg(MenuButtonShape::COMPACT, modeBtnW);
+	GuiButton modeBtn(modeBtnW, MENU_BTN_COMPACT_H);
 	modeBtn.setAutoFit(false);	// sized above, with the buttons beside it placed from that
 	modeBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-	modeBtn.setPosition(50 + backBtnW + 16, -35);
+	modeBtn.setPosition(MENU_SETTINGS_EDGE + backBtnW + 16, MENU_SETTINGS_BTN_Y);
 	modeBtn.setLabel(&modeLabelTxt, 0);
 	modeBtn.setLabel(&modeValueTxt, 1);
 	modeBtn.setImage(&modeBtnImg);
@@ -3308,6 +3255,53 @@ static int MenuGameSaves()
 	return selection;
 }
 
+//! Steps a zero-based setting one way or the other, wrapping around
+template<typename T>
+static void StepSetting(T & value, int dir, int count)
+{
+	value = static_cast<T>((static_cast<int>(value) + dir + count) % count);
+}
+
+//! The turbo buttons that the platform's controllers have
+static bool TurboButtonAvailable(int button)
+{
+	switch(button)
+	{
+		case TURBO_BUTTON_Z:
+		case TURBO_BUTTON_C:
+		case TURBO_BUTTON_1:
+		case TURBO_BUTTON_2:
+#if defined(__SWITCH__) || defined(__linux__)
+			return false;
+#else
+			return true;
+#endif
+		case TURBO_BUTTON_L3:
+		case TURBO_BUTTON_R3:
+#if defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
+			return true;
+#else
+			return false;
+#endif
+		default:
+			return true;
+	}
+}
+
+static bool MenuToggleAvailable(int toggle)
+{
+	(void)toggle; // every choice is available on some platforms
+#if !defined(__WIIU__) && !defined(__SWITCH__) && !defined(__linux__)
+	if(toggle == GAMEPAD_MENU_TOGGLE_L3R3)
+		return false;
+#endif
+#ifdef HW_DOL
+	if(toggle == GAMEPAD_MENU_TOGGLE_PLUSMINUS || toggle == GAMEPAD_MENU_TOGGLE_ZLZR)
+		return false;
+#endif
+	return true;
+}
+
 /****************************************************************************
  * MenuGameSettings
  ***************************************************************************/
@@ -3320,32 +3314,37 @@ static int MenuGameSettings()
 	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
 	titleTxt.setPosition(50,50);
 
-	MenuIconData iconVideo(icon_settings_video_png);
-	MenuIconData iconEmulation(icon_settings_emulation_png);
-	MenuIconData iconCheats(icon_game_cheats_png);
-	MenuIconData iconScreenshot(icon_settings_screenshot_png);
+	GuiImageData iconVideo(icon_settings_video_png);
+	GuiImageData iconEmulation(icon_settings_emulation_png);
+	GuiImageData iconCheats(icon_game_cheats_png);
+	GuiImageData iconScreenshot(icon_settings_screenshot_png);
 
 	GuiTrigger trigHome;
 	GuiTrigger trigB;
 	trigHome.setButtonOnlyTrigger(-1, INPUT_BTN_HOME);
 	trigB.setSecondaryTrigger();
 	
-	MenuLargeButton emulationBtn("Emulation", &iconEmulation, -100, 120);
+	MenuLargeButton emulationBtn("Emulation", &iconEmulation, -MenuTileStep() / 2, 112);
 
-	MenuLargeButton videoBtn("Video", &iconVideo, 100, 120);
+	MenuLargeButton videoBtn("Video", &iconVideo, MenuTileStep() / 2, 112);
 
-	MenuLargeButton screenshotBtn("Screenshot", &iconScreenshot, -100, 250);
+	MenuLargeButton screenshotBtn("Screenshot", &iconScreenshot, -MenuTileStep() / 2, 244);
 		
 	// With no cheats loaded the button says so (it can still be clicked, and explains)
 	const bool haveCheats = numcheats > 0;
-	MenuLargeButton cheatsBtn(haveCheats ? "Cheats" : "Cheats (none)", &iconCheats, 100, 250);
+	MenuLargeButton cheatsBtn(haveCheats ? "Cheats" : "Cheats (none)", &iconCheats, MenuTileStep() / 2, 244);
 	if(!haveCheats)
+	{
 		cheatsBtn.labelTxt.setColor((PixelColor){110, 110, 110, 255});
+		cheatsBtn.iconImg.setAlpha(90);
+	}
 
-	MenuButton closeBtn(MenuButtonShape::SMALL, "Close", ALIGN_H::RIGHT, ALIGN_V::TOP, -50, 35, &trigHome, 20);
+	GuiImageData iconClose(icon_close_png);
+	MenuCompactButton closeBtn("Close", &iconClose, ALIGN_H::RIGHT, ALIGN_V::TOP, -MENU_SETTINGS_EDGE, MENU_CLOSE_BTN_Y, &trigHome);
 	closeBtn.setSoundClick(nullptr);
 
-	MenuButton backBtn(MenuButtonShape::NORMAL, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 50, -35, &trigB);
+	GuiImageData iconBack(icon_back_png);
+	MenuCompactButton backBtn("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::BOTTOM, MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y, &trigB);
 
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 	w.append(&titleTxt);
@@ -3447,6 +3446,7 @@ static int MenuGameCheats()
 {
 	int selection = MENU_NONE;
 	int ret;
+	int step;
 	uint16_t i = 0;
 	OptionList options;
 	std::string name; // cheat name
@@ -3472,12 +3472,13 @@ static int MenuGameCheats()
 	trigHome.setButtonOnlyTrigger(-1, INPUT_BTN_HOME);
 	trigB.setSecondaryTrigger();
 	
-	MenuButton backBtn(MenuButtonShape::NORMAL, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 50, -35, &trigB);
+	GuiImageData iconBack(icon_back_png);
+	MenuCompactButton backBtn("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::BOTTOM, MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y, &trigB);
 
-	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_OPTIONS_H, &options);
+	GuiOptionBrowser optionBrowser(MenuOptionsW(), MENU_OPTIONS_H, &options);
 	optionBrowser.setPosition(0, MENU_LIST_Y);
 	optionBrowser.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	optionBrowser.setCol2Position(400);
+	optionBrowser.setCol2Position(MenuOptionsCol2(400));
 
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 	w.append(&backBtn);
@@ -3489,7 +3490,7 @@ static int MenuGameCheats()
 	{
 		if(!UpdateGui()) return MENU_EXIT;
 
-		ret = optionBrowser.getClickedOption();
+		ret = optionBrowser.getChangedOption(step);
 
 		if(ret >= 0)
 		{
@@ -3671,6 +3672,7 @@ static int MenuSettingsGeneralMappings()
 {
 	int selection = MENU_NONE;
 	int ret;
+	int step;
 	int i = 0;
 	bool firstRun = true;
 	OptionList options;
@@ -3698,11 +3700,12 @@ static int MenuSettingsGeneralMappings()
 	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	MenuButton backBtn(MenuButtonShape::NORMAL, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 50, -35, &trigB);
+	GuiImageData iconBack(icon_back_png);
+	MenuCompactButton backBtn("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::BOTTOM, MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y, &trigB);
 
-	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_OPTIONS_H, &options);
+	GuiOptionBrowser optionBrowser(MenuOptionsW(), MENU_OPTIONS_H, &options);
 	optionBrowser.setPosition(0, MENU_LIST_Y);
-	optionBrowser.setCol2Position(200);
+	optionBrowser.setCol2Position(MenuOptionsCol2(200));
 	optionBrowser.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
 
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
@@ -3715,7 +3718,8 @@ static int MenuSettingsGeneralMappings()
 	{
 		if(!UpdateGui()) return MENU_EXIT;
 
-		ret = optionBrowser.getClickedOption();
+		ret = optionBrowser.getChangedOption(step);
+		const int dir = step ? step : 1;
 
 		switch (ret)
 		{
@@ -3724,15 +3728,15 @@ static int MenuSettingsGeneralMappings()
 				break;
 
 			case 1:
-				EmuSettings.turboModeButton++;
-				if (EmuSettings.turboModeButton > 14)
-					EmuSettings.turboModeButton = 0;
+				do {
+					StepSetting(EmuSettings.turboModeButton, dir, TURBO_BUTTON_LENGTH);
+				} while(!TurboButtonAvailable(EmuSettings.turboModeButton));
 				break;
 
 			case 2:
-				EmuSettings.gamepadMenuToggle++;
-				if (EmuSettings.gamepadMenuToggle >= GAMEPAD_MENU_TOGGLE_LENGTH)
-					EmuSettings.gamepadMenuToggle = GAMEPAD_MENU_TOGGLE_DEFAULT;
+				do {
+					StepSetting(EmuSettings.gamepadMenuToggle, dir, GAMEPAD_MENU_TOGGLE_LENGTH);
+				} while(!MenuToggleAvailable(EmuSettings.gamepadMenuToggle));
 				break;
 		}
 
@@ -3744,7 +3748,11 @@ static int MenuSettingsGeneralMappings()
 			switch(EmuSettings.turboModeButton)
 			{
 				case 0:
+#ifdef __SWITCH__
+					sprintf (options.value[1], "Default (Right Stick / Joy-Con Stick Click)"); break;
+#else
 					sprintf (options.value[1], "Default (Right Stick)"); break;
+#endif
 				case 1:
 					sprintf (options.value[1], "A"); break;
 				case 2:
@@ -3773,6 +3781,10 @@ static int MenuSettingsGeneralMappings()
 					sprintf (options.value[1], "Plus"); break;
 				case 14:
 					sprintf (options.value[1], "Minus"); break;
+				case TURBO_BUTTON_L3:
+					sprintf (options.value[1], "L3"); break;
+				case TURBO_BUTTON_R3:
+					sprintf (options.value[1], "R3"); break;
 			}
 
 			switch(EmuSettings.gamepadMenuToggle)
@@ -3780,9 +3792,31 @@ static int MenuSettingsGeneralMappings()
 				case 0:
 					sprintf (options.value[2], "Default (All Enabled)"); break;
 				case 1:
+#ifdef __SWITCH__
+					sprintf (options.value[2], "Right Stick"); break; // the Switch has no Home to give
+#else
 					sprintf (options.value[2], "Home / Right Stick"); break;
+#endif
 				case 2:
+#ifdef __SWITCH__
+					sprintf (options.value[2], "L+R+Plus"); break;
+#else
 					sprintf (options.value[2], "L+R+Start / 1+2+Plus"); break;
+#endif
+				case GAMEPAD_MENU_TOGGLE_L3R3:
+					sprintf (options.value[2], "L3+R3"); break;
+				case GAMEPAD_MENU_TOGGLE_PLUSMINUS:
+#ifdef __linux__
+					sprintf (options.value[2], "Start+Select"); break;
+#else
+					sprintf (options.value[2], "Plus+Minus"); break;
+#endif
+				case GAMEPAD_MENU_TOGGLE_ZLZR:
+#ifdef __linux__
+					sprintf (options.value[2], "L2+R2"); break;
+#else
+					sprintf (options.value[2], "ZL+ZR"); break;
+#endif
 			}
 
 			optionBrowser.triggerUpdate();
@@ -3803,6 +3837,7 @@ static int MenuSettingsVideo()
 {
 	int selection = MENU_NONE;
 	int ret;
+	int step;
 	int i = 0;
 	bool firstRun = true;
 	OptionList options;
@@ -3821,7 +3856,7 @@ static int MenuSettingsVideo()
 #else
 	options.name[i++][0] = 0; // Hardware Softening is GameCube / Wii only
 #endif
-#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__)
+#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 	sprintf(options.name[i++], "Upscaling");
 #else
 	options.name[i++][0] = 0; // upscaling filters not available on this platform
@@ -3841,11 +3876,12 @@ static int MenuSettingsVideo()
 	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	MenuButton backBtn(MenuButtonShape::NORMAL, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 50, -35, &trigB);
+	GuiImageData iconBack(icon_back_png);
+	MenuCompactButton backBtn("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::BOTTOM, MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y, &trigB);
 
-	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_OPTIONS_H, &options);
+	GuiOptionBrowser optionBrowser(MenuOptionsW(), MENU_OPTIONS_H, &options);
 	optionBrowser.setPosition(0, MENU_LIST_Y);
-	optionBrowser.setCol2Position(200);
+	optionBrowser.setCol2Position(MenuOptionsCol2(240));
 	optionBrowser.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
 
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
@@ -3858,31 +3894,25 @@ static int MenuSettingsVideo()
 	{
 		if(!UpdateGui()) return MENU_EXIT;
 
-		ret = optionBrowser.getClickedOption();
+		ret = optionBrowser.getChangedOption(step);
+		const int dir = step ? step : 1;
 
 		switch (ret)
 		{
 			case 0:
-				EmuSettings.videoMode++;
-				if(EmuSettings.videoMode >= VIDEOMODE_LENGTH)
-					EmuSettings.videoMode = VIDEOMODE_AUTO;
+				StepSetting(EmuSettings.videoMode, dir, VIDEOMODE_LENGTH);
 				break;
 
 			case 1:
-				EmuSettings.videoAspectRatioCorrection++;
-				if(EmuSettings.videoAspectRatioCorrection >= VIDEO_ASPECT_RATIO_CORRECTION_LENGTH)
-					EmuSettings.videoAspectRatioCorrection = VIDEO_ASPECT_RATIO_CORRECTION_NONE;
+				StepSetting(EmuSettings.videoAspectRatioCorrection, dir, VIDEO_ASPECT_RATIO_CORRECTION_LENGTH);
 				break;
 
 			case 2:
-				EmuSettings.hideOverscan++;
-				if (EmuSettings.hideOverscan >= HIDEOVERSCAN_LENGTH)
-					EmuSettings.hideOverscan = HIDEOVERSCAN_OFF;
+				StepSetting(EmuSettings.hideOverscan, dir, HIDEOVERSCAN_LENGTH);
 				break;
 
 			case 3:
-				if ( ++EmuSettings.currentPalette > MAXPAL )
-					EmuSettings.currentPalette = 0;
+				StepSetting(EmuSettings.currentPalette, dir, MAXPAL + 1);
 				break;
 
 			case 4:
@@ -3890,16 +3920,12 @@ static int MenuSettingsVideo()
 				break;
 
 			case 5:
-				EmuSettings.videoHardwareSoften++;
-				if(EmuSettings.videoHardwareSoften >= VIDEO_HW_SOFTEN_LENGTH)
-					EmuSettings.videoHardwareSoften = VIDEO_HW_SOFTEN_OFF;
+				StepSetting(EmuSettings.videoHardwareSoften, dir, VIDEO_HW_SOFTEN_LENGTH);
 				break;
 
-#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__)
+#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 			case 6:
-				EmuSettings.videoUpscalingFilter++;
-				if (EmuSettings.videoUpscalingFilter >= NUM_UPSCALE_FILTERS)
-					EmuSettings.videoUpscalingFilter = UPSCALE_NONE;
+				StepSetting(EmuSettings.videoUpscalingFilter, dir, NUM_UPSCALE_FILTERS);
 				break;
 #endif
 
@@ -3908,11 +3934,11 @@ static int MenuSettingsVideo()
 				break;
 
 			case 8:
-				ScreenZoomWindow();
+				if(!step) ScreenZoomWindow();
 				break;
 
 			case 9:
-				ScreenPositionWindow();
+				if(!step) ScreenPositionWindow();
 				break;
 		}
 
@@ -3954,7 +3980,7 @@ static int MenuSettingsVideo()
 
 			sprintf (options.value[3], "%s", EmuSettings.currentPalette ? palettes[EmuSettings.currentPalette-1].desc : "Default");
 
-#if defined(__WIIU__) || defined(__SWITCH__)
+#if defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 			if (EmuSettings.videoUpscalingFilter == UPSCALE_SHARP_BILINEAR)
 				sprintf (options.value[4], "N/A"); // Sharp Bilinear does its own filtering
 			else
@@ -3973,7 +3999,7 @@ static int MenuSettingsVideo()
 					sprintf (options.value[5], "Soft"); break;
 			}
 
-#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__)
+#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 			sprintf (options.value[6], "%s", GetUpscaleFilterName(EmuSettings.videoUpscalingFilter));
 #endif
 			sprintf (options.value[7], "%s", EmuSettings.videoScanlines ? "On" : "Off");
@@ -3998,6 +4024,7 @@ static int MenuSettingsEmulation()
 {
 	int selection = MENU_NONE;
 	int ret;
+	int step;
 	int i = 0;
 	bool firstRun = true;
 	OptionList options;
@@ -4017,11 +4044,12 @@ static int MenuSettingsEmulation()
 	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	MenuButton backBtn(MenuButtonShape::NORMAL, "Go Back", ALIGN_H::LEFT, ALIGN_V::BOTTOM, 50, -35, &trigB);
+	GuiImageData iconBack(icon_back_png);
+	MenuCompactButton backBtn("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::BOTTOM, MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y, &trigB);
 
-	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_OPTIONS_H, &options);
+	GuiOptionBrowser optionBrowser(MenuOptionsW(), MENU_OPTIONS_H, &options);
 	optionBrowser.setPosition(0, MENU_LIST_Y);
-	optionBrowser.setCol2Position(200);
+	optionBrowser.setCol2Position(MenuOptionsCol2(200));
 	optionBrowser.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
 
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
@@ -4033,14 +4061,13 @@ static int MenuSettingsEmulation()
 	while(selection == MENU_NONE)
 	{
 		if(!UpdateGui()) return MENU_EXIT;
-		ret = optionBrowser.getClickedOption();
+		ret = optionBrowser.getChangedOption(step);
+		const int dir = step ? step : 1;
 
 		switch (ret)
 		{
 			case 0:
-				EmuSettings.timing++;
-				if(EmuSettings.timing >= TIMING_LENGTH)
-					EmuSettings.timing = TIMING_NTSC;
+				StepSetting(EmuSettings.timing, dir, TIMING_LENGTH);
 				break;
 
 			case 1:
@@ -4090,21 +4117,21 @@ static int MenuSettings()
 	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE); // on the line the game list's tabs are centred on
 	titleTxt.setPosition(MENU_SETTINGS_TITLE_X, MENU_SETTINGS_TITLE_CENTRE_Y - platform->getVideo()->getScreenHeight() / 2);
 
-	MenuIconData iconFile(icon_settings_file_png);
-	MenuIconData iconMenu(icon_settings_menu_png);
-	MenuIconData iconNetwork(icon_settings_network_png);
-	MenuIconData iconCredits(icon_credits_png);
+	GuiImageData iconFile(icon_settings_file_png);
+	GuiImageData iconMenu(icon_settings_menu_png);
+	GuiImageData iconNetwork(icon_settings_network_png);
+	GuiImageData iconCredits(icon_credits_png);
 
 	GuiTrigger trigB;
 	trigB.setSecondaryTrigger();
 
-	MenuLargeButton storageBtn("Storage", &iconFile, -125, 120, 30);
+	MenuLargeButton storageBtn("Storage", &iconFile, -MenuTileStep() / 2, 112);
 
-	MenuLargeButton menuBtn("Menu", &iconMenu, 125, 120, 30);
+	MenuLargeButton menuBtn("Menu", &iconMenu, MenuTileStep() / 2, 112);
 
-	MenuLargeButton networkBtn("Network Share", &iconNetwork, -125, 250, 30);
+	MenuLargeButton networkBtn("Network Share", &iconNetwork, -MenuTileStep() / 2, 244);
 	
-	MenuLargeButton creditsBtn("Credits", &iconCredits, 125, 250);
+	MenuLargeButton creditsBtn("Credits", &iconCredits, MenuTileStep() / 2, 244);
 
 	GuiImageData iconBack(icon_back_png);
 	GuiImageData iconReset(icon_reset_png);
@@ -4178,6 +4205,7 @@ static int MenuSettings()
 			if(choice == 1) {
 				DefaultSettings();
 				ApplySettings();
+				SetStickPointerEnabled(EmuSettings.stickPointer);
 				RunWithGuiUpdates(AutoDetectDevicesTask);
 			}
 		}
@@ -4196,6 +4224,7 @@ static int MenuSettingsStorage()
 
 	int selection = MENU_NONE;
 	int ret;
+	int step;
 	int i = 0;
 	bool firstRun = true;
 	OptionList options;
@@ -4222,10 +4251,10 @@ static int MenuSettingsStorage()
 	GuiImageData iconBack(icon_back_png);
 	MenuCompactButton backBtn("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::BOTTOM, MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y, &trigB);
 
-	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_SETTINGS_LIST_H, &options);
+	GuiOptionBrowser optionBrowser(MenuOptionsW(), MENU_SETTINGS_LIST_H, &options);
 	optionBrowser.setPosition(0, MENU_SETTINGS_LIST_Y);
 	optionBrowser.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	optionBrowser.setCol2Position(215);
+	optionBrowser.setCol2Position(MenuOptionsCol2(215));
 
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 	w.append(&backBtn);
@@ -4237,40 +4266,41 @@ static int MenuSettingsStorage()
 	{
 		if(!UpdateGui()) return MENU_EXIT;
 
-		ret = optionBrowser.getClickedOption();
+		ret = optionBrowser.getChangedOption(step);
+		const int dir = step ? step : 1;
 
 		switch (ret)
 		{
 			case 0:
-				EmuSettings.loadDevice = getNextLoadDevice(EmuSettings.loadDevice);
+				EmuSettings.loadDevice = getNextLoadDevice(EmuSettings.loadDevice, dir);
 				break;
 
 			case 1:
-				EmuSettings.saveDevice = getNextSaveDevice(EmuSettings.saveDevice);
+				EmuSettings.saveDevice = getNextSaveDevice(EmuSettings.saveDevice, dir);
 				break;
 
 			case 2:
-				OnScreenKeyboard(EmuSettings.loadFolder, MAXPATHLEN);
+				if(!step) OnScreenKeyboard(EmuSettings.loadFolder, MAXPATHLEN);
 				break;
 
 			case 3:
-				OnScreenKeyboard(EmuSettings.saveFolder, MAXPATHLEN);
+				if(!step) OnScreenKeyboard(EmuSettings.saveFolder, MAXPATHLEN);
 				break;
 
 			case 4:
-				OnScreenKeyboard(EmuSettings.cheatFolder, MAXPATHLEN);
+				if(!step) OnScreenKeyboard(EmuSettings.cheatFolder, MAXPATHLEN);
 				break;
 				
 			case 5:
-				OnScreenKeyboard(EmuSettings.screenshotsFolder, MAXPATHLEN);
+				if(!step) OnScreenKeyboard(EmuSettings.screenshotsFolder, MAXPATHLEN);
 				break;
 
 			case 6:
-				OnScreenKeyboard(EmuSettings.coverFolder, MAXPATHLEN);
+				if(!step) OnScreenKeyboard(EmuSettings.coverFolder, MAXPATHLEN);
 				break;
 
 			case 7:
-				OnScreenKeyboard(EmuSettings.artworkFolder, MAXPATHLEN);
+				if(!step) OnScreenKeyboard(EmuSettings.artworkFolder, MAXPATHLEN);
 				break;
 		}
 
@@ -4280,6 +4310,7 @@ static int MenuSettingsStorage()
 
 			if (EmuSettings.loadDevice == DEVICE_AUTO) sprintf (options.value[0],"Auto Detect");
 			else if (EmuSettings.loadDevice == DEVICE_SD) sprintf (options.value[0],"SD");
+			else if (EmuSettings.loadDevice == DEVICE_HOME_DIR) sprintf (options.value[0],"Home Folder");
 			else if (EmuSettings.loadDevice == DEVICE_USB) sprintf (options.value[0],"USB");
 			else if (EmuSettings.loadDevice == DEVICE_DVD) sprintf (options.value[0],"DVD");
 			else if (EmuSettings.loadDevice == DEVICE_SMB) sprintf (options.value[0],"Network Share");
@@ -4290,6 +4321,7 @@ static int MenuSettingsStorage()
 
 			if (EmuSettings.saveDevice == DEVICE_AUTO) sprintf (options.value[1],"Auto Detect");
 			else if (EmuSettings.saveDevice == DEVICE_SD) sprintf (options.value[1],"SD");
+			else if (EmuSettings.saveDevice == DEVICE_HOME_DIR) sprintf (options.value[1],"Home Folder");
 			else if (EmuSettings.saveDevice == DEVICE_USB) sprintf (options.value[1],"USB");
 			else if (EmuSettings.saveDevice == DEVICE_SMB) sprintf (options.value[1],"Network Share");
 			else if (EmuSettings.saveDevice == DEVICE_SD_SLOTA) sprintf (options.value[1],"SD Gecko Slot A");
@@ -4359,13 +4391,13 @@ static void ResetText()
 static void GetFontFilePath(char *filepath, size_t size, const char *fontName)
 {
 	snprintf(filepath, size, "%s/%s", appPath, fontName);
-#if defined(__WIIU__) || defined(__SWITCH__)
+#if defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 	struct stat st;
 	if(appPath[0] != 0 && stat(filepath, &st) == 0)
 		return;
 
-#ifdef __SWITCH__
-	static const char * const folders[] = { "switch/" APPFOLDER, APPFOLDER };
+#if defined(__SWITCH__) || defined(__linux__)
+	static const char * const folders[] = { APPFOLDER };
 #else
 	static const char * const folders[] = { "wiiu/apps/" APPFOLDER, APPFOLDER };
 #endif
@@ -4373,7 +4405,7 @@ static void GetFontFilePath(char *filepath, size_t size, const char *fontName)
 	for(const char * folder : folders)
 	{
 		char candidate[MAXPATHLEN];
-		if(!platform->getFileSystem()->getPath(candidate, DEVICE_SD, folder, fontName))
+		if(!platform->getFileSystem()->getPath(candidate, platform->getFileSystem()->getAppDevice(), folder, fontName))
 			continue;
 
 		if(stat(candidate, &st) == 0)
@@ -4411,7 +4443,7 @@ void ChangeLanguage() {
 
 		if(fileSize > 0) {
 			if(fontSystem) delete fontSystem;
-			fontSystem = new GuiTextRenderer(ext_font_ttf, fileSize, platform->getVideo()->getGlyphRenderer(), platform->getVideo()->getUIScale());
+			fontSystem = new GuiTextRenderer(ext_font_ttf, fileSize, platform->getVideo()->getGlyphRenderer(), platform->getVideo()->getTextScaleX(), platform->getVideo()->getTextScaleY());
 		}
 		else {
 			EmuSettings.language = (currentLanguage >= 0) ? currentLanguage : LANG_ENGLISH;
@@ -4431,7 +4463,7 @@ void ChangeLanguage() {
 			free(ext_font_ttf);
 #endif
 			ext_font_ttf = nullptr;
-			fontSystem = new GuiTextRenderer(font_ttf, font_ttf_size, platform->getVideo()->getGlyphRenderer(), platform->getVideo()->getUIScale());
+			fontSystem = new GuiTextRenderer(font_ttf, font_ttf_size, platform->getVideo()->getGlyphRenderer(), platform->getVideo()->getTextScaleX(), platform->getVideo()->getTextScaleY());
 		}
 	}
 #endif
@@ -4449,6 +4481,7 @@ static int MenuSettingsMenu()
 
 	int selection = MENU_NONE;
 	int ret;
+	int step;
 	int i = 0;
 	bool firstRun = true;
 	OptionList options;
@@ -4459,13 +4492,24 @@ static int MenuSettingsMenu()
 #else
 	options.name[i++][0] = 0; // Exit Action not available on this platform
 #endif
+
+#if defined(HW_DOL) || defined(__SWITCH__) || defined(__linux__)
+	options.name[i++][0] = 0; // Wiimote Orientation: there are no Wiimotes on this platform
+#else
 	sprintf(options.name[i++], "Wiimote Orientation");
+#endif
+#ifdef HW_DOL
+	options.name[i++][0] = 0; // Music Volume: the GameCube has no menu music
+	options.name[i++][0] = 0; // Sound Effects Volume: nor sound effects
+#else
 	sprintf(options.name[i++], "Music Volume");
 	sprintf(options.name[i++], "Sound Effects Volume");
+#endif
 	sprintf(options.name[i++], "Rumble");
 	sprintf(options.name[i++], "Language");
 	sprintf(options.name[i++], "Preview Image");
 	sprintf(options.name[i++], "Game List View");
+	sprintf(options.name[i++], "Left Stick Pointer");
 	options.length = i;
 
 	for(i=0; i < options.length; i++)
@@ -4481,10 +4525,10 @@ static int MenuSettingsMenu()
 	GuiImageData iconBack(icon_back_png);
 	MenuCompactButton backBtn("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::BOTTOM, MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y, &trigB);
 
-	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_SETTINGS_LIST_H, &options);
+	GuiOptionBrowser optionBrowser(MenuOptionsW(), MENU_SETTINGS_LIST_H, &options);
 	optionBrowser.setPosition(0, MENU_SETTINGS_LIST_Y);
 	optionBrowser.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	optionBrowser.setCol2Position(275);
+	optionBrowser.setCol2Position(MenuOptionsCol2(275));
 
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 	w.append(&backBtn);
@@ -4496,36 +4540,36 @@ static int MenuSettingsMenu()
 	{
 		if(!UpdateGui()) return MENU_EXIT;
 
-		ret = optionBrowser.getClickedOption();
+		ret = optionBrowser.getChangedOption(step);
+		const int dir = step ? step : 1;
 
 		switch (ret)
 		{
 			case 0:
-				EmuSettings.exitAction++;
 				#ifdef HW_RVL
-				if(EmuSettings.exitAction >= EXITACTION_WII_LENGTH)
-					EmuSettings.exitAction = EXITACTION_WII_AUTO;
+				StepSetting(EmuSettings.exitAction, dir, EXITACTION_WII_LENGTH);
 				#elif HW_DOL
-				if(EmuSettings.exitAction >= EXITACTION_GC_LENGTH)
-					EmuSettings.exitAction = EXITACTION_GC_RETURN_TO_LOADER;
+				StepSetting(EmuSettings.exitAction, dir, EXITACTION_GC_LENGTH);
 				#endif
 				break;
 			case 1:
-				EmuSettings.wiimoteOrientation++;
-				if(EmuSettings.wiimoteOrientation >= WIIMOTE_ORIENTATION_LENGTH)
-					EmuSettings.wiimoteOrientation = WIIMOTE_ORIENTATION_VERTICAL;
+				StepSetting(EmuSettings.wiimoteOrientation, dir, WIIMOTE_ORIENTATION_LENGTH);
 				platform->getInput()->setWiimoteOrientation(EmuSettings.wiimoteOrientation);
 				break;
 			case 2:
-				EmuSettings.musicVolume += 10;
+				EmuSettings.musicVolume += 10 * dir;
 				if(EmuSettings.musicVolume > 100)
 					EmuSettings.musicVolume = 0;
+				else if(EmuSettings.musicVolume < 0)
+					EmuSettings.musicVolume = 100;
 				GuiSound::setDefaultVolume(VOLUME_TYPE::MUSIC, EmuSettings.musicVolume);
 				break;
 			case 3:
-				EmuSettings.sfxVolume += 10;
+				EmuSettings.sfxVolume += 10 * dir;
 				if(EmuSettings.sfxVolume > 100)
 					EmuSettings.sfxVolume = 0;
+				else if(EmuSettings.sfxVolume < 0)
+					EmuSettings.sfxVolume = 100;
 				GuiSound::setDefaultVolume(VOLUME_TYPE::SFX, EmuSettings.sfxVolume);
 				break;
 			case 4:
@@ -4533,22 +4577,19 @@ static int MenuSettingsMenu()
 				platform->getInput()->setRumbleEnabled(EmuSettings.rumble);
 				break;
 			case 5:
-				EmuSettings.language++;
-				
-				if(EmuSettings.language == LANG_TRAD_CHINESE) // skip (not supported)
-					EmuSettings.language = LANG_KOREAN;
-				else if(EmuSettings.language >= LANG_LENGTH)
-					EmuSettings.language = LANG_JAPANESE;
+				do {
+					StepSetting(EmuSettings.language, dir, LANG_LENGTH);
+				} while(EmuSettings.language == LANG_TRAD_CHINESE); // not supported
 				break;
 			case 6:
-				EmuSettings.previewImage++;
-				if(EmuSettings.previewImage >= PREVIEWIMAGE_LENGTH)
-					EmuSettings.previewImage = PREVIEWIMAGE_SCREENSHOT;
+				StepSetting(EmuSettings.previewImage, dir, PREVIEWIMAGE_LENGTH);
 				break;
 			case 7:
-				EmuSettings.browserView++;
-				if(EmuSettings.browserView >= BROWSERVIEW_LENGTH)
-					EmuSettings.browserView = BROWSERVIEW_LIST;
+				StepSetting(EmuSettings.browserView, dir, BROWSERVIEW_LENGTH);
+				break;
+			case 8:
+				EmuSettings.stickPointer = !EmuSettings.stickPointer;
+				SetStickPointerEnabled(EmuSettings.stickPointer);
 				break;
 		}
 
@@ -4570,10 +4611,6 @@ static int MenuSettingsMenu()
 				sprintf (options.value[0], "Return to Loader");
 			else
 				sprintf (options.value[0], "Reboot");
-
-			options.name[1][0] = 0; // Wiimote
-			options.name[2][0] = 0; // Music
-			options.name[3][0] = 0; // Sound Effects
 			#endif
 
 			if (EmuSettings.wiimoteOrientation == WIIMOTE_ORIENTATION_HORIZONTAL)
@@ -4635,6 +4672,8 @@ static int MenuSettingsMenu()
 				default: sprintf(options.value[7], "List"); break;
 			}
 			
+			sprintf (options.value[8], "%s", EmuSettings.stickPointer ? "On" : "Off");
+
 			optionBrowser.triggerUpdate();
 		}
 
@@ -4657,6 +4696,7 @@ static int MenuSettingsNetwork()
 
 	int selection = MENU_NONE;
 	int ret;
+	int step;
 	int i = 0;
 	bool firstRun = true;
 	OptionList options;
@@ -4679,10 +4719,10 @@ static int MenuSettingsNetwork()
 	GuiImageData iconBack(icon_back_png);
 	MenuCompactButton backBtn("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::BOTTOM, MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y, &trigB);
 
-	GuiOptionBrowser optionBrowser(MENU_OPTIONS_W, MENU_SETTINGS_LIST_H, &options);
+	GuiOptionBrowser optionBrowser(MenuOptionsW(), MENU_SETTINGS_LIST_H, &options);
 	optionBrowser.setPosition(0, MENU_SETTINGS_LIST_Y);
 	optionBrowser.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	optionBrowser.setCol2Position(290);
+	optionBrowser.setCol2Position(MenuOptionsCol2(290));
 
 	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
 	w.append(&backBtn);
@@ -4694,24 +4734,24 @@ static int MenuSettingsNetwork()
 	{
 		if(!UpdateGui()) return MENU_EXIT;
 
-		ret = optionBrowser.getClickedOption();
+		ret = optionBrowser.getChangedOption(step);
 
 		switch (ret)
 		{
 			case 0:
-				OnScreenKeyboard(EmuSettings.smbShare.host, sizeof(EmuSettings.smbShare.host));
+				if(!step) OnScreenKeyboard(EmuSettings.smbShare.host, sizeof(EmuSettings.smbShare.host));
 				break;
 
 			case 1:
-				OnScreenKeyboard(EmuSettings.smbShare.share, sizeof(EmuSettings.smbShare.share));
+				if(!step) OnScreenKeyboard(EmuSettings.smbShare.share, sizeof(EmuSettings.smbShare.share));
 				break;
 
 			case 2:
-				OnScreenKeyboard(EmuSettings.smbShare.user, sizeof(EmuSettings.smbShare.user));
+				if(!step) OnScreenKeyboard(EmuSettings.smbShare.user, sizeof(EmuSettings.smbShare.user));
 				break;
 
 			case 3:
-				OnScreenKeyboard(EmuSettings.smbShare.password, sizeof(EmuSettings.smbShare.password));
+				if(!step) OnScreenKeyboard(EmuSettings.smbShare.password, sizeof(EmuSettings.smbShare.password));
 				break;
 		}
 
@@ -4971,14 +5011,12 @@ void MainMenu (int selection)
 
 	if(firstRun)
 	{
-		#ifndef HW_DOL
 		pointer[0] = new GuiImageData(player1_point_png);
 		pointer[1] = new GuiImageData(player2_point_png);
 		pointer[2] = new GuiImageData(player3_point_png);
 		pointer[3] = new GuiImageData(player4_point_png);
 		for(int i = 0; i < 4; i++)
 			cursorImg[i].setImage(pointer[i]);
-		#endif
 
 		trigA = new GuiTrigger;
 		trigA->setPrimaryTrigger();
@@ -5011,6 +5049,7 @@ void MainMenu (int selection)
 		firstRun = false;
 
 		LoadPrefs();
+		SetStickPointerEnabled(EmuSettings.stickPointer);
 
 		if(RunOnWorkerThread(FirstRunTask)) {
 			while(!IsWorkerThreadFinished()) {

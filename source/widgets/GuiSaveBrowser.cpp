@@ -13,16 +13,17 @@
 
 // Layout, in design pixels. Each slot is a card; the scrollbar column runs down the
 // right side with round arrow buttons and a thumb showing which rows are on screen.
-#define SLOT_WIDTH			250
+#define BASE_WIDTH			540		// the browser width the card size below is for
+#define BASE_SLOT_WIDTH		250		// wider browsers share the extra between the two columns
 #define SLOT_HEIGHT			72
-#define SLOT_PITCH_X		258
+#define SLOT_GAP_X			8
 #define SLOT_PITCH_Y		80
 #define SLOT_GAP_Y			(SLOT_PITCH_Y - SLOT_HEIGHT)
 // How much a card grows when highlighted. Both neighbors can be grown at once, so each may take half the gap
 // between cards on its side: a card must not reach into the next one.
-#define GRID_GROW			(100 + (SLOT_PITCH_X - SLOT_WIDTH) * 100 / SLOT_WIDTH)
+#define GRID_GROW			(100 + (slotPitchX - slotW) * 100 / slotW)
 #define PINNED_GROW			102
-#define SLOT_WIDE_WIDTH		(SLOT_PITCH_X + SLOT_WIDTH)	// the pinned card spans both columns
+#define SLOT_WIDE_WIDTH		(slotPitchX + slotW)	// the pinned card spans both columns
 #define PREVIEW_WIDTH		64		// screenshot box - matches the 64x48 the screenshots are decoded to
 #define PREVIEW_HEIGHT		48
 #define PREVIEW_X			8		// box to card's left edge, equal to the gap before the text (at x=80)
@@ -33,7 +34,7 @@
 #define PINNED_ICON_X		16
 #define PINNED_TEXT_X		76
 #define SLOT_TEXT_X			80		// a card's words, from its left edge
-#define SLOT_TEXT_ROOM		(SLOT_WIDTH - SLOT_TEXT_X - PREVIEW_X)	// to the same gap from the right edge as the screenshot has from the left
+#define SLOT_TEXT_ROOM		(slotW - SLOT_TEXT_X - PREVIEW_X)	// to the same gap from the right edge as the screenshot has from the left
 #define SLOT_TITLE_SIZE		18
 #define SLOT_SUBTITLE_SIZE	14
 #define TEXT_MIN_FONT_PERCENT	75	// how far, as a percentage of its size, a card's words can shrink to fit
@@ -58,7 +59,7 @@
 #define TAG_PAD_X			11		// a tag's edge to its words
 #define TAG_DOT_PAD			23		// the Autosave tag's left edge to its words: the dot is in between
 #define TAG_MIN_WIDTH		58
-#define TAG_MAX_WIDTH		(SLOT_WIDTH - 40)	// stays on its card; longer words are cut
+#define TAG_MAX_WIDTH		(slotW - 40)	// stays on its card; longer words are cut
 #define BADGE_PAD_X			7
 #define BADGE_AUTO_MAX_WIDTH	(PREVIEW_WIDTH - 2 * BADGE_INSET)	// stays on the screenshot
 #define CHIP_PAD_X			12
@@ -273,13 +274,14 @@ GuiSaveBrowser::GuiSaveBrowser(int w, int r)
 {
 	rows = (r < 1) ? 1 : (r > SAVELISTSIZE / COLS ? SAVELISTSIZE / COLS : r);
 	width = w;
+	slotW = BASE_SLOT_WIDTH + std::max(w - BASE_WIDTH, 0) / COLS;
+	slotPitchX = slotW + SLOT_GAP_X;
 	height = rows * SLOT_PITCH_Y - SLOT_GAP_Y;
 	selectable = true;
 
 	listOffset = 0;
 	selectedItem = 0;
 	pinnedOn = false;
-	pinnedLastOver = false;
 	scrollable = false;
 	thumbHeight = 0;
 	thumbTravel = 0;
@@ -375,26 +377,25 @@ GuiSaveBrowser::GuiSaveBrowser(int w, int r)
 		saveSubtitle[i]->setPosition(SLOT_TEXT_X, 13);
 
 		// each slot is a card, taking the accent outline and glow when highlighted
-		saveBgImg[i] = new GuiShape(SLOT_WIDTH, SLOT_HEIGHT);
+		saveBgImg[i] = new GuiShape(slotW, SLOT_HEIGHT);
 		saveBgImg[i]->setCorners(GuiCorners(theme.radius));
 		saveBgImg[i]->setStyle(SaveCardStyle());
 		savePreviewImg[i] = new GuiSavePreview(PREVIEW_WIDTH, PREVIEW_HEIGHT, PLACEHOLDER_WIDTH, PLACEHOLDER_HEIGHT);
 		savePreviewImg[i]->setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
 		savePreviewImg[i]->setPosition(PREVIEW_X,0);
 
-		saveBtn[i] = new GuiButton(SLOT_WIDTH, SLOT_HEIGHT);
+		saveBtn[i] = new GuiButton(slotW, SLOT_HEIGHT);
 		saveBtn[i]->setParent(this);
 		saveBtn[i]->setLabel(saveTitle[i], 0);
 		saveBtn[i]->setLabel(saveSubtitle[i], 1);
 		saveBtn[i]->setImage(saveBgImg[i]);
 		saveBtn[i]->setIcon(savePreviewImg[i]);
 		saveBtn[i]->setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
-		saveBtn[i]->setPosition(SLOT_PITCH_X*(i % COLS),SLOT_PITCH_Y*(i / COLS));
+		saveBtn[i]->setPosition(slotPitchX*(i % COLS),SLOT_PITCH_Y*(i / COLS));
 		saveBtn[i]->setTrigger(trigA);
 		saveBtn[i]->setState(STATE::DISABLED);
 		saveBtn[i]->setEffectGrow(GRID_GROW);
 		saveBtn[i]->setVisible(false);
-		saveBtnLastOver[i] = false;
 
 		// the tag sits half over the card's top edge, near its right end
 		tagShape[i] = new GuiShape(TAG_PLAYING_WIDTH, TAG_HEIGHT);
@@ -496,6 +497,7 @@ GuiSaveBrowser::GuiSaveBrowser(int w, int r)
 	chipW = CHIP_ON_WIDTH;
 	pinnedTextRoom = -1;
 	pinnedInfoShown = -1;
+	resetPointers();
 }
 
 /**
@@ -599,7 +601,6 @@ void GuiSaveBrowser::setEntries(const std::vector<SaveEntry>& list, int select)
 		saveBtn[i]->setVisible(false);
 		saveBtn[i]->setState(STATE::DISABLED);
 		savePreviewImg[i]->setImage(nullptr);
-		saveBtnLastOver[i] = false;
 		tagShown[i] = -1;
 		badgeShown[i] = -99;
 	}
@@ -607,7 +608,17 @@ void GuiSaveBrowser::setEntries(const std::vector<SaveEntry>& list, int select)
 	pinnedBtn->resetState();
 	pinnedBtn->setVisible(false);
 	pinnedBtn->setState(STATE::DISABLED);
-	pinnedLastOver = false;
+	resetPointers();
+}
+
+void GuiSaveBrowser::resetPointers()
+{
+	for(int chan=0; chan<CHANNELS; chan++)
+	{
+		for(int i=0; i<SAVELISTSIZE; i++)
+			saveBtnLastOver[i][chan] = saveBtnPointerOn[i][chan] = false;
+		pinnedLastOver[chan] = pinnedPointerOn[chan] = false;
+	}
 }
 
 int GuiSaveBrowser::getSelectedPosition() const
@@ -776,6 +787,7 @@ void GuiSaveBrowser::update(InputController * controller)
 	const InputPadData & livePad = controller->getPadData();
 	const int currentChan = controller->getChannel();
 	const bool channelActive = livePad.validPointer || livePad.buttons_d != 0 || livePad.buttons_h != 0;
+	const int chan = (currentChan >= 0 && currentChan < CHANNELS) ? currentChan : 0;
 
 	if(scrollable)
 	{
@@ -809,6 +821,43 @@ void GuiSaveBrowser::update(InputController * controller)
 				selectedItem = std::max(0, length - listOffset - 1);
 		}
 	}
+
+	// touch: a drag in the grid scrolls it, and a finger on the scrollbar holds the thumb
+	if(scrollable)
+	{
+		const int totalRows = (length + COLS - 1) / COLS;
+		GuiScrollMetrics m;
+		m.rowsTotal = totalRows;
+		m.rowsVisible = rows;
+		m.firstRow = listOffset / COLS;
+		m.rowPitch = SLOT_PITCH_Y;
+		m.areaLeft = this->getLeft();
+		m.areaTop = this->getTop();
+		m.areaRight = this->getLeft() + width - SB_WIDTH - SB_INSET;
+		m.areaBottom = this->getTop() + height;
+		m.trackLeft = this->getLeft() + width - SB_INSET - SB_WIDTH;
+		m.trackRight = this->getLeft() + width;
+		m.trackTop = this->getTop() + SB_TRACK_Y;
+		m.trackHeight = trackHeight;
+		m.thumbHeight = thumbHeight;
+
+		int first;
+		if(scroll.update(controller, m, first))
+		{
+			listOffset = first * COLS;
+
+			// the cursor stays on a card that is there
+			if(!pinnedOn && listOffset + selectedItem >= length)
+				selectedItem = std::max(0, length - listOffset - 1);
+		}
+		if(scroll.thumbHeld())
+		{
+			dragging = true;
+			dragPos = scroll.thumbPos();
+		}
+	}
+	else
+		scroll.reset();
 
 	// where the cursor was, to go back to when a move would put it on a note
 	const int prevOffset = listOffset;
@@ -1034,27 +1083,34 @@ void GuiSaveBrowser::update(InputController * controller)
 			saveBtn[i]->setState(STATE::DISABLED);
 		}
 
-		// one card has the cursor: not one in the grid while it is on the pinned card
-		if((pinnedOn || i != selectedItem) && saveBtn[i]->getState() == STATE::SELECTED)
+		const bool inside = livePad.validPointer && saveBtn[i]->isInside(livePad.cursor_x, livePad.cursor_y);
+		saveBtnPointerOn[i][chan] = inside;
+
+		// one card has the D-pad cursor: not one in the grid while it is on the pinned card. A card that another
+		// controller is pointing at keeps its highlight
+		const int owner = saveBtn[i]->getStateChan();
+		const bool pointedAt = owner >= 0 && owner < CHANNELS && saveBtnPointerOn[i][owner];
+
+		if((pinnedOn || i != selectedItem) && saveBtn[i]->getState() == STATE::SELECTED && !pointedAt)
 			saveBtn[i]->resetState();
 		else if(focus && !pinnedOn && i == selectedItem && saveBtn[i]->getState() == STATE::DEFAULT)
 			saveBtn[selectedItem]->setState(STATE::SELECTED, channelActive ? currentChan : -1);	// -1: shows now, and any controller may click it
-		else if(focus && channelActive && !pinnedOn && i == selectedItem && saveBtn[i]->getState() == STATE::SELECTED &&
-			saveBtn[i]->getStateChan() != -1 && saveBtn[i]->getStateChan() != currentChan)
-			saveBtn[i]->resetState();	// claimed by a channel that is not in use: let this one claim it on the next card pass
+		else if(livePad.buttons_d != 0 && (inside || (focus && !livePad.validPointer && !pinnedOn && i == selectedItem)) &&
+			saveBtn[i]->getState() == STATE::SELECTED && owner != -1 && owner != currentChan)
+			saveBtn[i]->setState(STATE::SELECTED, currentChan);	// claimed by another controller: the one pressing takes it, so it can click
 
-		auto pad = controller->getPadData();
-
-		if(pad.validPointer)
+		if(livePad.validPointer)
 		{
-			if(!saveBtnLastOver[i] && saveBtn[i]->isInside(pad.cursor_x, pad.cursor_y))
+			if(!saveBtnLastOver[i][chan] && inside)
 				saveBtn[i]->resetState();
-			saveBtnLastOver[i] = saveBtn[i]->isInside(pad.cursor_x, pad.cursor_y);
+			saveBtnLastOver[i][chan] = inside;
 		}
 
 		saveBtn[i]->update(controller);
 
-		if(saveBtn[i]->getState() == STATE::SELECTED)
+		// the cursor follows this controller, not a card another one is pointing at
+		if(saveBtn[i]->getState() == STATE::SELECTED &&
+			(saveBtn[i]->getStateChan() == -1 || saveBtn[i]->getStateChan() == currentChan))
 		{
 			selectedItem = i;
 			pinnedOn = false;
@@ -1145,27 +1201,32 @@ void GuiSaveBrowser::update(InputController * controller)
 			FitCardText(pinnedSubtitle, SLOT_SUBTITLE_SIZE, textRoom);
 		}
 
-		if(!pinnedOn && pinnedBtn->getState() == STATE::SELECTED)
+		const bool inside = livePad.validPointer && pinnedBtn->isInside(livePad.cursor_x, livePad.cursor_y);
+		pinnedPointerOn[chan] = inside;
+
+		const int owner = pinnedBtn->getStateChan();
+		const bool pointedAt = owner >= 0 && owner < CHANNELS && pinnedPointerOn[owner];
+
+		if(!pinnedOn && pinnedBtn->getState() == STATE::SELECTED && !pointedAt)
 			pinnedBtn->resetState();
 		else if(focus && pinnedOn && pinnedBtn->getState() == STATE::DEFAULT)
 			pinnedBtn->setState(STATE::SELECTED, channelActive ? currentChan : -1);
-		else if(focus && channelActive && pinnedOn && pinnedBtn->getState() == STATE::SELECTED &&
-			pinnedBtn->getStateChan() != -1 && pinnedBtn->getStateChan() != currentChan)
-			pinnedBtn->resetState();
+		else if(livePad.buttons_d != 0 && (inside || (focus && !livePad.validPointer && pinnedOn)) &&
+			pinnedBtn->getState() == STATE::SELECTED && owner != -1 && owner != currentChan)
+			pinnedBtn->setState(STATE::SELECTED, currentChan);
 
-		auto pad = controller->getPadData();
-
-		if(pad.validPointer)
+		if(livePad.validPointer)
 		{
-			if(!pinnedLastOver && pinnedBtn->isInside(pad.cursor_x, pad.cursor_y))
+			if(!pinnedLastOver[chan] && inside)
 				pinnedBtn->resetState();
-			pinnedLastOver = pinnedBtn->isInside(pad.cursor_x, pad.cursor_y);
+			pinnedLastOver[chan] = inside;
 		}
 
 		pinnedBtn->update(controller);
 
 		// the pointer moved onto it
-		if(pinnedBtn->getState() == STATE::SELECTED)
+		if(pinnedBtn->getState() == STATE::SELECTED &&
+			(pinnedBtn->getStateChan() == -1 || pinnedBtn->getStateChan() == currentChan))
 			pinnedOn = true;
 	}
 

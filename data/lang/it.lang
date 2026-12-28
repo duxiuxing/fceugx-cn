@@ -91,6 +91,9 @@ msgstr "Giù"
 msgid "DOWN"
 msgstr "GIU'"
 
+msgid "Drive not found!"
+msgstr "Unità non trovata!"
+
 msgid "Dutch"
 msgstr "Olandese"
 
@@ -166,14 +169,26 @@ msgstr "Sincranizzazione di Gioco"
 msgid "GameCube Controller"
 msgstr ""
 
+msgid "Gamepad"
+msgstr "Gamepad"
+
 msgid "German"
 msgstr "Tedesco"
 
 msgid "Go Back"
 msgstr "Torna Indietro"
 
+msgid "Home"
+msgstr "Home"
+
+msgid "Home Folder"
+msgstr "Cartella Home"
+
 msgid "Horizontal"
 msgstr "Orizzontale"
+
+msgid "Host and share must be filled in."
+msgstr "Inserire host e condivisione."
 
 msgid "Information"
 msgstr "Informazione"
@@ -196,6 +211,9 @@ msgstr "Italiano"
 msgid "Japanese"
 msgstr "Giapponese"
 
+msgid "Keyboard + Mouse"
+msgstr "Tastiera + mouse"
+
 msgid "Korean"
 msgstr "Coreano"
 
@@ -210,6 +228,9 @@ msgstr "Sinistra"
 
 msgid "LEFT"
 msgstr "SINISTRA"
+
+msgid "Left Stick Pointer"
+msgstr "Puntatore stick sinistro"
 
 msgid "Load"
 msgstr "Carica"
@@ -261,6 +282,18 @@ msgstr "Rete"
 
 msgid "Network Share"
 msgstr "Condivisione Rete"
+
+msgid "Network is not available."
+msgstr "Rete non disponibile."
+
+msgid "Network share did not respond."
+msgstr "La condivisione di rete non risponde."
+
+msgid "Network share host/name is blank."
+msgstr "Host o nome della condivisione di rete vuoto."
+
+msgid "Network shares are not available on Linux."
+msgstr "Le condivisioni di rete non sono disponibili su Linux."
 
 msgid "New"
 msgstr "Nuovo"
@@ -361,6 +394,9 @@ msgstr "DESTRA"
 msgid "Rumble"
 msgstr "Vibrazione"
 
+msgid "SAVE MODE"
+msgstr "MODALITÀ DI SALVATAGGIO"
+
 msgid "Save Device"
 msgstr "Periferica Salvataggio"
 
@@ -415,11 +451,20 @@ msgstr "Limite Sprite"
 msgid "Start"
 msgstr ""
 
+msgid "The server did not answer."
+msgstr "Il server non ha risposto."
+
+msgid "Unable to connect to the share."
+msgstr "Impossibile connettersi alla condivisione."
+
 msgid "Unable to initialize network!"
 msgstr "Impossibile inizializzare la rete!"
 
 msgid "Unknown file type!"
 msgstr "Tipo di file sconosciuto!"
+
+msgid "Unknown network share error."
+msgstr "Errore di condivisione sconosciuto."
 
 msgid "Unrecognized DVD format."
 msgstr "Formato DVD non riconosciuto!"

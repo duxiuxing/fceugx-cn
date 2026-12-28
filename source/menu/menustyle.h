@@ -19,8 +19,15 @@
 // design-canvas sizes
 #define MENU_BTN_LONG_W		216
 #define MENU_BTN_LONG_H		52
+// the large tiles: one size and spacing on every page that has them
 #define MENU_BTN_LARGE_W	164
-#define MENU_BTN_LARGE_H	92
+#define MENU_BTN_LARGE_H	108
+#define MENU_TILE_GAP		24		// between tiles side by side
+// the art on a large tile (the size of its icon_*.png, rendered from data/svg), and where it and the label sit
+#define MENU_TILE_ICON_W	72
+#define MENU_TILE_ICON_H	60
+#define MENU_TILE_ICON_Y	10		// from the top of the tile
+#define MENU_TILE_LABEL_Y	34		// the label's centre, below the tile's; leaves room for two lines
 #define MENU_BAR_TOP_H		96
 #define MENU_BAR_BOTTOM_H	112
 
@@ -51,8 +58,7 @@
 #define MENU_BAR_BLEED		6
 
 #define MENU_BTN_LONG_RADIUS	26.0f	// capsule
-#define MENU_BTN_LARGE_RADIUS	46.0f	// capsule (half the button height)
-#define MENU_BTN_ICON_INSET		3.0f	// icons stay clear of the button's outline (up to its highlighted width)
+#define MENU_BTN_LARGE_RADIUS	16.0f	// rounded tile
 
 #define MENU_BTN_NORMAL_RADIUS	26.0f
 #define MENU_BTN_SHORT_RADIUS	26.0f
@@ -61,7 +67,7 @@
 // how far in from each end of a button its label stays clear (a stretching button's label gets the rest, see
 // GuiButton::setAutoFit())
 #define MENU_BTN_LONG_LABEL_INSET	20
-#define MENU_BTN_LARGE_LABEL_INSET	15
+#define MENU_BTN_LARGE_LABEL_INSET	7
 #define MENU_BTN_NORMAL_LABEL_INSET	20
 #define MENU_BTN_SHORT_LABEL_INSET	20
 #define MENU_BTN_SMALL_LABEL_INSET	16
@@ -80,6 +86,16 @@
 #define MENU_CREDITS_W			580
 #define MENU_CREDITS_H			448
 #define MENU_CREDITS_HEADER_H	60
+// inside the credits: the site pill, then a column of roles facing a column of names, then the footer band
+#define MENU_CREDITS_SITE_Y		70
+#define MENU_CREDITS_SITE_H		28
+#define MENU_CREDITS_ROWS_Y		108
+#define MENU_CREDITS_ROW_H		21
+#define MENU_CREDITS_ENTRY_GAP	4		// extra space above each role
+#define MENU_CREDITS_ROLE_R		264		// roles end here (right justified)
+#define MENU_CREDITS_NAME_X		288		// names start here
+#define MENU_CREDITS_SIDE		24		// space kept clear at each side of the card
+#define MENU_CREDITS_FOOTER_Y	376
 #define MENU_DIALOG_RADIUS		14.0f
 // title text sits this far down on the band, so its glyphs look centered in it
 #define MENU_DIALOG_TITLE_Y		18
@@ -119,15 +135,15 @@
 // hint row under the list; the mode tabs sit in the header)
 #define MENU_GAMELIST_X			20
 #define MENU_GAMELIST_Y			94
+// The widths and MENU_GAMELIST_DETAIL_X are for a 640 wide screen; menu.cpp widens them for a wider one
 #define MENU_GAMELIST_W			330
-#define MENU_GAMELIST_COVER_W	600		// the card of the cover views: the whole width between the margins, the detail card is not shown
 #define MENU_GAMELIST_H			282		// context strip + 8 rows (6 pixels above and below them) + hint bar
 #define MENU_GAMELIST_STRIP_H	26
 #define MENU_GAMELIST_BAR_H		28		// the hint bar at the bottom of the list card
 #define MENU_GAMELIST_DETAIL_X	364
 #define MENU_GAMELIST_DETAIL_W	256
 #define MENU_GAMELIST_ART_H		(MENU_GAMELIST_H - 30)	// the cover's box: the whole height of the list card less a margin, centred beside it
-#define MENU_GAMELIST_ART_W		(MENU_GAMELIST_DETAIL_W - 36)
+#define MENU_GAMELIST_ART_MARGIN	36	// detail width the cover box leaves free
 // the settings pages (Settings and the pages in it) share the bars and buttons of the game list page; their content
 // card takes the game list card's place (same top edge, same height) and the logo ends where it does
 #define MENU_SETTINGS_TITLE_X		50
@@ -136,6 +152,7 @@
 #define MENU_SETTINGS_LIST_H		MENU_GAMELIST_H
 #define MENU_SETTINGS_EDGE			MENU_PAGE_MARGIN	// the card's left and right edges (the options card is 552 wide)
 #define MENU_SETTINGS_BTN_Y			(-MENU_LIST_SAFE_BOTTOM - 4)
+#define MENU_CLOSE_BTN_Y			28		// a COMPACT button centred on the page title in the header bar
 
 #define MENU_GAMELIST_TABS_X	MENU_GAMELIST_X	// the tabs start where the list does
 #define MENU_GAMELIST_LOGO_RIGHT	MENU_SETTINGS_EDGE	// the logo ends where the Exit / Reset Settings button does, on this page and on the settings pages
@@ -239,6 +256,22 @@ static inline GuiPaint MenuDialogHeaderPaint()
 	return GuiPaint()
 		.gradient(p.chromeLight, p.chromeDark)
 		.stroke(2.0f, p.chromeDark);
+}
+
+//!The pill holding the web address in the credits
+static inline GuiPaint MenuCreditsSitePaint()
+{
+	const MenuPalette& p = MenuPaletteCurrent();
+	return GuiPaint()
+		.color(p.accentTint)
+		.stroke(1.0f, MenuRGBA(p.accent.r, p.accent.g, p.accent.b, 90));
+}
+
+//!The band across the bottom of the credits, holding the system details and licence
+static inline GuiPaint MenuCreditsFooterPaint()
+{
+	const MenuPalette& p = MenuPaletteCurrent();
+	return GuiPaint().color(MenuRGBA(p.outline.r, p.outline.g, p.outline.b, 120));
 }
 
 //!The empty part of a progress bar

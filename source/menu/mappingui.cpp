@@ -14,6 +14,8 @@
 #include "libgui/Gui.h"
 #include "drivers/InputController.h"
 #include "mappingui.h"
+#include "menuart.h"
+#include "filelist.h"
 #include "mappingmodel.h"
 #include "mappingchooser.h"
 #include "controllerorder.h"
@@ -33,11 +35,9 @@ int mapNesCtrl = CTRL_PAD;
 int mapHardware = -1;
 bool keepSelection = false;
 
-const int kSideW = 172;			// a column of rows beside the drawing
+const int kBaseSideW = 172;			// a column of rows beside the drawing, on a 640 wide screen
 const int kRowGap = 1;
 const int kCardPad = 8;
-const int kBodyW = 640 - 2 * MENU_PAGE_MARGIN;
-const int kContentW = kBodyW - 2 * kCardPad;
 
 const InputPadData * PadData()
 {
@@ -62,6 +62,11 @@ std::vector<int> HardwareList(int ctrl)
 	v.push_back(INPUT_HW_SWITCH_JOYCONS);
 	v.push_back(INPUT_HW_SWITCH_JOYCON_L);
 	v.push_back(INPUT_HW_SWITCH_JOYCON_R);
+	return v;
+#endif
+#ifdef __linux__
+	// Only gamepads: the keyboard and mouse keep their default mapping
+	v.push_back(INPUT_HW_GAMEPAD);
 	return v;
 #endif
 #ifndef __WIIU__
@@ -104,6 +109,8 @@ int HardwareInUse(int channel)
 	const InputPadData& pad = controller[channel]->getPadData();
 #ifdef __SWITCH__
 	static const int pressing[] = { INPUT_HW_SWITCH_PRO, INPUT_HW_SWITCH_JOYCONS, INPUT_HW_SWITCH_JOYCON_L, INPUT_HW_SWITCH_JOYCON_R };
+#elif defined(__linux__)
+	static const int pressing[] = { INPUT_HW_GAMEPAD, INPUT_HW_KEYBOARD };
 #else
 	static const int pressing[] = { INPUT_HW_DRC, INPUT_HW_WUPC, INPUT_HW_CLASSIC, INPUT_HW_GAMECUBE, INPUT_HW_WIIMOTE };
 #endif
@@ -219,9 +226,9 @@ class MappingView : public GuiOverlay
 
 		MappingView(int ctrl, int hw);
 
-		GuiTextButton& backButton() { return *backBtn; }
+		MenuCompactButton& backButton() { return *backBtn; }
 		GuiTextButton& resetButton() { return *resetBtn; }
-		GuiTextButton& generalButton() { return *generalBtn; }
+		MenuCompactButton& generalButton() { return *generalBtn; }
 		//!Whether a row was clicked since the last call; `index` is its btnmap index
 		bool takeRow(int& index)
 		{
@@ -247,9 +254,9 @@ class MappingView : public GuiOverlay
 		std::string status;
 		std::vector<std::pair<int, GuiCard*>> rows;		// btnmap index, row
 		std::vector<bool> rowOnLeft;
-		GuiTextButton * backBtn;
+		MenuCompactButton * backBtn;
 		GuiTextButton * resetBtn;
-		GuiTextButton * generalBtn;
+		MenuCompactButton * generalBtn;
 		GuiCard * emulatingChip;
 		GuiCard * usingChip;
 		bool rowRequested;
@@ -300,6 +307,10 @@ MappingView::MappingView(int ctrl, int hw) :
 	const int sh = platform->getVideo()->getScreenHeight();
 	const int margin = MENU_PAGE_MARGIN;
 	setFixedSize(sw, sh);
+	// a wider screen gives the card all it adds: a third to each column of rows, the rest to the drawing
+	const int kBodyW = sw - 2 * margin;
+	const int kContentW = kBodyW - 2 * kCardPad;
+	const int kSideW = kBaseSideW + MenuExtraWidth() / 3;
 
 	GuiTrigger& cancel = ui.own<GuiTrigger>();
 	cancel.setSecondaryTrigger();
@@ -307,18 +318,18 @@ MappingView::MappingView(int ctrl, int hw) :
 	// ---- header: the page name with the hint under it, and the two chips
 	GuiLabel& title = ui.label(Tr("Button Mappings")).fontSize(UI_FONT_TITLE - 2).textColor(MenuChromeText());
 	GuiLabel& hint = ui.label().fontSize(UI_FONT_SMALL + 2).textColor(MenuChromeTextMuted()).bind([this](UiText& t){ t.set(status.c_str()); });
-	hint.setMaxWidth(176);
+	hint.setMaxWidth(176 + MenuExtraWidth() / 2);
 	hint.setScroll(SCROLL::HORIZONTAL);
-	GuiLayout& titleBlock = ui.column().gap(4).size(176, 0).add(title).add(hint);
+	GuiLayout& titleBlock = ui.column().gap(4).size(176 + MenuExtraWidth() / 2, 0).add(title).add(hint);
 
 	const int s = nes;
 	const int h = hardware;
-	GuiCard& emulating = MenuPopover_Chip(ui, 150, "EMULATING", [s](UiText& t){ t.set(Tr(ctrlName[s])); });
+	GuiCard& emulating = MenuPopover_Chip(ui, MenuPageBtnW(150), "EMULATING", [s](UiText& t){ t.set(Tr(ctrlName[s])); });
 	emulating.onClick([this]{ pickRequest = Pick::EMULATING; });
 	emulating.onFocus([this]{ status = "A chooses the device being emulated"; });
 	emulatingChip = &emulating;
 
-	GuiCard& usingChipCard = MenuPopover_Chip(ui, 196, "USING", [h](UiText& t){ t.set(Tr(ctrlrName[h])); });
+	GuiCard& usingChipCard = MenuPopover_Chip(ui, MenuPageBtnW(196), "USING", [h](UiText& t){ t.set(Tr(ctrlrName[h])); });
 	usingChipCard.onClick([this]{ pickRequest = Pick::USING; });
 	usingChipCard.onFocus([this]{ status = "A chooses the controller to map"; });
 	usingChip = &usingChipCard;
@@ -349,7 +360,7 @@ MappingView::MappingView(int ctrl, int hw) :
 		return (pad->hw_buttons_h[hw] & mask) != 0;
 	});
 
-	const auto column = [this](const std::vector<MapGroup>& groups, bool onLeft) -> GuiLayout& {
+	const auto column = [this, kSideW](const std::vector<MapGroup>& groups, bool onLeft) -> GuiLayout& {
 		GuiLayout& col = ui.column().gap(kRowGap).align(onLeft ? LAYOUT_ALIGN::END : LAYOUT_ALIGN::START);
 		for(size_t g = 0; g < groups.size(); g++)
 		{
@@ -410,11 +421,15 @@ MappingView::MappingView(int ctrl, int hw) :
 	body.add(panel);
 
 	// ---- footer: Back and the General Mappings page at the left (the logo is at the right)
-	GuiTextButton& back = ui.button(Tr("Go Back")).size(110, 44).fontSize(20).style(MenuBarButtonStyle()).litTextColor(MenuPaletteCurrent().text);
-	back.setTrigger(1, &cancel);
+	GuiImageData& iconBack = ui.own<GuiImageData>(icon_back_png);
+	MenuCompactButton& back = ui.make<MenuCompactButton>("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::TOP, 0, 0, &cancel);
 	backBtn = &back;
-	GuiTextButton& general = ui.button(Tr("General Mappings")).size(180, 44).fontSize(20).style(MenuBarButtonStyle()).litTextColor(MenuPaletteCurrent().text)
-		.onFocus([this]{ status = "Turbo mode and the menu toggle"; });
+	GuiImageData& iconGeneral = ui.own<GuiImageData>(icon_mappings_general_png);
+	MenuCompactButton& general = ui.make<MenuCompactButton>("General Mappings", &iconGeneral, ALIGN_H::LEFT, ALIGN_V::TOP, 0, 0);
+	ui.bind([this, &general]{
+		if(general.getState() == STATE::SELECTED)
+			status = "Turbo mode and the menu toggle";
+	});
 	generalBtn = &general;
 	GuiLayout& footer = ui.row().size(sw, MENU_BAR_BOTTOM_H).pad(margin, 0).gap(14).align(LAYOUT_ALIGN::CENTRE)
 		.add(back).add(general);

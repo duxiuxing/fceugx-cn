@@ -3,7 +3,30 @@
 All notable changes to FCE Ultra GX are recorded here, newest first. For the current features and setup instructions, see [README.md](README.md).
 
 ## Unreleased
-* **Nintendo Switch** A native build for Switch, run from the Homebrew Menu, with the menus, sound, picture, storage (SD, USB, SMB) and touch screen working, plus the **ScaleFX** and **Sharp Bilinear** upscalers and scanlines. Pro Controller, Joy-Con pairs, handheld mode and a single sideways Joy-Con each have their own button mappings. Controller battery levels are not there yet. See [README.md](README.md#nintendo-switch-preview).
+* **Players** screen in the in-game menu, replacing the one-controller-at-a-time player mapping windows. The controller strip in the footer is now a button: it opens one screen where every connected controller can be moved between players or set to not play, and two controllers swap rather than doubling up. Only as many places as the current setup takes are shown
+* Player assignments now start over each time a game is loaded, and fast forward follows Player 1
+* The Controller setting now starts over at the default each time a game is loaded
+* Fixed stray button presses after players were reassigned
+* GameCube: the pointer the left stick moves in the menus is now drawn. It was there but invisible, so the selection seemed to disappear
+* Left and Right now step through everything on a screen such as the in-game menu, in reading order and wrapping round, instead of jumping between rows and stopping short
+* A D-pad press now puts the left stick's pointer away at once, instead of appearing to do nothing for a few seconds
+* Fixed the buttons under the in-game menu's tiles crowding each other when one is selected
+* The menu pointers take about a quarter of the memory they did
+
+## 4.1.0 - December 24, 2026
+* **Nintendo Switch.** A native build for Switch, run from the Homebrew Menu, in handheld and docked mode with output up to 1080p. Menus, sound, saves, cheats, the game list, and storage (SD, up to three USB drives, and SMB network shares) all work as on the other versions, with the touch screen in the menus and the **ScaleFX** and **Sharp Bilinear** upscalers plus scanlines. Pro Controller, Joy-Con pairs, handheld mode and a single sideways Joy-Con each have their own button mappings, and the in-game menu opens with the right stick or L + R + +, since the Switch does not give applications the HOME button. Pressing HOME, sleeping the console, or closing the software saves first. Snapshots are interchangeable with the Wii, Wii U and GameCube versions. See [README.md](https://github.com/dborth/fceugx#switch).
+* **SteamOS and Linux.** A native build for SteamOS and desktop Linux, on SDL3 with Vulkan (SDL_GPU): `make -f Makefile.linux`. Menus, sound, saves, cheats, the game list and touch work as on the other versions, with the **ScaleFX** and **Sharp Bilinear** upscalers plus scanlines. Any SDL gamepad has its own button mappings, as do the keyboard and mouse. A handheld's own controls share Player 1 with an external gamepad instead of taking a player of their own, and show in the GamePad slot with the system's battery. In Game Mode the touch screen scrolls and taps like a finger, and the mouse wheel steps through the menus, and `fceugx-linux game.nes` starts straight into a game. Files are in `fceugx/` in your home folder, and removable drives the system has mounted are listed as storage. Network shares are left to the operating system. See [README.md](https://github.com/dborth/fceugx#linux-steamos).
+* **True widescreen menus.** On a 16:9 screen the menus use the full width instead of being stretched from 4:3, and text, shapes and artwork keep their proportions. GameCube menus are laid out for 4:3
+* **Touch screen.** On the Wii U GamePad and the Switch, a tap now clicks when your finger lifts instead of when it lands, so a swipe never clicks anything, and dragging scrolls: the game list, the settings and saves screens, the Grid, and Cover Flow, which spins with your finger and keeps going when you flick it, then settles on a cover. Touch anywhere along a scroll bar to hold its handle. A tap gives a light vibration and dragging gives none. In games, touch aims the Zapper wherever your finger is and a tap fires it; on the Wii U, touching the GamePad no longer presses a button in games.
+* **Clearer menu text.** A new font that is easier to read at small sizes, drawn with its hinting and placed to a third of a pixel
+* **Network shares** can point at a folder inside the share: enter `Roms/NES` as the share name and that folder is used as if it were the top of the share
+* **On-screen keyboard:** text too long for the field now shows its end, where you are typing, and Backspace removes whole characters such as accented letters
+* Refreshed button icons and menu styling
+* Fixed sound turning muffled, and staying that way, after the playback speed had been adjusted to keep up
+* Fixed some ROMs that fail to load being treated as if they had loaded
+* Fixed a card on the Saves screen vibrating when two pointers are on screen
+* Wii U: cover art, screenshots, artwork and save thumbnails are no longer stretched horizontally
+* Fixed light fringes around the edges of the pointer and other images when they are scaled or rotated, most visible on the Wii in widescreen
 
 ## 4.0.6 - December 15, 2026
 * **Three game list layouts: List, Cover Flow and Grid.** Cover Flow (in 3D) and Grid show the game's image as covers, with folders as tiles. Pick one under **Settings -> Menu -> Game List View**, with the icons at the top right of the list, or with the view button (Y, or 2 on a Wiimote).

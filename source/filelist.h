@@ -46,6 +46,10 @@
 #include "icon_settings_png.h"
 #include "icon_home_png.h"
 #include "icon_back_png.h"
+#include "icon_close_png.h"
+#include "icon_exit_png.h"
+#include "icon_game_settings_png.h"
+#include "icon_mappings_general_png.h"
 #include "icon_reset_png.h"
 #include "icon_credits_png.h"
 #include "icon_game_cheats_png.h"
@@ -59,6 +63,7 @@
 #include "icon_settings_emulation_png.h"
 #include "icon_settings_screenshot_png.h"
 #include "icon_folder_png.h"
+#include "icon_home_folder_png.h"
 #include "icon_sd_png.h"
 #include "icon_usb_png.h"
 #include "icon_dvd_png.h"
@@ -71,6 +76,9 @@
 #include "controller_wiiupro_png.h"
 #include "controller_gamecube_png.h"
 #include "controller_charging_png.h"
+#ifdef __linux__
+#include "controller_xbox_generic_png.h"
+#endif
 #ifdef __SWITCH__
 #include "controller_switch_pro_png.h"
 #include "controller_joycons_png.h"

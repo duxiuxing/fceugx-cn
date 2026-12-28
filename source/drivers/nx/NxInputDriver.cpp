@@ -1,5 +1,5 @@
 /****************************************************************************
- * Platform Abstraction Layer (Nintendo Switch driver)
+ * Platform Abstraction Layer (Switch driver)
  * Daryl Borth 2026
  * NxInputDriver.cpp
  ***************************************************************************/
@@ -107,8 +107,56 @@ static uint32_t ProfileFor(const PadState& pad) {
 	return INPUT_HW_SWITCH_PRO;
 }
 
+// Which Joy-Con of a pair are really there. A pair in dual mode, or attached to the console in handheld mode,
+// can be a Joy-Con short (it ran flat, went out of range or was never attached), and its slot in the power
+// info then holds nothing useful, so only the sides the system says are connected count. If the system flags
+// neither side, both are taken to be there
+static void ConnectedSides(const HidNpadCommonState& state, bool sides[2]) {
+	sides[0] = (state.attributes & HidNpadAttribute_IsLeftConnected) != 0;
+	sides[1] = (state.attributes & HidNpadAttribute_IsRightConnected) != 0;
+	if (!sides[0] && !sides[1])
+		sides[0] = sides[1] = true;
+}
+
+// A controller's battery as 0-100 (libnx reports 0-4) and whether it is charging. It is always the battery of the
+// controller itself, never the console's:
+//  - a Pro Controller or a single Joy-Con: its own battery
+//  - a detached pair of Joy-Con (dual mode): the lower of the two, and charging only when both are
+//  - Joy-Con attached to the console (handheld mode): the same, of the Joy-Con that are attached
+// A pair with only one Joy-Con present reports that Joy-Con's battery
+static void ReadBattery(const PadState& pad, int channel, uint32_t hw, uint32_t& level, bool& charging) {
+	HidPowerInfo info[2] = {};
+	bool use[2] = { true, false };
+	HidNpadCommonState state = {};
+
+	if (padIsHandheld(&pad)) {
+		hidGetNpadStatesHandheld(HidNpadIdType_Handheld, &state, 1);
+		hidGetNpadPowerInfoSplit(HidNpadIdType_Handheld, &info[0], &info[1]);
+		ConnectedSides(state, use);
+	} else {
+		const HidNpadIdType id = (HidNpadIdType)(HidNpadIdType_No1 + channel);
+		if (hw == INPUT_HW_SWITCH_JOYCONS) {
+			hidGetNpadStatesJoyDual(id, &state, 1);
+			hidGetNpadPowerInfoSplit(id, &info[0], &info[1]);
+			ConnectedSides(state, use);
+		} else {
+			hidGetNpadPowerInfoSingle(id, &info[0]);
+		}
+	}
+
+	u32 battery = 4;
+	bool allCharging = true;
+	for (int s = 0; s < 2; s++) {
+		if (!use[s]) continue;
+		if (info[s].battery_level < battery) battery = info[s].battery_level;
+		if (!info[s].is_charging) allCharging = false;
+	}
+	charging = allCharging;
+	level = battery * 25;
+}
+
 NxInputDriver::NxInputDriver()
-	: touchedPrev(false), touchReady(false)
+	: lastTouchCount(0), touchReady(false)
 {
 	memset(pads, 0, sizeof(pads));
 	memset(vibHandles, 0, sizeof(vibHandles));
@@ -121,6 +169,9 @@ NxInputDriver::NxInputDriver()
 		rumbleRequest[i] = false;
 		menuRumbleFrames[i] = 0;
 		menuRumbleGapFrames[i] = 0;
+		tapPending[i] = false;
+		tapFrames[i] = 0;
+		tapGapFrames[i] = 0;
 	}
 }
 
@@ -204,31 +255,47 @@ void NxInputDriver::setRumble(int channel, bool rumble) {
 		rumbleRequest[channel] = true;
 }
 
+void NxInputDriver::pulse(int channel, Haptic kind, uint32_t) {
+	// Touch only ever happens on the console itself, which is channel 0's controller, so the source needs no routing here
+	if (kind == Haptic::Tap) {
+		if (channel >= 0 && channel < kChannels)
+			tapPending[channel] = true;
+	} else {
+		setRumble(channel, true);
+	}
+}
+
 void NxInputDriver::stopAllRumble() {
 	for (int i = 0; i < kChannels; i++) {
 		rumbleRequest[i] = false;
 		menuRumbleFrames[i] = 0;
 		menuRumbleGapFrames[i] = 0;
+		tapPending[i] = false;
+		tapFrames[i] = 0;
+		tapGapFrames[i] = 0;
 		vibLastOn[i] = true; // forces the stop to be sent even if we think it is already off
 		sendVibration(i, false, 0.0f);
 	}
 }
 
 void NxInputDriver::update() {
-	const float screenWidth = (float)platform->getVideo()->getScreenWidth();
-	const float screenHeight = (float)platform->getVideo()->getScreenHeight();
 	const float deltaTime = platform->getVideo()->getDeltaTime();
 
-	// Touch is read once and belongs to channel 0
-	bool touching = false;
-	float touchX = 0.0f, touchY = 0.0f;
+	// Touch is read once and belongs to channel 0. Every contact goes to the tracker, which follows the first finger
+	TouchPoint touchPoint;
 	if (touchReady) {
 		HidTouchScreenState touch = {};
-		if (hidGetTouchScreenStates(&touch, 1) > 0 && touch.count > 0) {
-			touching = true;
-			touchX = clampf(touch.touches[0].x / kTouchWidth, 0.0f, 1.0f) * screenWidth;
-			touchY = clampf(touch.touches[0].y / kTouchHeight, 0.0f, 1.0f) * screenHeight;
+		if (hidGetTouchScreenStates(&touch, 1) > 0) {
+			lastTouchCount = 0;
+			for (s32 k = 0; k < touch.count && lastTouchCount < kMaxTouches; k++) {
+				TouchSample& s = lastTouches[lastTouchCount++];
+				s.id = (int32_t)touch.touches[k].finger_id;
+				TouchMapToCanvas((float)touch.touches[k].x, (float)touch.touches[k].y, kTouchWidth, kTouchHeight,
+					platform->getVideo()->getView(), s.x, s.y);
+			}
 		}
+		// (a frame that brings no state at all repeats the last one, rather than lifting the finger)
+		touchPoint = touchTracker.update(lastTouches, lastTouchCount);
 	}
 
 	for (int i = 0; i < kChannels; i++) {
@@ -244,6 +311,8 @@ void NxInputDriver::update() {
 			else if (hw == INPUT_HW_SWITCH_JOYCON_R) map = MapJoyConRight;
 
 			padData.hw_connected[hw] = true;
+			ReadBattery(pad, i, hw, padData.hw_battery_level[hw], padData.hw_charging[hw]);
+			padData.battery_level = padData.hw_battery_level[hw];
 			padData.hw_buttons_d[hw] = map(padGetButtonsDown(&pad));
 			padData.hw_buttons_h[hw] = map(padGetButtons(&pad));
 			padData.hw_buttons_r[hw] = map(padGetButtonsUp(&pad));
@@ -296,21 +365,11 @@ void NxInputDriver::update() {
 		}
 		stickDirs[i] = dirs;
 
-		// Touch belongs to channel 0 and stays out of the hardware profiles: it drives the UI like a pointer
-		// click (touch down, held and up synthesize the primary button) and is nothing a game can map
-		if (i == 0) {
-			if (touching) {
-				padData.validPointer = true;
-				padData.isTouch = true;
-				padData.cursor_x = touchX;
-				padData.cursor_y = touchY;
-				padData.buttons_h |= INPUT_BTN_A;
-				if (!touchedPrev)
-					padData.buttons_d |= INPUT_BTN_A;
-			} else if (touchedPrev) {
-				padData.buttons_r |= INPUT_BTN_A;
-			}
-			touchedPrev = touching;
+		// Touch belongs to channel 0 and stays out of the hardware profiles: the InputController turns it into taps and
+		// drags, and the pointer and the A button follow from that. A game cannot map it.
+		if (i == 0 && touchPoint.phase != TouchPhase::None) {
+			padData.touchCount = 1;
+			padData.touch[0] = touchPoint;
 		}
 
 		controller[i]->update(padData, deltaTime);
@@ -334,10 +393,31 @@ void NxInputDriver::update() {
 			menuRumbleGapFrames[i]--;
 		}
 
+		// A recognized touch tap: the lightest pulse, one frame, with its own short gap. It goes out next to the menu tick,
+		// which wins if both are due.
+		static constexpr int kTapOnFrames = 1;
+		static constexpr int kTapGapFrames = 3;
+		static constexpr float kMenuAmplitude = 0.15f;
+		static constexpr float kTapAmplitude = 0.2f;
+
+		if (tapPending[i]) {
+			tapPending[i] = false;
+			if (tapFrames[i] == 0 && tapGapFrames[i] == 0)
+				tapFrames[i] = kTapOnFrames;
+		}
+
+		const bool tapWant = tapFrames[i] > 0;
+		if (tapFrames[i] > 0) {
+			tapFrames[i]--;
+			if (tapFrames[i] == 0) tapGapFrames[i] = kTapGapFrames;
+		} else if (tapGapFrames[i] > 0) {
+			tapGapFrames[i]--;
+		}
+
 		// A light tap for menu ticks
-		const bool motorOn = menuWantRumble && isRumbleEnabled();
+		const bool motorOn = (menuWantRumble || tapWant) && isRumbleEnabled();
 
 		refreshVibrationDevices(i);
-		sendVibration(i, motorOn, 0.4f);
+		sendVibration(i, motorOn, menuWantRumble ? kMenuAmplitude : kTapAmplitude);
 	}
 }

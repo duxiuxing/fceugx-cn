@@ -12,6 +12,7 @@
 #include <cwchar>
 #include <new>
 #include FT_MODULE_H
+#include FT_OUTLINE_H
 #include FT_SYSTEM_H
 
 GuiTextRenderer* fontSystem;
@@ -31,13 +32,30 @@ uint32_t GuiTextRenderer::metricsGeneration = 0;
 // Unicode cmap, which is what the bundled font is. A font without instructions
 // would also want autofit_module_class (otherwise it renders unhinted), and one
 // without a Unicode cmap would want psnames_module_class.
+//
+// A FreeType shared library from the system (the Linux build, which defines LIBGUI_SYSTEM_FREETYPE)
+// keeps its module classes private, so they cannot be reached this way. FT_Init_FreeType() is used
+// instead: the library is shared with every other program, so what it carries costs this one nothing.
+#ifndef LIBGUI_SYSTEM_FREETYPE
 extern "C" {
 	extern const unsigned char tt_driver_class[];
 	extern const unsigned char sfnt_module_class[];
 	extern const unsigned char ft_smooth_renderer_class[];
 }
+#endif
 
 namespace {
+	// Hinting on: with the truetype driver this aligns outlines to pixel rows only,
+	// which sharpens small text without changing its spacing. Needs a hinted font
+	const FT_Int32 GLYPH_LOAD_FLAGS = FT_LOAD_DEFAULT;
+
+#ifdef LIBGUI_SYSTEM_FREETYPE
+	FT_Library createFreeTypeLibrary()
+	{
+		FT_Library library = nullptr;
+		return FT_Init_FreeType(&library) == 0 ? library : nullptr;
+	}
+#else
 	void* ftAlloc(FT_Memory, long size) { return std::malloc(size); }
 	void ftFree(FT_Memory, void* block) { std::free(block); }
 	void* ftRealloc(FT_Memory, long, long newSize, void* block) { return std::realloc(block, newSize); }
@@ -60,29 +78,30 @@ namespace {
 		}
 		return library;
 	}
+#endif
 
 	// Converts an already->>6-shifted FreeType value (in physical/rasterized
 	// pixels) back down to the design-pixel units
-	inline int16_t ToDesignPixels(int v, float uiScale)
+	inline int16_t ToDesignPixels(int v, float scale)
 	{
-		return uiScale == 1.0f ? (int16_t)v : (int16_t)std::lround(v / uiScale);
+		return scale == 1.0f ? (int16_t)v : (int16_t)std::lround(v / scale);
 	}
 
 	// A FreeType 26.6 value (physical pixels) as 26.6 design pixels, keeping the fraction
-	inline int ToPenUnits(long v26_6, float uiScale)
+	inline int ToPenUnits(long v26_6, float scale)
 	{
-		return uiScale == 1.0f ? (int)v26_6 : (int)std::lround(v26_6 / uiScale);
+		return scale == 1.0f ? (int)v26_6 : (int)std::lround(v26_6 / scale);
 	}
 
 	// Physical pixels as fractional design pixels
-	inline float ToDesignF(int v, float uiScale)
+	inline float ToDesignF(int v, float scale)
 	{
-		return uiScale == 1.0f ? (float)v : v / uiScale;
+		return scale == 1.0f ? (float)v : v / scale;
 	}
 }
 
-GuiTextRenderer::GuiTextRenderer(const uint8_t* fontBuffer, FT_Long bufferSize, GlyphRenderer* glyphRenderer, float uiScale_)
-    : currentPixelSize(0), renderer(glyphRenderer), uiScale(uiScale_)
+GuiTextRenderer::GuiTextRenderer(const uint8_t* fontBuffer, FT_Long bufferSize, GlyphRenderer* glyphRenderer, float scaleX_, float scaleY_)
+    : currentPixelSize(0), renderer(glyphRenderer), scaleX(scaleX_), scaleY(scaleY_ > 0.0f ? scaleY_ : scaleX_)
 {
 	++metricsGeneration;
 	ftLibrary = createFreeTypeLibrary();
@@ -111,9 +130,11 @@ void GuiTextRenderer::setPixelSize(int16_t pixelSize) {
 		currentPixelSize = pixelSize;
 		current = nullptr;
 		// currentPixelSize (and every size callers pass in/read back) stays
-		// in design pixels - FreeType itself is asked to rasterize at
-		// uiScale x that.
-		FT_Set_Pixel_Sizes(ftFace, 0, (FT_UInt)std::lround(currentPixelSize * uiScale));
+		// in design units - FreeType is asked to rasterize at the size that
+		// has on screen, which is narrower than it is tall where pixels are
+		// wide. At 72 dpi a char size in 26.6 is a size in pixels.
+		FT_Set_Char_Size(ftFace, (FT_F26Dot6)std::lround(currentPixelSize * scaleX * 64.0f),
+			(FT_F26Dot6)std::lround(currentPixelSize * scaleY * 64.0f), 72, 72);
 	}
 }
 
@@ -139,7 +160,8 @@ void GuiTextRenderer::freeSize(SizeTable* table) {
 		newest = false;
 		for (int i = 0; i < used; ++i) {
 			GlyphData* g = chunk->at(i);
-			if (g->texture) renderer->destroyTexture(g->texture); // Delegate to injected renderer
+			for (GlyphBitmap& b : g->phase)
+				if (b.texture) renderer->destroyTexture(b.texture); // Delegate to injected renderer
 		}
 		std::free(chunk);
 	}
@@ -214,8 +236,8 @@ GlyphData* GuiTextRenderer::cacheGlyphData(wchar_t charCode) {
 
 	// Metrics only: the glyph is loaded with the same flags it is rendered with, so the advance is the one drawing uses, but not rendered
 	FT_UInt gIndex = FT_Get_Char_Index(ftFace, (FT_ULong)charCode);
-	bool loaded = gIndex != 0 && (FT_Load_Glyph(ftFace, gIndex, FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP) == 0 ||
-	                              FT_Load_Glyph(ftFace, gIndex, FT_LOAD_NO_HINTING) == 0);
+	bool loaded = gIndex != 0 && (FT_Load_Glyph(ftFace, gIndex, GLYPH_LOAD_FLAGS | FT_LOAD_NO_BITMAP) == 0 ||
+	                              FT_Load_Glyph(ftFace, gIndex, GLYPH_LOAD_FLAGS) == 0);
 	if (loaded) {
 		const FT_GlyphSlot slot = ftFace->glyph;
 		// what rendering would turn into an 8-bit bitmap: an outline, or an embedded 8-bit bitmap
@@ -224,8 +246,10 @@ GlyphData* GuiTextRenderer::cacheGlyphData(wchar_t charCode) {
 			if ((uint32_t)charCode >= 256 && !reserveWide(table)) return nullptr; // out of memory: tried again next time
 			GlyphData* charData = newGlyph(table);
 			if (!charData) return nullptr;
-			charData->glyphAdvanceX = (uint16_t)ToPenUnits(slot->advance.x, uiScale);
-			charData->glyphAdvanceY = (uint16_t)ToPenUnits(slot->advance.y, uiScale);
+			// Hinting rounds advance.x to whole pixels; the unrounded one keeps the spacing even
+			const FT_Pos advanceX = slot->format == FT_GLYPH_FORMAT_OUTLINE ? (slot->linearHoriAdvance + 512) >> 10 : slot->advance.x;
+			charData->glyphAdvanceX = (uint16_t)ToPenUnits(advanceX, scaleX);
+			charData->glyphAdvanceY = (uint16_t)ToPenUnits(slot->advance.y, scaleY);
 			charData->glyphIndex = (uint32_t)gIndex;
 
 			store(table, charCode, charData);
@@ -238,39 +262,46 @@ GlyphData* GuiTextRenderer::cacheGlyphData(wchar_t charCode) {
 	return nullptr;
 }
 
-void GuiTextRenderer::renderGlyph(GlyphData* charData) {
-	if (charData->rendered) return;
-	charData->rendered = true; // whatever happens below, it is not tried again
+// Rasterizes the glyph shifted right by phase / GLYPH_PHASES of a pixel
+bool GuiTextRenderer::rasterize(uint32_t glyphIndex, int phase) {
+	if (FT_Load_Glyph(ftFace, glyphIndex, GLYPH_LOAD_FLAGS | FT_LOAD_NO_BITMAP) != 0 &&
+	    FT_Load_Glyph(ftFace, glyphIndex, GLYPH_LOAD_FLAGS) != 0)
+		return false;
 
-	const FT_UInt gIndex = (FT_UInt)charData->glyphIndex;
-	bool loaded = FT_Load_Glyph(ftFace, gIndex, FT_LOAD_NO_HINTING | FT_LOAD_RENDER | FT_LOAD_NO_BITMAP) == 0 ||
-	              FT_Load_Glyph(ftFace, gIndex, FT_LOAD_NO_HINTING | FT_LOAD_RENDER) == 0;
-	if (!loaded || ftFace->glyph->format != FT_GLYPH_FORMAT_BITMAP || ftFace->glyph->bitmap.pixel_mode != FT_PIXEL_MODE_GRAY)
+	FT_GlyphSlot slot = ftFace->glyph;
+	if (phase && slot->format == FT_GLYPH_FORMAT_OUTLINE)
+		FT_Outline_Translate(&slot->outline, phase * 64 / GLYPH_PHASES, 0);
+
+	return FT_Render_Glyph(slot, FT_RENDER_MODE_NORMAL) == 0 && slot->format == FT_GLYPH_FORMAT_BITMAP &&
+	       slot->bitmap.pixel_mode == FT_PIXEL_MODE_GRAY;
+}
+
+void GuiTextRenderer::renderGlyph(GlyphData* charData, int phase) {
+	GlyphBitmap& out = charData->phase[phase];
+	if (out.rendered) return;
+	out.rendered = true; // whatever happens below, it is not tried again
+
+	if (!rasterize(charData->glyphIndex, phase))
 		return;
 
 	FT_Bitmap* glyphBitmap = &ftFace->glyph->bitmap;
 
-	charData->renderOffsetX = ToDesignPixels(ftFace->glyph->bitmap_left, uiScale);
-
-	// Physical (rasterized-at-uiScale) bitmap dims - what the
-	// texture is actually created/loaded at.
-	charData->textureWidth = glyphBitmap->width;
-	charData->textureHeight = glyphBitmap->rows;
 	// Design-pixel dims the quad is drawn at, so text lays out and
-	// sizes identically to uiScale 1.0 while the texture is crisper.
-	charData->drawWidth = ToDesignF(glyphBitmap->width, uiScale);
-	charData->drawHeight = ToDesignF(glyphBitmap->rows, uiScale);
-	charData->drawOffsetX = ToDesignF(ftFace->glyph->bitmap_left, uiScale);
-	charData->drawOffsetY = ToDesignF(ftFace->glyph->bitmap_top, uiScale);
+	// sizes identically to a scale of 1.0 while the texture is crisper.
+	out.drawWidth = ToDesignF(glyphBitmap->width, scaleX);
+	out.drawHeight = ToDesignF(glyphBitmap->rows, scaleY);
+	out.left = (int16_t)ftFace->glyph->bitmap_left;
+	out.drawOffsetY = ToDesignF(ftFace->glyph->bitmap_top, scaleY);
 
-	charData->renderOffsetY = ToDesignPixels(ftFace->glyph->bitmap_top, uiScale);
+	// The vertical extents are the same in every phase
+	charData->renderOffsetY = ToDesignPixels(ftFace->glyph->bitmap_top, scaleY);
 	charData->renderOffsetMax = charData->renderOffsetY;
-	charData->renderOffsetMin = ToDesignPixels((int)glyphBitmap->rows - ftFace->glyph->bitmap_top, uiScale);
+	charData->renderOffsetMin = ToDesignPixels((int)glyphBitmap->rows - ftFace->glyph->bitmap_top, scaleY);
 
 	// Delegate Texture creation and data loading to the active backend
-	charData->texture = renderer->createTexture(charData->textureWidth, charData->textureHeight);
-	if (charData->texture) {
-		renderer->loadTextureData(charData->texture, glyphBitmap);
+	out.texture = renderer->createTexture(glyphBitmap->width, glyphBitmap->rows);
+	if (out.texture) {
+		renderer->loadTextureData(out.texture, glyphBitmap);
 	}
 }
 
@@ -320,7 +351,7 @@ int16_t GuiTextRenderer::getKerning(const GlyphData* prev, const GlyphData* glyp
 	if (!ftKerningEnabled || !prev || !glyph) return 0;
 	FT_Vector pairDelta;
 	FT_Get_Kerning(ftFace, prev->glyphIndex, glyph->glyphIndex, FT_KERNING_UNFITTED, &pairDelta);
-	return (int16_t)ToPenUnits(pairDelta.x, uiScale); // 1/64 design pixels
+	return (int16_t)ToPenUnits(pairDelta.x, scaleX); // 1/64 design pixels
 }
 
 int16_t GuiTextRenderer::getStyleOffsetWidth(uint16_t width, uint32_t format) {
@@ -351,14 +382,14 @@ void GuiTextRenderer::getOffset(const GuiTextRun* runs, int runCount, FontOffset
 	while (cursor.next(ch)) {
 		GlyphData* glyphData = glyph(ch);
 		if (glyphData) {
-			renderGlyph(glyphData);
+			renderGlyph(glyphData, 0);
 			strMax = glyphData->renderOffsetMax > strMax ? glyphData->renderOffsetMax : strMax;
 			strMin = glyphData->renderOffsetMin < strMin ? glyphData->renderOffsetMin : strMin;
 		}
 	}
 
-	offset->ascender = ToDesignPixels(ftFace->size->metrics.ascender >> 6, uiScale);
-	offset->descender = ToDesignPixels(ftFace->size->metrics.descender >> 6, uiScale);
+	offset->ascender = ToDesignPixels(ftFace->size->metrics.ascender >> 6, scaleY);
+	offset->descender = ToDesignPixels(ftFace->size->metrics.descender >> 6, scaleY);
 	offset->max = strMax;
 	offset->min = strMin;
 }
@@ -404,8 +435,8 @@ int GuiTextRenderer::fitCount(const GuiTextRun* runs, int runCount, int maxWidth
 }
 
 uint16_t GuiTextRenderer::getLineHeight() {
-	const int ascender = ToDesignPixels(ftFace->size->metrics.ascender >> 6, uiScale);
-	const int descender = ToDesignPixels(ftFace->size->metrics.descender >> 6, uiScale);
+	const int ascender = ToDesignPixels(ftFace->size->metrics.ascender >> 6, scaleY);
+	const int descender = ToDesignPixels(ftFace->size->metrics.descender >> 6, scaleY);
 	return ascender - descender; // the descender is negative
 }
 
@@ -429,8 +460,8 @@ void GuiTextRenderer::drawText(int16_t x, int16_t y, const GuiTextRun* runs, int
 		if (vertical == GUI_TEXT_ALIGN_GLYPH_TOP || vertical == GUI_TEXT_ALIGN_GLYPH_MIDDLE || vertical == GUI_TEXT_ALIGN_GLYPH_BOTTOM) {
 			getOffset(runs, runCount, &offset);
 		} else {
-			offset.ascender = ToDesignPixels(ftFace->size->metrics.ascender >> 6, uiScale);
-			offset.descender = ToDesignPixels(ftFace->size->metrics.descender >> 6, uiScale);
+			offset.ascender = ToDesignPixels(ftFace->size->metrics.ascender >> 6, scaleY);
+			offset.descender = ToDesignPixels(ftFace->size->metrics.descender >> 6, scaleY);
 			offset.max = 0;
 			offset.min = 0;
 		}
@@ -447,12 +478,18 @@ void GuiTextRenderer::drawText(int16_t x, int16_t y, const GuiTextRun* runs, int
 		if (glyphData) {
 			pen += getKerning(prev, glyphData);
 
-			renderGlyph(glyphData); // measuring never rasterizes: the first draw does
-			// Draw current glyph via generic renderer, at a fractional position (the renderer decides
-			// whether it can place a quad between design pixels)
-			const float screenX = (float)(x + x_offset) + pen * (1.0f / 64.0f) + glyphData->drawOffsetX;
-			const float screenY = (float)(y + y_offset) - glyphData->drawOffsetY;
-			renderer->drawQuadF(glyphData->texture, screenX, screenY, glyphData->drawWidth, glyphData->drawHeight, color);
+			// Where the glyph starts, in pixels of the target, to the nearest phase: the whole
+			// pixels place the quad and the fraction picks the bitmap, which is then drawn 1:1
+			const float originPx = ((float)(x + x_offset) + pen * (1.0f / 64.0f)) * scaleX;
+			const int32_t steps = (int32_t)std::floor(originPx * GLYPH_PHASES + 0.5f);
+			const int phase = ((steps % GLYPH_PHASES) + GLYPH_PHASES) % GLYPH_PHASES;
+
+			renderGlyph(glyphData, phase); // measuring never rasterizes: the first draw does
+			const GlyphBitmap& bitmap = glyphData->phase[phase];
+
+			const float screenX = (float)((steps - phase) / GLYPH_PHASES + bitmap.left) / scaleX;
+			const float screenY = std::floor(((float)(y + y_offset) - bitmap.drawOffsetY) * scaleY + 0.5f) / scaleY;
+			renderer->drawQuadF(bitmap.texture, screenX, screenY, bitmap.drawWidth, bitmap.drawHeight, color);
 
 			pen += glyphData->glyphAdvanceX;
 		}

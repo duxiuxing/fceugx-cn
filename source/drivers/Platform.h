@@ -42,6 +42,7 @@ enum class Status
 
 //!A hardware/OS-level system event a Platform can report. These are
 //!mutually exclusive by construction.
+//!\ingroup grp_pal
 enum class SystemEvent
 {
 	None,
@@ -53,17 +54,30 @@ enum class SystemEvent
 	ResetRequested,
 };
 
+//!Settings passed to Platform::init().
+//!\ingroup grp_pal
 struct PlatformConfig
 {
-	int canvasWidth;
-	int canvasHeight;
-	float assetScaleX = 1.0f;
-	float assetScaleY = 1.0f;
+	int canvasHeight = 480; //!< Design canvas height. The width follows the screen's shape, see VideoDriver::getScreenWidth()
+	//!The shape of the screen. Auto asks the system; set it for a GameCube on a 16:9 TV
+	DisplayAspect displayAspect = DisplayAspect::Auto;
+	//!Pixels of bundled art per design unit: 1 for the SD set, 2.25 for one drawn for 1080p.
+	//!One number for both axes, as units are square.
+	float assetScale = 1.0f;
+	//!The app's folder name, eg. "myapp". On Linux it is kept in the XDG data and config folders rather
+	//!than in the home folder itself (see SdlFileSystemDriver). The consoles ignore it
+	const char * appFolder = nullptr;
+	//!The app's name as people read it, eg. "My App". On Linux it is the window's title, and what the desktop and
+	//!the sound mixer call the app (appFolder stands in if it is not set). The consoles ignore it
+	const char * appName = nullptr;
+	//!The app's version, eg. "1.0.0". Linux hands it to the desktop with the name. The consoles ignore it
+	const char * appVersion = nullptr;
 };
 
 //!Composition root for a platform. Owns the five concrete drivers below
 //!and is the only place app code needs an `#ifdef` to pick a platform -
 //!everything else goes through the abstract driver interfaces.
+//!\ingroup grp_pal
 class Platform
 {
 	public:
@@ -81,10 +95,15 @@ class Platform
 		//!reached. It does not return.
 		virtual void requestExit(int exitAction, bool autoloadedGame) = 0;
 
+		//!\return the audio driver, valid once init() has run
 		virtual AudioDriver* getAudio() = 0;
+		//!\return the video driver, valid once init() has run
 		virtual VideoDriver* getVideo() = 0;
+		//!\return the input driver, valid once init() has run
 		virtual InputDriver* getInput() = 0;
+		//!\return the storage driver, valid once init() has run
 		virtual FileSystemDriver* getFileSystem() = 0;
+		//!\return the thread driver, valid once init() has run
 		virtual ThreadDriver* getThread() = 0;
 		//!May return nullptr on a Platform that hasn't finished init()
 		//!yet - LogPrintf()/LOG_*() already guard against this, but code

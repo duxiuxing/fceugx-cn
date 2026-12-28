@@ -54,32 +54,29 @@ struct FontOffset {
 
 //!Cached per-glyph metrics and rasterized texture, kept per (pixel size, char code) by GuiTextRenderer.
 //!\ingroup grp_core
-struct GlyphData {
-	int16_t renderOffsetX = 0; //!< Horizontal offset from the pen position to the bitmap's left edge
-	uint16_t glyphAdvanceX = 0; //!< Horizontal pen advance after this glyph, in 1/64 design pixels (26.6), so fractions survive uiScale
-	uint16_t glyphAdvanceY = 0; //!< Vertical pen advance after this glyph, in 1/64 design pixels
-	bool rendered = false; //!< The bitmap and texture below exist (or failed to): they are made on first draw, not on first measure
-	uint32_t glyphIndex = 0; //!< FreeType glyph index
+//! Horizontal sub-pixel positions a glyph can be rasterized at
+static const int GLYPH_PHASES = 3;
 
-	//!Pixel dims of the rasterized bitmap/texture, at uiScale - always
-	//!>= drawWidth/drawHeight, and equal to them when uiScale is 1.0.
-	uint16_t textureWidth = 0;
-	uint16_t textureHeight = 0; //!< Height counterpart of textureWidth
-
-	//!Design-pixel dims to actually draw the quad at (textureWidth/Height
-	//!divided back down by uiScale) - keeps text laid out and sized
-	//!identically to uiScale 1.0 while the texture itself is crisper.
-	//!Fractional: rounding them to whole design pixels stretched the bitmap by up to half a design pixel.
-	float drawWidth = 0;
+//! A glyph rasterized at one sub-pixel position
+struct GlyphBitmap {
+	void* texture = nullptr; //!< Abstracted texture pointer
+	float drawWidth = 0; //!< Design-pixel width of the quad (fractional: the bitmap is drawn 1:1)
 	float drawHeight = 0; //!< Height counterpart of drawWidth
-	float drawOffsetX = 0; //!< Fractional design-pixel offset from the pen position to the quad's left edge
 	float drawOffsetY = 0; //!< Fractional design-pixel height of the quad's top edge above the baseline
+	int16_t left = 0; //!< Physical pixels from the pen's whole pixel to the bitmap's left edge
+	bool rendered = false; //!< Made (or failed to be): on first draw, not on first measure
+};
+
+struct GlyphData {
+	uint16_t glyphAdvanceX = 0; //!< Horizontal pen advance after this glyph, in 1/64 design pixels (26.6), so fractions survive scaling
+	uint16_t glyphAdvanceY = 0; //!< Vertical pen advance after this glyph, in 1/64 design pixels
+	uint32_t glyphIndex = 0; //!< FreeType glyph index
 
 	int16_t renderOffsetY = 0; //!< Height of the bitmap's top edge above the baseline
 	int16_t renderOffsetMax = 0; //!< Height of the glyph bitmap above the baseline (feeds FontOffset::max)
 	int16_t renderOffsetMin = 0; //!< Depth of the glyph bitmap below the baseline (feeds FontOffset::min)
 
-	void* texture = nullptr; //!< Abstracted texture pointer
+	GlyphBitmap phase[GLYPH_PHASES];
 };
 
 //!FreeType2-based glyph shaping/caching. Shapes and caches glyphs per
@@ -148,25 +145,27 @@ private:
 	GlyphData* cacheGlyphData(wchar_t charCode);
 	// Rasterizes a glyph and makes its texture, once, at the current size. Needed to draw it and to know how
 	// far it reaches above and below the baseline. A glyph that cannot be rendered keeps its advance and draws nothing.
-	void renderGlyph(GlyphData* glyph);
+	void renderGlyph(GlyphData* glyph, int phase);
+	// Leaves the hinted glyph, shifted by the phase, in the face's glyph slot as an 8-bit bitmap
+	bool rasterize(uint32_t glyphIndex, int phase);
 	// The glyph for a character at the current size: the fast table first, cacheGlyphData() on a miss.
 	// null if the font has none.
 	GlyphData* glyph(wchar_t charCode);
 
-	// Physical-pixels-per-design-pixel glyphs are rasterized at (see
-	// VideoDriver::getUIScale()).
-	float uiScale;
+	// Physical pixels per design unit that glyphs are rasterized at, on each axis (see
+	// VideoDriver::getTextScaleX()). They differ where pixels are not square.
+	float scaleX;
+	float scaleY;
 
 public:
 	//!\param fontBuffer TTF/OTF font data - must remain valid for the
 	//!lifetime of this GuiTextRenderer, FreeType keeps a pointer into it
 	//!\param bufferSize Length of fontBuffer in bytes
 	//!\param glyphRenderer Platform renderer rasterized glyph quads are drawn through
-	//!\param uiScale Physical-pixels-per-design-pixel to rasterize glyphs at
-	//!(pass VideoDriver::getUIScale()). Sizes, metrics and layout stay in
-	//!design pixels; only the glyph textures get sharper. 1.0 rasterizes at
-	//!the design size.
-	GuiTextRenderer(const uint8_t* fontBuffer, FT_Long bufferSize, GlyphRenderer* glyphRenderer, float uiScale = 1.0f);
+	//!\param scaleX Physical pixels per design unit to rasterize glyphs at, horizontally
+	//!(pass VideoDriver::getTextScaleX()). Sizes, metrics and layout stay in design units.
+	//!\param scaleY Vertical counterpart (VideoDriver::getTextScaleY()); 0 means the same as scaleX
+	GuiTextRenderer(const uint8_t* fontBuffer, FT_Long bufferSize, GlyphRenderer* glyphRenderer, float scaleX = 1.0f, float scaleY = 0.0f);
 	~GuiTextRenderer();
 
 	//!Selects the pixel size subsequent drawText()/getWidth()/getOffset()

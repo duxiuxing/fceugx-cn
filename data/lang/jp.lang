@@ -94,6 +94,9 @@ msgstr "下"
 msgid "DOWN"
 msgstr "下"
 
+msgid "Drive not found!"
+msgstr "ドライブが見つかりません"
+
 msgid "Dutch"
 msgstr "オランダ語"
 
@@ -169,14 +172,26 @@ msgstr "ゲームの速度"
 msgid "GameCube Controller"
 msgstr "GCコントローラ"
 
+msgid "Gamepad"
+msgstr "ゲームパッド"
+
 msgid "German"
 msgstr "ドイツ語"
 
 msgid "Go Back"
 msgstr "戻る"
 
+msgid "Home"
+msgstr "ホーム"
+
+msgid "Home Folder"
+msgstr "ホームフォルダ"
+
 msgid "Horizontal"
 msgstr "横方向"
+
+msgid "Host and share must be filled in."
+msgstr "ホスト名と共有名を入力してください"
 
 msgid "Information"
 msgstr "情報"
@@ -199,6 +214,9 @@ msgstr "イタリア語"
 msgid "Japanese"
 msgstr "日本語"
 
+msgid "Keyboard + Mouse"
+msgstr "キーボード + マウス"
+
 msgid "Korean"
 msgstr "韓国語"
 
@@ -213,6 +231,9 @@ msgstr "左"
 
 msgid "LEFT"
 msgstr "左"
+
+msgid "Left Stick Pointer"
+msgstr "左スティックでポインター操作"
 
 msgid "Load"
 msgstr "ロード"
@@ -264,6 +285,18 @@ msgstr "ネットワーク"
 
 msgid "Network Share"
 msgstr "ネットワーク共有"
+
+msgid "Network is not available."
+msgstr "ネットワークを利用できません"
+
+msgid "Network share did not respond."
+msgstr "ネットワーク共有から応答がありません"
+
+msgid "Network share host/name is blank."
+msgstr "ネットワーク共有のホスト名/共有名が空です"
+
+msgid "Network shares are not available on Linux."
+msgstr "Linuxではネットワーク共有を利用できません"
 
 msgid "New"
 msgstr "新しい"
@@ -367,6 +400,9 @@ msgstr "右"
 msgid "Rumble"
 msgstr "振動"
 
+msgid "SAVE MODE"
+msgstr "セーブモード"
+
 msgid "Save Device"
 msgstr "セーブするデバイス"
 
@@ -421,11 +457,20 @@ msgstr "スプライト制限"
 msgid "Start"
 msgstr "スタート"
 
+msgid "The server did not answer."
+msgstr "サーバーから応答がありません"
+
+msgid "Unable to connect to the share."
+msgstr "共有に接続できません"
+
 msgid "Unable to initialize network!"
 msgstr "接続できませんでした"
 
 msgid "Unknown file type!"
 msgstr "不明なファイル形式です"
+
+msgid "Unknown network share error."
+msgstr "ネットワーク共有の不明なエラーです"
 
 msgid "Unrecognized DVD format."
 msgstr "認識できないDVD形式です"

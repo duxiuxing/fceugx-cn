@@ -26,6 +26,9 @@
 #include "drivers/nx/NxSystem.h"
 #include "drivers/nx/NxUpscaleFilters.h"
 #endif
+#ifdef __linux__
+#include "drivers/sdl/SdlUpscaleFilters.h"
+#endif
 
 #include "fceugx.h"
 #include "filelist.h"
@@ -125,7 +128,7 @@ static const CtrlMapKind ctrlMapKinds[] =
 // indexed by GuiHardwareProfile; the description is ctrlrName[hw]
 static const char * const ctrlMapHardwareKeys[] =
 {
-	"gcpad", "wiimote", "nunchuk", "classic", "wupc", "wiidrc", "switchpro", "joycons", "joyconl", "joyconr"
+	"gcpad", "wiimote", "nunchuk", "classic", "wupc", "wiidrc", "switchpro", "joycons", "joyconl", "joyconr", "gamepad", "keyboard"
 };
 static_assert(sizeof(ctrlMapHardwareKeys) / sizeof(ctrlMapHardwareKeys[0]) == INPUT_HW_MAX, "ctrlMapHardwareKeys needs one entry per GuiHardwareProfile");
 
@@ -242,6 +245,7 @@ preparePrefsData ()
 	createXMLSetting("musicVolume", "Music Volume", toStr(EmuSettings.musicVolume));
 	createXMLSetting("sfxVolume", "Sound Effects Volume", toStr(EmuSettings.sfxVolume));
 	createXMLSetting("rumble", "Rumble", BtoStr(EmuSettings.rumble));
+	createXMLSetting("stickPointer", "Left Stick Pointer", BtoStr(EmuSettings.stickPointer));
 	createXMLSetting("language", "Language", toStr(EmuSettings.language));
 	createXMLSetting("previewImage", "Preview Image", toStr(EmuSettings.previewImage));
 	createXMLSetting("browserView", "Game List View", toStr(EmuSettings.browserView));
@@ -427,6 +431,7 @@ decodePrefsData ()
 	loadXMLSetting(&EmuSettings.musicVolume, "musicVolume");
 	loadXMLSetting(&EmuSettings.sfxVolume, "sfxVolume");
 	loadXMLSetting(&EmuSettings.rumble, "rumble");
+	loadXMLSetting(&EmuSettings.stickPointer, "stickPointer");
 	loadXMLSetting(&EmuSettings.language, "language");
 	loadXMLSetting(&EmuSettings.previewImage, "previewImage");
 	loadXMLSetting(&EmuSettings.browserView, "browserView");
@@ -495,7 +500,7 @@ void FixInvalidSettings()
 		EmuSettings.videoAspectRatioCorrection = VIDEO_ASPECT_RATIO_CORRECTION_NONE;
 	if(!(EmuSettings.videoMode >= VIDEOMODE_AUTO && EmuSettings.videoMode < VIDEOMODE_LENGTH))
 		EmuSettings.videoMode = VIDEOMODE_AUTO;
-#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__)
+#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 	if(!(EmuSettings.videoUpscalingFilter >= UPSCALE_NONE && EmuSettings.videoUpscalingFilter < NUM_UPSCALE_FILTERS))
 		EmuSettings.videoUpscalingFilter = UPSCALE_NONE;
 #endif
@@ -588,7 +593,7 @@ void DefaultSettings()
 	EmuSettings.videoScanlines = false;
 #if defined(HW_RVL) || defined(HW_DOL)
 	EmuSettings.videoUpscalingFilter = UPSCALE_NONE;
-#elif defined(__WIIU__) || defined(__SWITCH__)
+#elif defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 	EmuSettings.videoUpscalingFilter = UPSCALE_SHARP_BILINEAR;
 #else
 	EmuSettings.videoUpscalingFilter = 0;
@@ -606,8 +611,8 @@ void DefaultSettings()
 		EmuSettings.videoAspectRatioCorrection = VIDEO_ASPECT_RATIO_CORRECTION_16_9;
 	else
 		EmuSettings.videoAspectRatioCorrection = VIDEO_ASPECT_RATIO_CORRECTION_NONE;
-#elif defined(__SWITCH__)
-	// The picture is always shown on a 16:9 screen
+#elif defined(__SWITCH__) || defined(__linux__)
+	// The picture is shown on a 16:9 screen: the Switch's, and the handhelds and TVs SteamOS runs on
 	EmuSettings.videoAspectRatioCorrection = VIDEO_ASPECT_RATIO_CORRECTION_16_9;
 #endif
 
@@ -627,6 +632,7 @@ void DefaultSettings()
 	EmuSettings.musicVolume = 20;
 	EmuSettings.sfxVolume = 40;
 	EmuSettings.rumble = true;
+	EmuSettings.stickPointer = true;
 	EmuSettings.previewImage = PREVIEWIMAGE_COVER;
 	EmuSettings.browserView = BROWSERVIEW_LIST;
 	
@@ -647,7 +653,7 @@ void DefaultSettings()
 
 	EmuSettings.loadDevice = DEVICE_AUTO; // Auto, SD, DVD, USB, Network Share
 	EmuSettings.saveDevice = DEVICE_AUTO; // Auto, SD, USB, Network Share
-	sprintf (EmuSettings.loadFolder, "%s/%s", APPFOLDER, loadFolder[LOADFOLDER_ROMS].name); // Path to game files
+	GetDefaultRomFolder(EmuSettings.loadFolder, DEVICE_AUTO); // Path to game files
 	sprintf (EmuSettings.saveFolder, "%s/%s", APPFOLDER, saveFolder[SAVEFOLDER_SAVES].name); // Path to save files
 	sprintf (EmuSettings.cheatFolder, "%s/%s", APPFOLDER, saveFolder[SAVEFOLDER_CHEATS].name); // Path to cheat files
 	sprintf (EmuSettings.screenshotsFolder, "%s/%s", APPFOLDER, loadFolder[LOADFOLDER_SCREENSHOTS].name); // Path to screenshots files
@@ -716,10 +722,13 @@ static int GetPrefsSubfolderCandidates(int device, const char * outFolders[2])
 		return 1;
 	}
 
+#if defined(__SWITCH__) || defined(__linux__)
+	outFolders[0] = APPFOLDER;
+	return 1;
+#endif
+
 #ifdef __WIIU__
 	outFolders[0] = "wiiu/apps/" APPFOLDER;
-#elif defined(__SWITCH__)
-	outFolders[0] = "switch/" APPFOLDER;
 #else
 	outFolders[0] = "apps/" APPFOLDER;
 #endif
@@ -752,7 +761,8 @@ static uint32_t HashBytes(const void * data, size_t size)
 //! been loaded from or saved to a settings.xml so far).
 bool GetPrefsFolder(char * folder, size_t folderSize)
 {
-	const char * src = prefpath[0] != 0 ? prefpath : appPath;
+	const char * configFolder = platform->getFileSystem()->getConfigFolder();
+	const char * src = prefpath[0] != 0 ? prefpath : configFolder[0] != 0 ? configFolder : appPath;
 
 	if(src[0] == 0)
 		return false;
@@ -772,7 +782,17 @@ static bool SavePrefsNow()
 	if(Bundle_Active())
 		return true;
 
-	if(prefpath[0] != 0)
+	const char * configFolder = platform->getFileSystem()->getConfigFolder();
+
+	if(configFolder[0] != 0)
+	{
+		// the platform has one place for settings
+		if(!FormatString(filepath, sizeof(filepath), "%s/%s", configFolder, PREF_FILE_NAME))
+			return false;
+		CopyString(prefpath, sizeof(prefpath), configFolder);
+		FindDevice(filepath, &device);
+	}
+	else if(prefpath[0] != 0)
 	{
 		if(!FormatString(filepath, sizeof(filepath), "%s/%s", prefpath, PREF_FILE_NAME))
 			return false; // the remembered folder is too long to put the file in
@@ -1080,13 +1100,19 @@ bool LoadPrefs()
 
 	// Most likely correct location: wherever the app itself was loaded
 	// from (CreateAppPath(), set from argv[0] at startup), if known.
-	bool prefFound = (appPath[0] != 0) && LoadPrefsFromMethod(appPath);
+	// A platform with one place for settings (Linux) is not searched anywhere else
+	char configFolder[MAXPATHLEN];
+	CopyString(configFolder, sizeof(configFolder), platform->getFileSystem()->getConfigFolder());
+	const bool fixedConfig = configFolder[0] != 0;
+
+	bool prefFound = fixedConfig ? LoadPrefsFromMethod(configFolder)
+		: (appPath[0] != 0) && LoadPrefsFromMethod(appPath);
 
 	// Otherwise, cycle through every connected device in priority order
 	// (SD before USB1/2/3 on Wii/Wii U; carda/cardb/port2 before
 	// GCLoader on GameCube - see GetPrefsDeviceCandidates()) looking for
 	// an existing settings.xml.
-	if(!prefFound)
+	if(!prefFound && !fixedConfig)
 		prefFound = ScanForExistingPrefs();
 
 	if(!prefFound) {
@@ -1149,8 +1175,17 @@ void CreateMissingDirectories() {
 				appFolderChecked = true;
 			}
 
-			GetDefaultFolderPath(defaultFolder, loadFolder[i].name);
+			if (i == LOADFOLDER_ROMS)
+				GetDefaultRomFolder(defaultFolder, EmuSettings.loadDevice);
+			else
+				GetDefaultFolderPath(defaultFolder, loadFolder[i].name);
 			if (strcmp(currentPath, defaultFolder) == 0) {
+				// the parent first: only one folder can be made at a time
+				char * slash = strrchr(defaultFolder, '/');
+				if (slash) {
+					*slash = 0;
+					CreatePathWithPrefix(EmuSettings.loadDevice, defaultFolder);
+				}
 				CreatePathWithPrefix(EmuSettings.loadDevice, currentPath);
 			}
 		}
