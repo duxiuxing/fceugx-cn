@@ -3,7 +3,13 @@
 All notable changes to FCE Ultra GX are recorded here, newest first. For the current features and setup instructions, see [README.md](README.md).
 
 ## Unreleased
-* **Players** screen in the in-game menu, replacing the one-controller-at-a-time player mapping windows. The controller strip in the footer is now a button: it opens one screen where every connected controller can be moved between players or set to not play, and two controllers swap rather than doubling up. Only as many places as the current setup takes are shown
+* **Aspect Ratio** replaces Aspect Ratio Correction, with choices named for what you see: **Stretch to Fit**, **4:3**, **Square Pixels** and **Pixel Perfect** (both new; Pixel Perfect on Wii U, Switch and Linux)
+* GameCube / Wii: the picture’s shape now allows for how the video hardware scales it horizontally. GameCube has a new **TV Shape** setting for widescreen TVs
+* Fixed uneven gaps between the bars of the controller battery icons, on TVs most of all
+* **FDS disk switching on Switch, Wii U and SteamOS/Linux.** The disk switch button (L by default on most controllers) now changes disk sides. It only worked on GameCube and Wii
+* **The right controller for each game, automatically.** Loading a game plugs in the Zapper or Four Score it takes, when the game is in the built-in list or its header says so, and the Players screen shows only the places it has. **Automatic** in the Controller menu shows the choice; picking another lasts until a game is loaded again. Choosing NES Controllers yourself gives a second player a place, even in a game the list has as single-player
+* With the Zapper plugged in, firing no longer stops the pad's buttons from working
+* **Players** screen in the in-game menu, replacing the one-controller-at-a-time player mapping windows. In a game for two or more, arrows beside the controller strip open one screen where each controller moves between players, and two controllers swap rather than doubling up. The Wii U GamePad is always Player 1. In a single-player game every controller is Player 1. The strip no longer has P1 to P4 labels
 * Player assignments now start over each time a game is loaded, and fast forward follows Player 1
 * The Controller setting now starts over at the default each time a game is loaded
 * Fixed stray button presses after players were reassigned
@@ -12,6 +18,8 @@ All notable changes to FCE Ultra GX are recorded here, newest first. For the cur
 * A D-pad press now puts the left stick's pointer away at once, instead of appearing to do nothing for a few seconds
 * Fixed the buttons under the in-game menu's tiles crowding each other when one is selected
 * The menu pointers take about a quarter of the memory they did
+* The Players screen is translated
+* Fixed longer translations being cut off or overlapping in the Controller menu, the button chooser and the Button Mappings heading
 
 ## 4.1.0 - December 24, 2026
 * **Nintendo Switch.** A native build for Switch, run from the Homebrew Menu, in handheld and docked mode with output up to 1080p. Menus, sound, saves, cheats, the game list, and storage (SD, up to three USB drives, and SMB network shares) all work as on the other versions, with the touch screen in the menus and the **ScaleFX** and **Sharp Bilinear** upscalers plus scanlines. Pro Controller, Joy-Con pairs, handheld mode and a single sideways Joy-Con each have their own button mappings, and the in-game menu opens with the right stick or L + R + +, since the Switch does not give applications the HOME button. Pressing HOME, sleeping the console, or closing the software saves first. Snapshots are interchangeable with the Wii, Wii U and GameCube versions. See [README.md](https://github.com/dborth/fceugx#switch).

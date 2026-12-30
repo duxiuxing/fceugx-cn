@@ -25,6 +25,9 @@ msgstr "Autoavkänning"
 msgid "Automatic (Recommended)"
 msgstr "Automatisk (rekommenderas)"
 
+msgid "Automatic: %s"
+msgstr "Automatiskt: %s"
+
 msgid "B (Rapid)"
 msgstr "B (snabb)"
 
@@ -102,6 +105,9 @@ msgstr "Inaktiverad"
 
 msgid "Drive not found!"
 msgstr "Enheten hittades inte!"
+
+msgid "Follows the game that is loaded."
+msgstr "Följer det inlästa spelet."
 
 msgid "Gamepad"
 msgstr "Handkontroll"
@@ -568,8 +574,8 @@ msgstr "Alla 99 platser för ögonblicksbilder är upptagna. Radera en för att 
 msgid "Archive contains too many files."
 msgstr "Arkivet innehåller för många filer."
 
-msgid "Aspect Ratio Correction"
-msgstr "Korrigering av bildformat"
+msgid "Aspect Ratio"
+msgstr "Bildformat"
 
 msgid "Auto"
 msgstr "Auto"
@@ -599,7 +605,7 @@ msgid "Buttons"
 msgstr "Knappar"
 
 msgid "CONTROLLER"
-msgstr ""
+msgstr "KONTROLL"
 
 msgid "Cancelling..."
 msgstr "Avbryter..."
@@ -1323,3 +1329,45 @@ msgstr "Den komprimerade ROM-filen är för stor för att packas upp!"
 
 msgid "Unsupported file size!"
 msgstr "Filstorleken stöds inte!"
+
+msgid "Players"
+msgstr "Spelare"
+
+msgid "Done"
+msgstr "Klar"
+
+msgid "Player 1"
+msgstr "Spelare 1"
+
+msgid "Player 2"
+msgstr "Spelare 2"
+
+msgid "Player 3"
+msgstr "Spelare 3"
+
+msgid "Player 4"
+msgstr "Spelare 4"
+
+msgid "Not playing"
+msgstr "Spelar inte"
+
+msgid "Players 3 and 4 need the Four Score."
+msgstr "Spelare 3 och 4 kräver Four Score."
+
+msgid "Turn on"
+msgstr "Slå på"
+
+msgid "Stretch to Fit"
+msgstr "Sträck ut bild för att matcha skärm"
+
+msgid "Square Pixels"
+msgstr "Kvadratiska pixlar"
+
+msgid "Pixel Perfect"
+msgstr "Pixelperfekt"
+
+msgid "Original"
+msgstr "Original"
+
+msgid "TV Shape"
+msgstr "TV-format"

@@ -1,4 +1,4 @@
-# FCE Ultra GX
+<h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="data/svg/logo/logo-dark.svg"><img src="data/svg/logo/logo.svg" alt="FCE Ultra GX" width="420"></picture></h1>
 
 [github.com/dborth/fceugx](https://github.com/dborth/fceugx) — GPL licensed
 
@@ -6,9 +6,31 @@ FCE Ultra GX is a Nintendo Entertainment System / Famicom emulator for the **Nin
 
 FCE Ultra GX is homebrew — it isn't signed by Nintendo, so your console needs to be set up to run unsigned code first. If you haven't done that yet, jump to **[Installation](#installation)** below; it links to a step-by-step guide for whichever console you have.
 
+## Nightly Builds
+
+Every push builds automatically. Grab the latest continuous-integration build:
+
+| Platform                    | Status                             | Download                                    |
+|-----------------------------|------------------------------------|---------------------------------------------|
+| Wii / vWii                  | [![Build Status][Build]][Actions]  | [![Download][Download]][fceugx-wii]         |
+| GameCube                    | [![Build Status][Build]][Actions]  | [![Download][Download]][fceugx-gamecube]    |
+| Wii U                       | [![Build Status][Build]][Actions]  | [![Download][Download]][fceugx-wiiu]        |
+| Switch                      | [![Build Status][Build]][Actions]  | [![Download][Download]][fceugx-switch]      |
+| Linux (SteamOS)             | [![Build Status][Build]][Actions]  | [![Download][Download]][fceugx-linux]       |
+
+[Actions]: https://github.com/dborth/fceugx/actions/workflows/build.yml
+[Build]: https://github.com/dborth/fceugx/actions/workflows/build.yml/badge.svg
+[Download]: https://img.shields.io/badge/Download-blue
+[fceugx-wii]: https://github.com/dborth/fceugx/releases/download/Pre-release/FCEUltraGX-Wii.zip
+[fceugx-gamecube]: https://github.com/dborth/fceugx/releases/download/Pre-release/FCEUltraGX-GameCube.zip
+[fceugx-wiiu]: https://github.com/dborth/fceugx/releases/download/Pre-release/FCEUltraGX-WiiU.zip
+[fceugx-switch]: https://github.com/dborth/fceugx/releases/download/Pre-release/FCEUltraGX-Switch.zip
+[fceugx-linux]: https://github.com/dborth/fceugx/releases/download/Pre-release/FCEUltraGX-Linux.tar.gz
+
+> The Wii build also runs unmodified in **vWii** (the Wii U's built-in Wii-compatibility mode), including via Virtual Console-style injection. The Wii U build is a separate, **native** Wii U (Aroma) application — see [Wii U](#wii-u) below for how the three options compare.
+
 ## Table of Contents
 
-- [Nightly Builds](#nightly-builds)
 - [Features](#features)
 - [Installation](#installation)
   - [All Platforms: SD Card & Folder Layout](#all-platforms-sd-card--folder-layout)
@@ -47,31 +69,6 @@ FCE Ultra GX is homebrew — it isn't signed by Nintendo, so your console needs 
 - [Links](#links)
 
 > 📜 Looking for version notes? They're in the **[CHANGELOG.md](CHANGELOG.md)**.
-
----
-
-## Nightly Builds
-
-Every push builds automatically. Grab the latest continuous-integration build:
-
-| Platform                    | Status                             | Download                                    |
-|-----------------------------|------------------------------------|---------------------------------------------|
-| Wii / vWii                  | [![Build Status][Build]][Actions]  | [![Download][Download]][fceugx-wii]         |
-| GameCube                    | [![Build Status][Build]][Actions]  | [![Download][Download]][fceugx-gamecube]    |
-| Wii U                       | [![Build Status][Build]][Actions]  | [![Download][Download]][fceugx-wiiu]        |
-| Switch                      | [![Build Status][Build]][Actions]  | [![Download][Download]][fceugx-switch]      |
-| Linux (SteamOS)             | [![Build Status][Build]][Actions]  | [![Download][Download]][fceugx-linux]       |
-
-[Actions]: https://github.com/dborth/fceugx/actions/workflows/build.yml
-[Build]: https://github.com/dborth/fceugx/actions/workflows/build.yml/badge.svg
-[Download]: https://img.shields.io/badge/Download-blue
-[fceugx-wii]: https://github.com/dborth/fceugx/releases/download/Pre-release/FCEUltraGX-Wii.zip
-[fceugx-gamecube]: https://github.com/dborth/fceugx/releases/download/Pre-release/FCEUltraGX-GameCube.zip
-[fceugx-wiiu]: https://github.com/dborth/fceugx/releases/download/Pre-release/FCEUltraGX-WiiU.zip
-[fceugx-switch]: https://github.com/dborth/fceugx/releases/download/Pre-release/FCEUltraGX-Switch.zip
-[fceugx-linux]: https://github.com/dborth/fceugx/releases/download/Pre-release/FCEUltraGX-Linux.tar.gz
-
-> The Wii build also runs unmodified in **vWii** (the Wii U's built-in Wii-compatibility mode), including via Virtual Console-style injection. The Wii U build is a separate, **native** Wii U (Aroma) application — see [Wii U](#wii-u) below for how the three options compare.
 
 ---
 
@@ -277,7 +274,7 @@ Every controller works in the menus and in games, and each kind has its own [but
 | **A single Joy-Con** (held sideways) | Its four face buttons are named by where they are: **right is A, bottom is B, top is X, left is Y**. SL and SR are **L** and **R**, and the stick moves the pointer in the menus and acts as the D-pad in games. Start and Select are on the + (right Joy-Con) or − (left Joy-Con) button and on SR. |
 
 Up to four players can connect at once. The **controller status bar** in the menu footer shows what is connected to each player slot, with each controller's battery level beneath it.
-In a game's menu the strip is also the **Players** button: move each controller to a player, or set it to not play. The assignments last until another game is loaded.
+In a game for two or more, the arrows beside the strip open the **Players** screen, to change which player a controller is. The Wii U GamePad is always Player 1, and in a single-player game every controller is, unless you choose **NES Controllers** from the Controller menu yourself. Changes last until another game is loaded. GameCube has neither the strip nor this screen: the port a controller is plugged into is its player.
 
 - **The touch screen** works in the menus: tap to click, and drag to scroll (see [Controls](#controls)). In games it aims the Zapper, and nothing else.
 - **Opening the in-game menu.** The Switch does not hand the HOME button to applications, so the in-game menu opens with **right stick left**, or **L + R + +** held together (**L + R + −** on a single left Joy-Con). You can change this under **Settings → Button Mappings → General Mappings → Menu Toggle** (see [Button Mappings](#button-mappings)).
@@ -430,7 +427,8 @@ The **General Mappings** screen (reached from Button Mappings) also lets you con
 | Setting | Options |
 |---|---|
 | **Output Mode** *(GameCube/Wii only)* | Automatic (recommended), NTSC (480i), Progressive (480p), PAL (50Hz), PAL (60Hz), Progressive (576p), Original (240p) |
-| **Aspect Ratio Correction** | None, 16:9 |
+| **Aspect Ratio** | **Stretch to Fit** fills the screen. **4:3** is the shape of a TV of the time. **Square Pixels** keeps every pixel square at full height. **Pixel Perfect** (Wii U, Switch and Linux) uses the largest whole-number scale. In Original (240p) the choices are **Original** and **Stretch to Fit** |
+| **TV Shape** *(GameCube only)* | 4:3 or 16:9. Tells the emulator which TV it is drawing on; the Wii, Wii U, Switch and Linux detect it |
 | **Cropping** | Off, Vertical, Horizontal, Both — hides overscan pixels the original hardware output but most TVs never showed |
 | **Palette** | Default (FCEUX built-in), plus 11 curated presets: Digital Prime, Smooth, PVM Style D93, Composite Direct, Magnum, NES Classic, PC-10, Sony CXA, Wavebeam, PAL, Restored Wii VC, and Wii Virtual Console |
 | **Bilinear Filtering** | On/Off — has no effect when Sharp Bilinear is selected as the Wii U, Switch or Linux upscaling filter (the setting shows **N/A**), since that filter does its own filtering |
@@ -481,7 +479,7 @@ Which saves are written and loaded for you automatically is set by the **Save Mo
 
 Set the menu language under **Settings → Menu → Language**. Supported: English, Japanese, German, French, Spanish, Italian, Dutch, Chinese (Simplified), Korean, Portuguese, Brazilian Portuguese, Catalan, Turkish, and Swedish. On Wii U and Switch the menu starts in the console's own system language; on Linux it starts in English.
 
-The built-in font only covers Latin-script languages. For **Japanese, Korean, or Chinese**, you also need to supply a matching font file yourself — this repository ships them in the [`fonts/`](https://github.com/dborth/fceugx/tree/master/fonts) folder:
+The built-in font only covers Latin-script languages. For **Japanese, Korean, or Chinese**, you also need to supply a matching font file yourself — this repository ships them in the [`data/fonts/extra/`](https://github.com/dborth/fceugx/tree/master/data/fonts/extra) folder:
 
 | Language | Font file |
 |---|---|
@@ -572,7 +570,7 @@ Press **Home** while playing to open the in-game menu (Saves, Button Mappings, R
 - **Saves** manages your Snapshots and the game's Cartridge Save, and sets the Save Mode (see [Saves](#saves)).
 - **Button Mappings** opens the [button mapping](#button-mappings) screen.
 - **Reset** resets the current game.
-- **Controller** chooses which controller is being emulated: two controllers, four controllers (Four Score), or the Zapper.
+- **Controller** chooses which controller is being emulated: two controllers, four controllers (Four Score), or the Zapper. **Automatic** follows the game: loading one in the built-in list, or whose header asks for it, plugs in the Zapper or Four Score. Another choice lasts until a game is loaded again.
 - **Game Settings** has Emulation, Video, Screenshot, and Cheats (your loaded cheat codes, below).
 
 ## Saves
@@ -648,10 +646,10 @@ Follow it through to the end of the dependency steps, then:
 ```sh
 git clone https://github.com/dborth/fceugx.git
 cd fceugx
-make -f Makefile.wii -j3     # Wii      -> executables/fceugx-wii.dol
-make -f Makefile.gc -j3      # GameCube -> executables/fceugx-gc.dol
-make -f Makefile.wiiu -j3    # Wii U    -> executables/fceugx-wiiu.wuhb
-make -f Makefile.switch -j3  # Switch   -> executables/fceugx-switch.nro
+make wii -j3     # Wii      -> executables/fceugx-wii.dol
+make gc -j3      # GameCube -> executables/fceugx-gc.dol
+make wiiu -j3    # Wii U    -> executables/fceugx-wiiu.wuhb
+make switch -j3  # Switch   -> executables/fceugx-switch.nro
 ```
 
 Besides the libgui dependencies, FCE Ultra GX also needs `mxml`. On GameCube, Wii
@@ -677,8 +675,8 @@ If your distribution has no `libsdl3-dev` package, leave it out and build SDL3 f
 ```sh
 git clone https://github.com/dborth/fceugx.git
 cd fceugx
-make -f Makefile.linux -j3   # Linux    -> fceugx-linux
-./fceugx-linux
+make linux -j3   # Linux    -> executables/fceugx-linux
+./executables/fceugx-linux
 ```
 
 The released Linux build is made in the Steam Linux Runtime 4.0 SDK container, with SDL3, Tremor and mxml packaged in `lib/` beside the binary.

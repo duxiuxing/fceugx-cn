@@ -25,6 +25,9 @@ msgstr "Detectar automáticamente"
 msgid "Automatic (Recommended)"
 msgstr "Automático (Recomendado)"
 
+msgid "Automatic: %s"
+msgstr "Automático: %s"
+
 msgid "Back"
 msgstr "Atrás"
 
@@ -156,6 +159,9 @@ msgstr "Acción al Salir"
 
 msgid "Failed to connect to network share."
 msgstr "No se pudo conectar a la red compartida."
+
+msgid "Follows the game that is loaded."
+msgstr "Se ajusta al juego cargado."
 
 msgid "Font file is too large!"
 msgstr "¡El archivo de fuente es demasiado grande!"
@@ -643,8 +649,8 @@ msgstr ""
 msgid "All 99 snapshot slots are in use. Delete one to make room."
 msgstr "Los 99 espacios de instantáneas están ocupados. Elimine uno para hacer sitio."
 
-msgid "Aspect Ratio Correction"
-msgstr "Corrección de relación de aspecto"
+msgid "Aspect Ratio"
+msgstr "Relación de aspecto"
 
 msgid "Auto Snapshot"
 msgstr "Instantánea automática"
@@ -665,7 +671,7 @@ msgid "Buttons"
 msgstr "Botones"
 
 msgid "CONTROLLER"
-msgstr ""
+msgstr "MANDO"
 
 msgid "Cancelling..."
 msgstr "Cancelando..."
@@ -1323,3 +1329,45 @@ msgstr "¡El archivo ROM comprimido es demasiado grande para descomprimirlo!"
 
 msgid "Unsupported file size!"
 msgstr "¡Tamaño de archivo no soportado!"
+
+msgid "Players"
+msgstr "Jugadores"
+
+msgid "Done"
+msgstr "Listo"
+
+msgid "Player 1"
+msgstr "Jugador 1"
+
+msgid "Player 2"
+msgstr "Jugador 2"
+
+msgid "Player 3"
+msgstr "Jugador 3"
+
+msgid "Player 4"
+msgstr "Jugador 4"
+
+msgid "Not playing"
+msgstr "Sin jugar"
+
+msgid "Players 3 and 4 need the Four Score."
+msgstr "Los jugadores 3 y 4 necesitan el Four Score."
+
+msgid "Turn on"
+msgstr "Activar"
+
+msgid "Stretch to Fit"
+msgstr "Rellenar"
+
+msgid "Square Pixels"
+msgstr "Píxeles cuadrados"
+
+msgid "Pixel Perfect"
+msgstr "Píxel perfecto"
+
+msgid "Original"
+msgstr "Original"
+
+msgid "TV Shape"
+msgstr "Formato del televisor"

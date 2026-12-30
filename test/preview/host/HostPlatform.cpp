@@ -6,6 +6,7 @@
  *   PREVIEW_SCRIPT  script to run (see README.md)
  *   PREVIEW_OUT     folder for the PNGs (default "out")
  *   PREVIEW_SCALE   pixels per design unit (default 1.5)
+ *   PREVIEW_SD      1: the art is the SD set, one pixel per design unit (make SD=1)
  *   PREVIEW_WIDE    1 for a 16:9 screen
  ***************************************************************************/
 #include <png.h>
@@ -30,6 +31,7 @@
 
 // controllers connected in the preview (the "pads" script command)
 static int padCount = 1;
+static uint32_t padBattery = 0; // percent, from the "battery" command; 0 reports none
 
 namespace {
 
@@ -302,6 +304,7 @@ void LoadScript(const char * path)
 			continue;
 		if(cmd == "wait") { int n = 1; in >> n; frames(n, 0); }
 		else if(cmd == "pads") { in >> padCount; frames(4, 0); }
+		else if(cmd == "battery") { in >> padBattery; frames(4, 0); }
 		else if(cmd == "press")
 		{
 			int times = 1;
@@ -470,6 +473,7 @@ class HostInput : public InputDriver
 #endif
 			data.stickX = data.hw_stickX[hw] = current.stickX;
 			data.stickY = data.hw_stickY[hw] = current.stickY;
+			data.hw_battery_level[hw] = padBattery;
 			data.validPointer = current.pointer;
 			data.cursor_x = current.x;
 			data.cursor_y = current.y;
@@ -480,6 +484,7 @@ class HostInput : public InputDriver
 					if(i > 0 && i < padCount)
 					{
 						other.hw_connected[INPUT_HW_GAMEPAD] = true;
+						other.hw_battery_level[INPUT_HW_GAMEPAD] = padBattery;
 #ifdef HOST_EMULATOR
 						other.external_pad = true;
 #endif
@@ -500,6 +505,8 @@ class HostInput : public InputDriver
 void HostPlatform::init(const PlatformConfig& config)
 {
 	this->config = config;
+	if(atoi(Env("PREVIEW_SD", "0")))
+		this->config.assetScale = 1.0f;
 	mkdir(Env("PREVIEW_OUT", "out"), 0777);
 	signal(SIGALRM, Watchdog);
 	alarm(20);

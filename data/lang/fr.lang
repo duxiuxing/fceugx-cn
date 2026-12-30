@@ -25,6 +25,9 @@ msgstr "Détection auto"
 msgid "Automatic (Recommended)"
 msgstr "Automatique (recommandé)"
 
+msgid "Automatic: %s"
+msgstr "Automatique : %s"
+
 msgid "B (Rapid)"
 msgstr "B (rapide)"
 
@@ -102,6 +105,9 @@ msgstr "Désactivé"
 
 msgid "Drive not found!"
 msgstr "Lecteur introuvable !"
+
+msgid "Follows the game that is loaded."
+msgstr "S’adapte au jeu chargé."
 
 msgid "Gamepad"
 msgstr "Manette"
@@ -550,8 +556,8 @@ msgstr ""
 msgid "All 99 snapshot slots are in use. Delete one to make room."
 msgstr "Les 99 emplacements de sauvegarde d'état sont utilisés. Supprimez-en un pour faire de la place."
 
-msgid "Aspect Ratio Correction"
-msgstr "Correction du format d'image"
+msgid "Aspect Ratio"
+msgstr "Format d'image"
 
 msgid "Auto"
 msgstr "Auto"
@@ -578,7 +584,7 @@ msgid "Buttons"
 msgstr "Boutons"
 
 msgid "CONTROLLER"
-msgstr ""
+msgstr "MANETTE"
 
 msgid "Cancelling..."
 msgstr "Annulation..."
@@ -1323,3 +1329,45 @@ msgstr "Le fichier ROM compressé est trop volumineux pour être décompressé !
 
 msgid "Unsupported file size!"
 msgstr "Taille de fichier non prise en charge !"
+
+msgid "Players"
+msgstr "Joueurs"
+
+msgid "Done"
+msgstr "Terminé"
+
+msgid "Player 1"
+msgstr "Joueur 1"
+
+msgid "Player 2"
+msgstr "Joueur 2"
+
+msgid "Player 3"
+msgstr "Joueur 3"
+
+msgid "Player 4"
+msgstr "Joueur 4"
+
+msgid "Not playing"
+msgstr "Ne jouent pas"
+
+msgid "Players 3 and 4 need the Four Score."
+msgstr "Les joueurs 3 et 4 ont besoin du Four Score."
+
+msgid "Turn on"
+msgstr "Activer"
+
+msgid "Stretch to Fit"
+msgstr "Étirer au ratio de l'écran"
+
+msgid "Square Pixels"
+msgstr "Pixels carrés"
+
+msgid "Pixel Perfect"
+msgstr "Pixel parfait"
+
+msgid "Original"
+msgstr "Original"
+
+msgid "TV Shape"
+msgstr "Format du téléviseur"

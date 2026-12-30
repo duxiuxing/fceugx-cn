@@ -7,6 +7,7 @@ sh host/setup.sh            # once (Debian / Ubuntu)
 make                        # every script in scripts/, 4:3   -> out/<script>/*.png
 make WIDE=1                 # 16:9                            -> out-wide/<script>/*.png
 make shots SCRIPT=game      # one script
+make SD=1                   # the SD art (GameCube, Wii)  -> out-sd/, out-sd-wide/
 make SAN=1                  # with address and undefined-behaviour sanitizers
 ```
 
@@ -15,7 +16,8 @@ Run these from `test/preview`.
 ## What is real and what is not
 
 Real: the menus, widgets, libgui (layout, text, triggers, input repeat), preferences, file browser,
-the SDL build's thread and filesystem drivers, and the HD (`images_hd`) assets and translations.
+the SDL build's thread and filesystem drivers, the assets (HD `images_hd`, or SD `images` with `SD=1`) and
+translations.
 
 Replaced: video (a software renderer, `HostPlatform.cpp`), input (the script), audio (silent), and in
 the emulators the core and the emulator video and audio drivers (`emulator.cpp`). A "game" is a blank
@@ -24,7 +26,7 @@ backdrop, so ROM files are only names.
 So it shows layout, alignment, clipping, focus and navigation, and catches logic and memory errors in
 that code. It does not show: GX / GX2 / deko3d / SDL_GPU rendering differences (filtering, rounding),
 options compiled only for a console (`#ifdef HW_RVL`, `__WIIU__`, `__SWITCH__`: the preview takes the
-`__linux__` branches), SD-resolution assets, sound, rumble or timing on hardware.
+`__linux__` branches, also with `SD=1`), sound, rumble or timing on hardware.
 
 ## Scripts
 
@@ -37,6 +39,7 @@ as `$HOME`. The script's end quits.
 | `press <button> [times]` | taps: `a b x y 1 2 up down left right plus minus home l r zl zr` |
 | `hold <button> <frames>` | holds it, for repeat and scrolling |
 | `stick <x> <y> <frames>` | holds the left analog stick (-1 to 1, y up), then lets go |
+| `battery <percent>` | the battery level every connected controller reports (0, the start, reports none) |
 | `point <x> <y>` / `nopoint` | shows or removes the pointer |
 | `click <x> <y>` | points and presses A |
 | `snap <name>` | saves the frame as `<name>.png` |

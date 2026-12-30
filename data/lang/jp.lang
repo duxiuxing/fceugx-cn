@@ -22,6 +22,9 @@ msgstr "自動"
 msgid "Automatic (Recommended)"
 msgstr "自動(おすすめ)"
 
+msgid "Automatic: %s"
+msgstr "自動: %s"
+
 msgid "B (Rapid)"
 msgstr "B (連打)"
 
@@ -150,6 +153,9 @@ msgstr "disksys.romが見つかりません"
 
 msgid "Fire"
 msgstr "ファイア"
+
+msgid "Follows the game that is loaded."
+msgstr "読み込んだゲームに合わせます。"
 
 msgid "French"
 msgstr "フランス語"
@@ -592,8 +598,8 @@ msgstr "アートワーク"
 msgid "Artwork Folder"
 msgstr "アートワークフォルダ"
 
-msgid "Aspect Ratio Correction"
-msgstr "アスペクト比補正"
+msgid "Aspect Ratio"
+msgstr "アスペクト比"
 
 msgid "Auto Snapshot"
 msgstr "自動中断データ"
@@ -1323,3 +1329,45 @@ msgstr "圧縮されたROMが大きすぎて展開できません"
 
 msgid "Unsupported file size!"
 msgstr "未対応のファイルサイズです"
+
+msgid "Players"
+msgstr "プレイヤー"
+
+msgid "Done"
+msgstr "完了"
+
+msgid "Player 1"
+msgstr "プレイヤー1"
+
+msgid "Player 2"
+msgstr "プレイヤー2"
+
+msgid "Player 3"
+msgstr "プレイヤー3"
+
+msgid "Player 4"
+msgstr "プレイヤー4"
+
+msgid "Not playing"
+msgstr "不参加"
+
+msgid "Players 3 and 4 need the Four Score."
+msgstr "プレイヤー3と4にはFour Scoreが必要です。"
+
+msgid "Turn on"
+msgstr "オンにする"
+
+msgid "Stretch to Fit"
+msgstr "適するよう伸縮"
+
+msgid "Square Pixels"
+msgstr "正方形ピクセル"
+
+msgid "Pixel Perfect"
+msgstr "ピクセルパーフェクト"
+
+msgid "Original"
+msgstr "オリジナル"
+
+msgid "TV Shape"
+msgstr "テレビの形"

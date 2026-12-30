@@ -22,6 +22,9 @@ msgstr "Automático"
 msgid "Automatic (Recommended)"
 msgstr "Automático (Recomendado)"
 
+msgid "Automatic: %s"
+msgstr "Automático: %s"
+
 msgid "B (Rapid)"
 msgstr "B (Rápido)"
 
@@ -150,6 +153,9 @@ msgstr "Ficheiro de BIOS de FDS (Famicom Disk System) não encontrado!"
 
 msgid "Fire"
 msgstr "Fogo"
+
+msgid "Follows the game that is loaded."
+msgstr "Acompanha o jogo carregado."
 
 msgid "French"
 msgstr "Francês"
@@ -583,8 +589,8 @@ msgstr ""
 msgid "Artwork Folder"
 msgstr "Pasta de ilustrações"
 
-msgid "Aspect Ratio Correction"
-msgstr "Correção da proporção de ecrã"
+msgid "Aspect Ratio"
+msgstr "Proporção de ecrã"
 
 msgid "Auto Snapshot"
 msgstr "Snapshot automático"
@@ -608,7 +614,7 @@ msgid "Buttons"
 msgstr "Botões"
 
 msgid "CONTROLLER"
-msgstr ""
+msgstr "COMANDO"
 
 msgid "Cancelling..."
 msgstr "A cancelar..."
@@ -1323,3 +1329,45 @@ msgstr "O ficheiro ROM comprimido é demasiado grande para descomprimir!"
 
 msgid "Unsupported file size!"
 msgstr "Tamanho de ficheiro não suportado!"
+
+msgid "Players"
+msgstr "Jogadores"
+
+msgid "Done"
+msgstr "Concluído"
+
+msgid "Player 1"
+msgstr "Jogador 1"
+
+msgid "Player 2"
+msgstr "Jogador 2"
+
+msgid "Player 3"
+msgstr "Jogador 3"
+
+msgid "Player 4"
+msgstr "Jogador 4"
+
+msgid "Not playing"
+msgstr "Sem jogar"
+
+msgid "Players 3 and 4 need the Four Score."
+msgstr "Os jogadores 3 e 4 precisam do Four Score."
+
+msgid "Turn on"
+msgstr "Ligar"
+
+msgid "Stretch to Fit"
+msgstr "Esticar para Caber"
+
+msgid "Square Pixels"
+msgstr "Píxeis quadrados"
+
+msgid "Pixel Perfect"
+msgstr "Píxel perfeito"
+
+msgid "Original"
+msgstr "Original"
+
+msgid "TV Shape"
+msgstr "Formato da TV"

@@ -255,10 +255,11 @@ struct Menu {
 		logoTxt(APPVERSION, 18, (PixelColor){255, 255, 255, 255}),
 		btnLogo(logoImg.getWidth(), logoImg.getHeight())
 	{
-		logoTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
+		logoTxt.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP); // just above the art's last letters, ending where they do
+		logoTxt.setPosition(1 - MENU_LOGO_INSET, platform->getConfig().assetScale > 1.0f ? MENU_VERSION_Y_HD : MENU_VERSION_Y_SD);
 
 		btnLogo.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-		btnLogo.setPosition(-50, 24);
+		btnLogo.setPosition(-MENU_LOGO_RIGHT, listLogoY());
 		btnLogo.setImage(&logoImg);
 		btnLogo.setImageOver(&logoImgOver);
 		btnLogo.setLabel(&logoTxt);
@@ -269,6 +270,16 @@ struct Menu {
 		mainWindow.append(&bgBottomImg);
 		mainWindow.append(&btnLogo);
 	}
+
+	// The logo's art ends MENU_LOGO_INSET inside its image, in both sets: it is placed so that the art ends level
+	// with what shares its line. In HD the top has to stay a multiple of 4 (9 pixels at 1080p) to be drawn pixel
+	// for pixel, which the image heights and these two lines do.
+
+	//!Main menu pages: level with the bottom of the game list's Browse / Favorites / Recent bar
+	int listLogoY() { return MENU_GAMELIST_TABS_Y + MODE_TABS_H + MENU_LOGO_INSET - logoImg.getHeight(); }
+
+	//!Game menu pages, from the bottom edge (ALIGN_V::BOTTOM): level with the bottom of the Main Menu button's face
+	int gameLogoOffsetY() { return MENU_SETTINGS_BTN_Y - MENU_BTN_OUTLINE + MENU_LOGO_INSET; }
 };
 
 void ProgressOverlayState::update() {
@@ -1307,11 +1318,11 @@ static void BuildListContext(char * text, size_t textSize, int * position, int *
 struct ListPageLayout
 {
 	//!\param logoRight How far the logo's right edge is from the screen's: where the page's content ends
-	ListPageLayout(int logoRight = MENU_GAMELIST_LOGO_RIGHT)
+	ListPageLayout(int logoRight = MENU_LOGO_RIGHT)
 	{
 		menu->bgTopImg.setBarHeight(MENU_LIST_BAR_TOP_H, true);
 		menu->bgBottomImg.setBarHeight(MENU_LIST_BAR_BOTTOM_H, true);
-		menu->btnLogo.setPosition(-logoRight, MENU_GAMELIST_LOGO_Y);
+		menu->btnLogo.setPosition(-logoRight, menu->listLogoY());
 	}
 
 	~ListPageLayout()
@@ -1319,7 +1330,7 @@ struct ListPageLayout
 		if(!menu) return;
 		menu->bgTopImg.setBarHeight(MENU_BAR_TOP_H, false);
 		menu->bgBottomImg.setBarHeight(MENU_BAR_BOTTOM_H, false);
-		menu->btnLogo.setPosition(-50, 24);
+		menu->btnLogo.setPosition(-MENU_LOGO_RIGHT, menu->listLogoY());
 	}
 };
 
@@ -1452,7 +1463,7 @@ static int MenuGameSelection()
 #endif
 
 	menu->btnLogo.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	menu->btnLogo.setPosition(-MENU_GAMELIST_LOGO_RIGHT, MENU_GAMELIST_LOGO_Y);
+	menu->btnLogo.setPosition(-MENU_LOGO_RIGHT, menu->listLogoY());
 	menu->mainWindow.appendWithAutoRemove(&tabs);
 	menu->mainWindow.appendWithAutoRemove(&gameBrowser);
 	menu->mainWindow.appendWithAutoRemove(&emptyFavorites);
@@ -1831,7 +1842,7 @@ static int MenuGame()
 	{
 		enterSound->play();
 		menu->btnLogo.setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-		menu->btnLogo.setPosition(-50, -40);
+		menu->btnLogo.setPosition(-MENU_LOGO_RIGHT, menu->gameLogoOffsetY());
 		menu->bgTopImg.setEffect(EFFECT::SLIDE_TOP | EFFECT::SLIDE_IN, 35);
 		menu->bgBottomImg.setEffect(EFFECT::SLIDE_BOTTOM | EFFECT::SLIDE_IN, 35);
 		menu->btnLogo.setEffect(EFFECT::SLIDE_BOTTOM | EFFECT::SLIDE_IN, 35);
@@ -1905,7 +1916,13 @@ static int MenuGame()
 		-row2Left - gameSettingsW / 2, 280);
 
 	GuiImageData iconMainMenu(EmuSettings.autoloadGame ? icon_exit_png : icon_home_png);
-	MenuCompactButton mainmenuBtn(EmuSettings.autoloadGame ? "Exit" : "Main Menu", &iconMainMenu, ALIGN_H::CENTRE, ALIGN_V::BOTTOM, 0, MENU_SETTINGS_BTN_Y);
+	#ifdef HW_DOL
+	const int mainmenuX = 0; // no controller strip to make way for
+	#else
+	// on a 4:3 screen it makes way for the controller strip and its arrows
+	const int mainmenuX = platform->getVideo()->getScreenWidth() < 700 ? 16 : 0;
+	#endif
+	MenuCompactButton mainmenuBtn(EmuSettings.autoloadGame ? "Exit" : "Main Menu", &iconMainMenu, ALIGN_H::CENTRE, ALIGN_V::BOTTOM, mainmenuX, MENU_SETTINGS_BTN_Y);
 
 	GuiImageData iconClose(icon_close_png);
 	MenuCompactButton closeBtn("Close", &iconClose, ALIGN_H::RIGHT, ALIGN_V::TOP, -MENU_SETTINGS_EDGE, MENU_CLOSE_BTN_Y, &trigHome);
@@ -1926,7 +1943,7 @@ static int MenuGame()
 	w.append(&gameSettingsBtn);
 		
 	#ifndef HW_DOL
-	controllerStatus.setPlaces(GameProfile_PlayersSetup().places);
+	controllerStatus.setSetup(GameProfile_PlayersSetup());
 	controllerStatus.update();
 	controllerStatus.appendTo(w);
 	#endif
@@ -1937,7 +1954,7 @@ static int MenuGame()
 	ui.attachTo(w);
 
 	menu->btnLogo.setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-	menu->btnLogo.setPosition(-50, -40);
+	menu->btnLogo.setPosition(-MENU_LOGO_RIGHT, menu->gameLogoOffsetY());
 	menu->mainWindow.appendWithAutoRemove(&w);
 
 	// Opening from the game: Saves, the usual reason to open this menu. Coming back from one of its pages:
@@ -1972,7 +1989,7 @@ static int MenuGame()
 		if(!UpdateGui()) return MENU_EXIT;
 
 		#ifndef HW_DOL
-		controllerStatus.setPlaces(GameProfile_PlayersSetup().places);
+		controllerStatus.setSetup(GameProfile_PlayersSetup());
 		controllerStatus.update();
 		#endif
 
@@ -2042,7 +2059,7 @@ static int MenuGame()
 		{
 			if(RunPlayersPanel(GameProfile_PlayersSetup(), controllerStatus))
 				GameProfile_ApplyAction();
-			controllerStatus.setPlaces(GameProfile_PlayersSetup().places);
+			controllerStatus.setSetup(GameProfile_PlayersSetup());
 			SelectButton(w, controllerStatus.button());
 		}
 #endif
@@ -3831,6 +3848,43 @@ static int MenuSettingsGeneralMappings()
 }
 
 /****************************************************************************
+ * Aspect Ratio
+ ***************************************************************************/
+//! The choice in effect, which can differ from the stored one on GameCube / Wii
+static int ShownAspectRatio()
+{
+	const int value = EmuSettings.videoAspectRatioCorrection;
+#if defined(HW_RVL) || defined(HW_DOL)
+	// 240p only has the original picture or a stretched one
+	if (EmuSettings.videoMode == VIDEOMODE_ORIGINAL_240P)
+		return value == VIDEO_ASPECT_RATIO_STRETCH ? value : VIDEO_ASPECT_RATIO_4_3;
+	// VI resamples horizontally, so there is no pixel-perfect output
+	if (value == VIDEO_ASPECT_RATIO_PIXEL_PERFECT)
+		return VIDEO_ASPECT_RATIO_SQUARE;
+#endif
+	return value;
+}
+
+static void StepAspectRatio(int dir)
+{
+	// The order the choices are offered in, which is not the order of their stored values
+	static const int order[] = { VIDEO_ASPECT_RATIO_STRETCH, VIDEO_ASPECT_RATIO_4_3,
+		VIDEO_ASPECT_RATIO_SQUARE, VIDEO_ASPECT_RATIO_PIXEL_PERFECT };
+#if defined(HW_RVL) || defined(HW_DOL)
+	const int count = EmuSettings.videoMode == VIDEOMODE_ORIGINAL_240P ? 2 : 3;
+#else
+	const int count = 4;
+#endif
+
+	int index = 0;
+	while (index < count - 1 && order[index] != ShownAspectRatio())
+		++index;
+
+	StepSetting(index, dir, count);
+	EmuSettings.videoAspectRatioCorrection = order[index];
+}
+
+/****************************************************************************
  * MenuSettingsVideo
  ***************************************************************************/
 static int MenuSettingsVideo()
@@ -3847,7 +3901,12 @@ static int MenuSettingsVideo()
 #else
 	options.name[i++][0] = 0; // Output Mode is GameCube / Wii only
 #endif
-	sprintf(options.name[i++], "Aspect Ratio Correction");
+	sprintf(options.name[i++], "Aspect Ratio");
+#ifdef HW_DOL
+	sprintf(options.name[i++], "TV Shape");
+#else
+	options.name[i++][0] = 0; // TV Shape is GameCube only
+#endif
 	sprintf(options.name[i++], "Cropping");
 	sprintf(options.name[i++], "Palette");
 	sprintf(options.name[i++], "Bilinear Filtering");
@@ -3904,40 +3963,46 @@ static int MenuSettingsVideo()
 				break;
 
 			case 1:
-				StepSetting(EmuSettings.videoAspectRatioCorrection, dir, VIDEO_ASPECT_RATIO_CORRECTION_LENGTH);
+				StepAspectRatio(dir);
 				break;
 
+#ifdef HW_DOL
 			case 2:
+				StepSetting(EmuSettings.tvShape, dir, TV_SHAPE_LENGTH);
+				break;
+#endif
+
+			case 3:
 				StepSetting(EmuSettings.hideOverscan, dir, HIDEOVERSCAN_LENGTH);
 				break;
 
-			case 3:
+			case 4:
 				StepSetting(EmuSettings.currentPalette, dir, MAXPAL + 1);
 				break;
 
-			case 4:
+			case 5:
 				EmuSettings.videoBilinearFilter = !EmuSettings.videoBilinearFilter;
 				break;
 
-			case 5:
+			case 6:
 				StepSetting(EmuSettings.videoHardwareSoften, dir, VIDEO_HW_SOFTEN_LENGTH);
 				break;
 
 #if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
-			case 6:
+			case 7:
 				StepSetting(EmuSettings.videoUpscalingFilter, dir, NUM_UPSCALE_FILTERS);
 				break;
 #endif
 
-			case 7:
+			case 8:
 				EmuSettings.videoScanlines = !EmuSettings.videoScanlines;
 				break;
 
-			case 8:
+			case 9:
 				if(!step) ScreenZoomWindow();
 				break;
 
-			case 9:
+			case 10:
 				if(!step) ScreenPositionWindow();
 				break;
 		}
@@ -3962,49 +4027,64 @@ static int MenuSettingsVideo()
 					sprintf (options.value[0], "Original (240p)"); break;
 			}
 
-			switch(EmuSettings.videoAspectRatioCorrection)
+			switch(ShownAspectRatio())
 			{
-				case VIDEO_ASPECT_RATIO_CORRECTION_NONE:
-					sprintf (options.value[1], "None"); break;
-				case VIDEO_ASPECT_RATIO_CORRECTION_16_9:
-					sprintf (options.value[1], "16:9"); break;
+				case VIDEO_ASPECT_RATIO_STRETCH:
+					sprintf (options.value[1], "Stretch to Fit"); break;
+				case VIDEO_ASPECT_RATIO_4_3:
+#if defined(HW_RVL) || defined(HW_DOL)
+					// The 240p modes keep the original console's own shape
+					if (EmuSettings.videoMode == VIDEOMODE_ORIGINAL_240P)
+						sprintf (options.value[1], "Original");
+					else
+#endif
+					sprintf (options.value[1], "4:3");
+					break;
+				case VIDEO_ASPECT_RATIO_SQUARE:
+					sprintf (options.value[1], "Square Pixels"); break;
+				case VIDEO_ASPECT_RATIO_PIXEL_PERFECT:
+					sprintf (options.value[1], "Pixel Perfect"); break;
 			}
+
+#ifdef HW_DOL
+			sprintf (options.value[2], "%s", EmuSettings.tvShape == TV_SHAPE_16_9 ? "16:9" : "4:3");
+#endif
 
 			switch(EmuSettings.hideOverscan)
 			{
-				case HIDEOVERSCAN_OFF: sprintf (options.value[2], "Off"); break;
-				case HIDEOVERSCAN_VERTICAL: sprintf (options.value[2], "Vertical"); break;
-				case HIDEOVERSCAN_HORIZONTAL: sprintf (options.value[2], "Horizontal"); break;
-				case HIDEOVERSCAN_BOTH: sprintf (options.value[2], "Both"); break;
+				case HIDEOVERSCAN_OFF: sprintf (options.value[3], "Off"); break;
+				case HIDEOVERSCAN_VERTICAL: sprintf (options.value[3], "Vertical"); break;
+				case HIDEOVERSCAN_HORIZONTAL: sprintf (options.value[3], "Horizontal"); break;
+				case HIDEOVERSCAN_BOTH: sprintf (options.value[3], "Both"); break;
 			}
 
-			sprintf (options.value[3], "%s", EmuSettings.currentPalette ? palettes[EmuSettings.currentPalette-1].desc : "Default");
+			sprintf (options.value[4], "%s", EmuSettings.currentPalette ? palettes[EmuSettings.currentPalette-1].desc : "Default");
 
 #if defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 			if (EmuSettings.videoUpscalingFilter == UPSCALE_SHARP_BILINEAR)
-				sprintf (options.value[4], "N/A"); // Sharp Bilinear does its own filtering
+				sprintf (options.value[5], "N/A"); // Sharp Bilinear does its own filtering
 			else
 #endif
-			sprintf (options.value[4], "%s", EmuSettings.videoBilinearFilter ? "On" : "Off");
+			sprintf (options.value[5], "%s", EmuSettings.videoBilinearFilter ? "On" : "Off");
 
 			switch(EmuSettings.videoHardwareSoften)
 			{
 				case VIDEO_HW_SOFTEN_OFF:
-					sprintf (options.value[5], "Off"); break;
+					sprintf (options.value[6], "Off"); break;
 				case VIDEO_HW_SOFTEN_AUTO:
-					sprintf (options.value[5], "Auto"); break;
+					sprintf (options.value[6], "Auto"); break;
 				case VIDEO_HW_SOFTEN_SHARP:
-					sprintf (options.value[5], "Sharp"); break;
+					sprintf (options.value[6], "Sharp"); break;
 				case VIDEO_HW_SOFTEN_SOFT:
-					sprintf (options.value[5], "Soft"); break;
+					sprintf (options.value[6], "Soft"); break;
 			}
 
 #if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
-			sprintf (options.value[6], "%s", GetUpscaleFilterName(EmuSettings.videoUpscalingFilter));
+			sprintf (options.value[7], "%s", GetUpscaleFilterName(EmuSettings.videoUpscalingFilter));
 #endif
-			sprintf (options.value[7], "%s", EmuSettings.videoScanlines ? "On" : "Off");
-			sprintf (options.value[8], "%.2f%%, %.2f%%", EmuSettings.videoZoomHor*100, EmuSettings.videoZoomVert*100);
-			sprintf (options.value[9], "%d, %d", EmuSettings.videoXshift, EmuSettings.videoYshift);
+			sprintf (options.value[8], "%s", EmuSettings.videoScanlines ? "On" : "Off");
+			sprintf (options.value[9], "%.2f%%, %.2f%%", EmuSettings.videoZoomHor*100, EmuSettings.videoZoomVert*100);
+			sprintf (options.value[10], "%d, %d", EmuSettings.videoXshift, EmuSettings.videoYshift);
 
 			optionBrowser.triggerUpdate();
 		}

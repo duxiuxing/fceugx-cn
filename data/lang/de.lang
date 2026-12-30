@@ -19,6 +19,9 @@ msgstr "Auto. feststellen"
 msgid "Automatic (Recommended)"
 msgstr "Automatisch (Empfohlen)"
 
+msgid "Automatic: %s"
+msgstr "Automatisch: %s"
+
 msgid "B (Rapid)"
 msgstr "B (Turbo)"
 
@@ -147,6 +150,9 @@ msgstr "FDS BIOS Datei nicht gefunden!"
 
 msgid "Fire"
 msgstr "Schießen"
+
+msgid "Follows the game that is loaded."
+msgstr "Richtet sich nach dem geladenen Spiel."
 
 msgid "French"
 msgstr "Französich"
@@ -565,8 +571,8 @@ msgstr ""
 msgid "Artwork Folder"
 msgstr "Ordner f. Artwork"
 
-msgid "Aspect Ratio Correction"
-msgstr "Seitenverhältnis-Korrektur"
+msgid "Aspect Ratio"
+msgstr "Seitenverhältnis"
 
 msgid "Auto Snapshot"
 msgstr "Auto-Schnappschuss"
@@ -1323,3 +1329,45 @@ msgstr "Die komprimierte ROM Datei ist zu groß zum Entpacken!"
 
 msgid "Unsupported file size!"
 msgstr "Nicht unterstützte Dateigröße!"
+
+msgid "Players"
+msgstr "Spieler"
+
+msgid "Done"
+msgstr "Fertig"
+
+msgid "Player 1"
+msgstr "Spieler 1"
+
+msgid "Player 2"
+msgstr "Spieler 2"
+
+msgid "Player 3"
+msgstr "Spieler 3"
+
+msgid "Player 4"
+msgstr "Spieler 4"
+
+msgid "Not playing"
+msgstr "Spielt nicht mit"
+
+msgid "Players 3 and 4 need the Four Score."
+msgstr "Für Spieler 3 und 4 wird der Four Score benötigt."
+
+msgid "Turn on"
+msgstr "Einschalten"
+
+msgid "Stretch to Fit"
+msgstr "Strecken zum Einpassen"
+
+msgid "Square Pixels"
+msgstr "Quadratische Pixel"
+
+msgid "Pixel Perfect"
+msgstr "Pixelgenau"
+
+msgid "Original"
+msgstr "Original"
+
+msgid "TV Shape"
+msgstr "TV-Format"

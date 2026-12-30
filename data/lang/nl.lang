@@ -19,6 +19,9 @@ msgstr "Automatisch Detecteren"
 msgid "Automatic (Recommended)"
 msgstr "Automatisch (Aanbevolen)"
 
+msgid "Automatic: %s"
+msgstr "Automatisch: %s"
+
 msgid "B (Rapid)"
 msgstr "B (Snel)"
 
@@ -147,6 +150,9 @@ msgstr "FDS BIOS bestand kan niet gevonden worden!"
 
 msgid "Fire"
 msgstr "Vuren"
+
+msgid "Follows the game that is loaded."
+msgstr "Volgt het geladen spel."
 
 msgid "French"
 msgstr "Frans"
@@ -550,8 +556,8 @@ msgstr "Artwork"
 msgid "Artwork Folder"
 msgstr "Artwork-map"
 
-msgid "Aspect Ratio Correction"
-msgstr "Correctie beeldverhouding"
+msgid "Aspect Ratio"
+msgstr "Beeldverhouding"
 
 msgid "Auto Snapshot"
 msgstr "Auto-snapshot"
@@ -1323,3 +1329,45 @@ msgstr "Het gecomprimeerde ROM bestand is te groot om uit te pakken!"
 
 msgid "Unsupported file size!"
 msgstr "Bestandsgrootte niet ondersteund!"
+
+msgid "Players"
+msgstr "Spelers"
+
+msgid "Done"
+msgstr "Gereed"
+
+msgid "Player 1"
+msgstr "Speler 1"
+
+msgid "Player 2"
+msgstr "Speler 2"
+
+msgid "Player 3"
+msgstr "Speler 3"
+
+msgid "Player 4"
+msgstr "Speler 4"
+
+msgid "Not playing"
+msgstr "Speelt niet mee"
+
+msgid "Players 3 and 4 need the Four Score."
+msgstr "Voor spelers 3 en 4 is de Four Score nodig."
+
+msgid "Turn on"
+msgstr "Inschakelen"
+
+msgid "Stretch to Fit"
+msgstr "Uitrekken tot passend"
+
+msgid "Square Pixels"
+msgstr "Vierkante pixels"
+
+msgid "Pixel Perfect"
+msgstr "Pixelperfect"
+
+msgid "Original"
+msgstr "Origineel"
+
+msgid "TV Shape"
+msgstr "Tv-formaat"

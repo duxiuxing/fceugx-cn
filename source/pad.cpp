@@ -12,6 +12,7 @@
 #include "fceusupport.h"
 #include "pad.h"
 #include "playerseats.h"
+#include "gameprofile.h"
 #include "menu/menu.h"
 #include "videosupport.h"
 #include "filebrowser.h"
@@ -27,6 +28,11 @@
 #define RAPID_B			512
 
 int playerMapping[4] = {0,1,2,3};
+
+// An FDS disk switch in progress: eject, then select the next side and insert it, with the game given time to see each
+enum class FdsSwitch { IDLE, EJECT, INSERT, SETTLE };
+static FdsSwitch fdsSwitch = FdsSwitch::IDLE;
+static int fdsSwitchFrames = 0; // emulated frames spent in the current step
 
 static uint32 JSReturn = 0;
 void *InputDPR;
@@ -418,24 +424,11 @@ static void UpdateCursorPosition(int chan)
 
 extern int rapidAlternator;
 
-static unsigned char DecodeJoy(unsigned short chan)
+//!Whether this channel's Zapper buttons were used, after passing them and the aim on to the Zapper
+static bool DecodeZapper(unsigned short chan)
 {
-	if (!controller[chan]) return 0;
+	if (!controller[chan]) return false;
 	const InputPadData& pad = controller[chan]->getPadData();
-	unsigned char J = 0;
-
-	// Unified Stick to D-Pad translation. Not for a single Joy-Con: its stick is its D-pad, so it goes
-	// through the button mapping like one
-	if (!pad.hw_connected[INPUT_HW_SWITCH_JOYCON_L] && !pad.hw_connected[INPUT_HW_SWITCH_JOYCON_R])
-	{
-		float sensitivity = (float)ANALOG_SENSITIVITY / 128.0f;
-
-		if (pad.stickY > sensitivity) J |= JOY_UP;
-		else if (pad.stickY < -sensitivity) J |= JOY_DOWN;
-		if (pad.stickX < -sensitivity) J |= JOY_LEFT;
-		else if (pad.stickX > sensitivity) J |= JOY_RIGHT;
-	}
-
 	bool zapper_triggered = false;
 
 	// Zapper Logic
@@ -493,6 +486,26 @@ static unsigned char DecodeJoy(unsigned short chan)
 		}
 	}
 
+	return zapper_triggered;
+}
+
+//!What the hardware in `pad` holds, as an NES pad
+static unsigned char DecodeJoy(const InputPadData& pad, bool zapper_triggered)
+{
+	unsigned char J = 0;
+
+	// Unified Stick to D-Pad translation. Not for a single Joy-Con: its stick is its D-pad, so it goes
+	// through the button mapping like one
+	if (!pad.hw_connected[INPUT_HW_SWITCH_JOYCON_L] && !pad.hw_connected[INPUT_HW_SWITCH_JOYCON_R])
+	{
+		float sensitivity = (float)ANALOG_SENSITIVITY / 128.0f;
+
+		if (pad.stickY > sensitivity) J |= JOY_UP;
+		else if (pad.stickY < -sensitivity) J |= JOY_DOWN;
+		if (pad.stickX < -sensitivity) J |= JOY_LEFT;
+		else if (pad.stickX > sensitivity) J |= JOY_RIGHT;
+	}
+
 	// Standard Gamepad Logic
 	for (int i = 0; i < MAXJP; i++)
 	{
@@ -508,7 +521,9 @@ static unsigned char DecodeJoy(unsigned short chan)
 			}
 		}
 
-		if (button_pressed && !zapper_triggered) {
+		// On the Vs. System the Zapper's second button is the coin slot, which the pad must not add to.
+		// Elsewhere the two are separate devices, and a game may use both at once
+		if (button_pressed && !(zapper_triggered && GameInfo->type == GIT_VSUNI)) {
 			if (rapidAlternator && nespadmap[i] == RAPID_A) {
 				J |= JOY_A;
 			}
@@ -520,7 +535,7 @@ static unsigned char DecodeJoy(unsigned short chan)
 			}
 			else {
 				if (GameInfo->type == GIT_FDS) {
-					if (FDSSwitchRequested == 0) FDSSwitchRequested = 1;
+					if (fdsSwitch == FdsSwitch::IDLE) fdsSwitch = FdsSwitch::EJECT;
 				} else if (GameInfo->type == GIT_VSUNI) {
 					FCEUI_VSUniCoin();
 				}
@@ -529,6 +544,59 @@ static unsigned char DecodeJoy(unsigned short chan)
 	}
 
 	return J;
+}
+
+void FDSSwitchReset()
+{
+	fdsSwitch = FdsSwitch::IDLE;
+	fdsSwitchFrames = 0;
+}
+
+void FDSSwitchUpdate()
+{
+	switch(fdsSwitch)
+	{
+		case FdsSwitch::IDLE:
+			return;
+		case FdsSwitch::EJECT:
+			FCEUI_FDSInsert(); // inserts or ejects, and a disk is in
+			fdsSwitch = FdsSwitch::INSERT;
+			fdsSwitchFrames = 0;
+			break;
+		case FdsSwitch::INSERT:
+			if(fdsSwitchFrames > 60)
+			{
+				FCEUI_FDSSelect(); // next side
+				FCEUI_FDSInsert();
+				fdsSwitch = FdsSwitch::SETTLE;
+				fdsSwitchFrames = 0;
+			}
+			break;
+		case FdsSwitch::SETTLE: // ignore the button for a while
+			if(fdsSwitchFrames > 200)
+				FDSSwitchReset();
+			break;
+	}
+	fdsSwitchFrames++;
+}
+
+//!The hardware of a channel that is in `mask`, as a pad of its own: for a channel split between two players
+static InputPadData PadSubset(const InputPadData& all, uint32_t mask)
+{
+	auto larger = [](float a, float b) { return std::abs(b) > std::abs(a) ? b : a; };
+	InputPadData pad;
+	for (uint32_t hw = 0; hw < INPUT_HW_MAX; hw++)
+	{
+		if (!(mask & (1u << hw)) || !all.hw_connected[hw]) continue;
+		pad.hw_connected[hw] = true;
+		pad.hw_buttons_h[hw] = all.hw_buttons_h[hw];
+		pad.buttons_h |= all.hw_buttons_h[hw];
+		pad.stickX = larger(pad.stickX, all.hw_stickX[hw]);
+		pad.stickY = larger(pad.stickY, all.hw_stickY[hw]);
+		pad.substickX = larger(pad.substickX, all.hw_substickX[hw]);
+		pad.substickY = larger(pad.substickY, all.hw_substickY[hw]);
+	}
+	return pad;
 }
 
 //! Whether this controller has both stick clicks
@@ -629,12 +697,8 @@ bool isMenuRequested()
 	return false;
 }
 
-bool IsTurboModeInputPressed()
+static bool IsTurboPressedOn(const InputPadData& pad)
 {
-	const int first = PlayerSeats::ChannelFor(0); // fast forward is Player 1's
-	if (first < 0 || !controller[first]) return false;
-	const InputPadData& pad = controller[first]->getPadData();
-
 	switch(EmuSettings.turboModeButton)
 	{
 		case TURBO_BUTTON_RSTICK:
@@ -680,6 +744,26 @@ bool IsTurboModeInputPressed()
 	}
 }
 
+bool IsTurboModeInputPressed()
+{
+	const int places = GameProfile_PlayersSetup().places;
+	for (int c = 0; c < PlayerSeats::COUNT; c++)
+	{
+		if (!controller[c]) continue;
+		const InputPadData& pad = controller[c]->getPadData();
+		if (PlayerSeats::PlayerFor(c, false, places) == 0)
+		{
+			if (IsTurboPressedOn(pad)) return true;
+		}
+		else if (pad.hw_connected[INPUT_HW_DRC])
+		{
+			// the GamePad is still Player 1 when the controller beside it is not
+			if (IsTurboPressedOn(PadSubset(pad, 1u << INPUT_HW_DRC))) return true;
+		}
+	}
+	return false;
+}
+
 void GetJoy()
 {
 	JSReturn = 0; // reset buttons pressed
@@ -701,12 +785,34 @@ void GetJoy()
 		return; // JSReturn is 0
 	}
 
-	// every channel is read (the Zapper is aimed by whichever can point), even one that is no player
+	// Each channel adds to the player it is: every one to player 1 in a single-player game. The GamePad is
+	// always player 1, so it is read apart from a channel 1 that is someone else
+	const int places = GameProfile_PlayersSetup().places;
 	for (i = 0; i < 4; i++)
 	{
-		const unsigned char joy = DecodeJoy(i);
-		if (playerMapping[i] >= 0)
-			pad[playerMapping[i]] = joy;
+		if (!controller[i]) continue;
+		const InputPadData& data = controller[i]->getPadData();
+		const bool zapped = DecodeZapper(i);
+		const int player = PlayerSeats::PlayerFor(i, false, places);
+
+		if (player != 0 && data.hw_connected[INPUT_HW_DRC])
+		{
+			pad[0] |= DecodeJoy(PadSubset(data, 1u << INPUT_HW_DRC), zapped);
+			pad[player] |= DecodeJoy(PadSubset(data, ~(1u << INPUT_HW_DRC)), zapped);
+		}
+		else if (player >= 0)
+		{
+			pad[player] |= DecodeJoy(data, zapped);
+		}
+	}
+
+	// two controllers on one player must not hold opposite directions
+	for (i = 0; i < 4; i++)
+	{
+		if ((pad[i] & (JOY_UP | JOY_DOWN)) == (JOY_UP | JOY_DOWN))
+			pad[i] &= ~JOY_UP;
+		if ((pad[i] & (JOY_LEFT | JOY_RIGHT)) == (JOY_LEFT | JOY_RIGHT))
+			pad[i] &= ~JOY_LEFT;
 	}
 
 	JSReturn = pad[0] | pad[1] << 8 | pad[2] << 16 | pad[3] << 24;

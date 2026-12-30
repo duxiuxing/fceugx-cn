@@ -22,6 +22,9 @@ msgstr "Otomatik"
 msgid "Automatic (Recommended)"
 msgstr "Otomatik (Önerilen)"
 
+msgid "Automatic: %s"
+msgstr "Otomatik: %s"
+
 msgid "B (Rapid)"
 msgstr "B (Seri)"
 
@@ -150,6 +153,9 @@ msgstr "FDS BIOS dosyası bulunamadı!"
 
 msgid "Fire"
 msgstr "Ateş"
+
+msgid "Follows the game that is loaded."
+msgstr "Yüklenen oyuna göre ayarlanır."
 
 msgid "French"
 msgstr "Fransızca"
@@ -592,8 +598,8 @@ msgstr "Görseller"
 msgid "Artwork Folder"
 msgstr "Görsel Dizini"
 
-msgid "Aspect Ratio Correction"
-msgstr "En-Boy Oranı Düzeltmesi"
+msgid "Aspect Ratio"
+msgstr "En-Boy Oranı"
 
 msgid "Auto Snapshot"
 msgstr "Otomatik Enstantane"
@@ -1323,3 +1329,45 @@ msgstr "Sıkıştırılmış ROM dosyası açılamayacak kadar büyük!"
 
 msgid "Unsupported file size!"
 msgstr "Desteklenmeyen dosya boyutu!"
+
+msgid "Players"
+msgstr "Oyuncular"
+
+msgid "Done"
+msgstr "Tamam"
+
+msgid "Player 1"
+msgstr "Oyuncu 1"
+
+msgid "Player 2"
+msgstr "Oyuncu 2"
+
+msgid "Player 3"
+msgstr "Oyuncu 3"
+
+msgid "Player 4"
+msgstr "Oyuncu 4"
+
+msgid "Not playing"
+msgstr "Oynamıyor"
+
+msgid "Players 3 and 4 need the Four Score."
+msgstr "3. ve 4. oyuncular için Four Score gerekir."
+
+msgid "Turn on"
+msgstr "Aç"
+
+msgid "Stretch to Fit"
+msgstr "Uzat"
+
+msgid "Square Pixels"
+msgstr "Kare Pikseller"
+
+msgid "Pixel Perfect"
+msgstr "Piksel Mükemmel"
+
+msgid "Original"
+msgstr "Orijinal"
+
+msgid "TV Shape"
+msgstr "TV Biçimi"
