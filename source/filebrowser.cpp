@@ -1,165 +1,235 @@
 /****************************************************************************
- * FCE Ultra
- * Nintendo Wii/Gamecube Port
+ * FCE Ultra GX
  *
- * Tantric 2008-2023
+ * Daryl Borth 2008-2026
  *
  * filebrowser.cpp
  *
  * Generic file routines - reading, writing, browsing
  ****************************************************************************/
-#include <gccore.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <wiiuse/wpad.h>
 #include <sys/dir.h>
-
-#ifdef HW_RVL
-#include <di/di.h>
-#endif
+#include <dirent.h>
+#include <sys/stat.h>
 
 #include "fceugx.h"
 #include "fceusupport.h"
-#include "menu.h"
+#include "menu/menu.h"
+#include "gameprofile.h"
+extern uint32 iNESGameCRC32; // ines.cpp
 #include "filebrowser.h"
-#include "networkop.h"
 #include "fileop.h"
 #include "pad.h"
 #include "fceuload.h"
-#include "gcunzip.h"
+#include "utils/decompress.h"
 #include "fceuram.h"
 #include "fceustate.h"
+#include "favorites.h"
+#include "savemode.h"
+#include "widgets/GuiSaveBrowser.h"
 #include "patch.h"
 #include "pocketnes/goombasav.h"
 #include "pocketnes/pocketnesrom.h"
-
-extern "C" {
-extern char* strcasestr(const char *, const char *);
-}
+#include "drivers/Platform.h"
+#include "drivers/FileSystemDriver.h"
+#include "bundle.h"
+#include "preferences.h"
+#include "drivers/safestr.h"
 
 BROWSERINFO browser;
-BROWSERENTRY * browserList = NULL; // list of files/folders in browser
+BROWSERENTRY * browserList = nullptr; // list of files/folders in browser
+bool browserDeviceListChanged = false;
+volatile uint32_t removedDeviceMask = 0;
 
 static char szpath[MAXPATHLEN];
 char szname[MAXPATHLEN];
 bool inSz = false;
 
-char romFilename[256];
+char romFilename[MAXJOLIET + 1];
 bool loadingFile = false;
 
-/****************************************************************************
-* autoLoadMethod()
-* Auto-determines and sets the load device
-* Returns device set
-****************************************************************************/
-int autoLoadMethod(bool silent)
+bool isValidLoadDevice(int device)
 {
-	if(GCSettings.LoadMethod > DEVICE_AUTO) {
-		return GCSettings.LoadMethod;
-	}
-
-	char defaultFolderPath[MAXPATHLEN];
-	char fullPath[MAXPATHLEN];
-	int device = DEVICE_AUTO;
-
-	GetDefaultFolderPath(defaultFolderPath, loadFolder[LOADFOLDER_ROMS].name);
-
-	if(!silent)
-		ShowAction ("Attempting to determine load device...");
-
-#ifdef HW_RVL
-	int deviceCount = 4;
-	int devices[deviceCount] = { DEVICE_SD, DEVICE_USB, DEVICE_DVD, DEVICE_SMB };
-#else
-	int deviceCount = 6;
-	int devices[deviceCount] = { DEVICE_SD_SLOTA, DEVICE_SD_SLOTB, DEVICE_SD_PORT2, DEVICE_SD_GCLOADER, DEVICE_DVD, DEVICE_SMB };
-#endif
-
-	// look for default roms folder first
-	for (int i = 0; i < deviceCount; i++) {
-	    if (ChangeInterface(devices[i], SILENT)) {
-	        MakeFilePathForFolderPath(fullPath, devices[i], defaultFolderPath);
-
-	        if(DirExists(fullPath)) {
-	        	device = devices[i];
-	        	break;
-	        }
-	    }
-	}
-
-	// set to first connected device instead
-	if(device == DEVICE_AUTO) {
-		for (int i = 0; i < deviceCount; i++) {
-			if (ChangeInterface(devices[i], SILENT)) {
-				device = devices[i];
-				break;
-			}
+	int numLoadDevices;
+	const int * loadDevices = platform->getFileSystem()->getValidLoadDevices(numLoadDevices);
+	for (int i = 0; i < numLoadDevices; i++) {
+		if (loadDevices[i] == device) {
+			return true;
 		}
 	}
+	return false;
+}
 
-	GCSettings.LoadMethod = device; // load device found for later use
+bool isValidSaveDevice(int device)
+{
+	int numSaveDevices;
+	const int * saveDevices = platform->getFileSystem()->getValidSaveDevices(numSaveDevices);
+	for (int i = 0; i < numSaveDevices; i++) {
+		if (saveDevices[i] == device) {
+			return true;
+		}
+	}
+	return false;
+}
+
+int getNextLoadDevice(int device, int step)
+{
+	int numLoadDevices;
+	const int * loadDevices = platform->getFileSystem()->getValidLoadDevices(numLoadDevices);
+	for (int i = 0; i < numLoadDevices; i++) {
+		if (loadDevices[i] == device) {
+			return loadDevices[(i + step + numLoadDevices) % numLoadDevices];
+		}
+	}
+	return DEVICE_AUTO;
+}
+
+int getNextSaveDevice(int device, int step)
+{
+	int numSaveDevices;
+	const int * saveDevices = platform->getFileSystem()->getValidSaveDevices(numSaveDevices);
+	for (int i = 0; i < numSaveDevices; i++) {
+		if (saveDevices[i] == device) {
+			return saveDevices[(i + step + numSaveDevices) % numSaveDevices];
+		}
+	}
+	return DEVICE_AUTO;
+}
+
+/****************************************************************************
+* ScanForLoadDevice() / ScanForSaveDevice()
+* Walk every valid load/save device once, mounting each
+* Returns the first device with the relevant default folder
+* already on it, or failing that the first device that mounted at all, or
+* DEVICE_AUTO if nothing mounted.
+****************************************************************************/
+static int ScanForLoadDevice(bool tried[DEVICE_LENGTH], bool mounted[DEVICE_LENGTH])
+{
+	char defaultFolderPath[MAXPATHLEN];
+	char fullPath[MAXPATHLEN];
+	int firstConnectedDevice = DEVICE_AUTO;
+
+	int numLoadDevices;
+	const int * loadDevices = platform->getFileSystem()->getValidLoadDevices(numLoadDevices);
+
+	for (int i = 1; i < numLoadDevices; i++) {
+		int id = loadDevices[i];
+
+		if (id == DEVICE_DVD || id == DEVICE_SD_GCLOADER)
+			continue;
+
+		if (!tried[id]) {
+			tried[id] = true;
+			mounted[id] = ChangeInterface(id, SILENT);
+		}
+		if (!mounted[id])
+			continue;
+
+		if (firstConnectedDevice == DEVICE_AUTO)
+			firstConnectedDevice = id;
+
+		GetDefaultRomFolder(defaultFolderPath, id);
+		if (MakeFilePathForFolderPath(fullPath, id, defaultFolderPath) && DirExists(fullPath))
+			return id;
+	}
+
+	return firstConnectedDevice;
+}
+
+static int ScanForSaveDevice(bool tried[DEVICE_LENGTH], bool mounted[DEVICE_LENGTH])
+{
+	char defaultFolderPath[MAXPATHLEN];
+	char fullPath[MAXPATHLEN];
+	int firstConnectedDevice = DEVICE_AUTO;
+
+	GetDefaultFolderPath(defaultFolderPath, saveFolder[SAVEFOLDER_SAVES].name);
+
+	int numSaveDevices;
+	const int * saveDevices = platform->getFileSystem()->getValidSaveDevices(numSaveDevices);
+
+	for (int i = 1; i < numSaveDevices; i++) {
+		int id = saveDevices[i];
+
+		if (id == DEVICE_SD_GCLOADER)
+			continue;
+
+		if (!tried[id]) {
+			tried[id] = true;
+			mounted[id] = ChangeInterface(id, SILENT);
+		}
+		if (!mounted[id])
+			continue;
+
+		if (firstConnectedDevice == DEVICE_AUTO)
+			firstConnectedDevice = id;
+
+		if (MakeFilePathForFolderPath(fullPath, id, defaultFolderPath) && DirExists(fullPath))
+			return id;
+	}
+
+	return firstConnectedDevice;
+}
+
+/****************************************************************************
+* AutoDetectDevices()
+* Determines and sets both the load and save device together in a single
+* pass over the hardware.
+****************************************************************************/
+void AutoDetectDevices()
+{
+	bool tried[DEVICE_LENGTH]   = { false };
+	bool mounted[DEVICE_LENGTH] = { false };
+	bool haveLoad = false, haveSave = false;
+
+	if (EmuSettings.loadDevice > DEVICE_AUTO && isValidLoadDevice(EmuSettings.loadDevice)) {
+		int id = EmuSettings.loadDevice;
+		if (!tried[id]) {
+			tried[id] = true;
+			mounted[id] = ChangeInterface(id, SILENT);
+		}
+		haveLoad = mounted[id];
+	}
+
+	if (EmuSettings.saveDevice > DEVICE_AUTO && isValidSaveDevice(EmuSettings.saveDevice)) {
+		int id = EmuSettings.saveDevice;
+		if (!tried[id]) {
+			tried[id] = true;
+			mounted[id] = ChangeInterface(id, SILENT);
+		}
+		haveSave = mounted[id];
+	}
+
+	if (!haveLoad)
+		EmuSettings.loadDevice = ScanForLoadDevice(tried, mounted);
+	if (!haveSave)
+		EmuSettings.saveDevice = ScanForSaveDevice(tried, mounted);
+
+	UpdateDefaultRomFolder();
 	CancelAction();
-	return device;
 }
 
 /****************************************************************************
 * autoSaveMethod()
-* Auto-determines and sets the save device
-* Returns device set
+* Save-only counterpart to AutoDetectDevices()
 ****************************************************************************/
-int autoSaveMethod(bool silent)
+int autoSaveMethod()
 {
-	if(GCSettings.SaveMethod > DEVICE_AUTO) {
-		return GCSettings.SaveMethod;
+	bool tried[DEVICE_LENGTH]   = { false };
+	bool mounted[DEVICE_LENGTH] = { false };
+
+	if (EmuSettings.saveDevice > DEVICE_AUTO && isValidSaveDevice(EmuSettings.saveDevice)) {
+		int id = EmuSettings.saveDevice;
+		tried[id] = true;
+		mounted[id] = ChangeInterface(id, SILENT);
+		if (mounted[id])
+			return EmuSettings.saveDevice;
 	}
 
-	char defaultFolderPath[MAXPATHLEN];
-	char fullPath[MAXPATHLEN];
-	int device = DEVICE_AUTO;
-
-	GetDefaultFolderPath(defaultFolderPath, saveFolder[SAVEFOLDER_SAVES].name);
-
-	if(!silent)
-		ShowAction ("Attempting to determine save device...");
-
-#ifdef HW_RVL
-	int deviceCount = 3;
-	int devices[deviceCount] = { DEVICE_SD, DEVICE_USB, DEVICE_SMB };
-#else
-	int deviceCount = 5;
-	int devices[deviceCount] = { DEVICE_SD_SLOTA, DEVICE_SD_SLOTB, DEVICE_SD_PORT2, DEVICE_SD_GCLOADER, DEVICE_SMB };
-#endif
-
-	// look for default saves folder first
-	for (int i = 0; i < deviceCount; i++) {
-	    if (ChangeInterface(devices[i], SILENT)) {
-	        MakeFilePathForFolderPath(fullPath, devices[i], defaultFolderPath);
-
-	        if(DirExists(fullPath)) {
-	        	device = devices[i];
-	        	break;
-	        }
-	    }
-	}
-
-	// set to first connected device instead
-	if(device == DEVICE_AUTO) {
-		for (int i = 0; i < deviceCount; i++) {
-			if (ChangeInterface(devices[i], SILENT)) {
-				device = devices[i];
-				break;
-			}
-		}
-	}
-
-	GCSettings.SaveMethod = device; // save device found for later use
-	
-	if(device == DEVICE_AUTO && !silent)
-		ErrorPrompt("Unable to locate a save device!");
-
+	EmuSettings.saveDevice = ScanForSaveDevice(tried, mounted);
 	CancelAction();
-	return device;
+	return EmuSettings.saveDevice;
 }
 
 /****************************************************************************
@@ -211,19 +281,13 @@ static void CleanupPath(char * path)
 
 bool IsDeviceRoot(char * path)
 {
-	if(path == NULL || path[0] == 0)
+	if(path == nullptr || path[0] == 0)
 		return false;
 
-	if( strcmp(path, "sd:/")    == 0 ||
-		strcmp(path, "usb:/")   == 0 ||
-		strcmp(path, "dvd:/")   == 0 ||
-		strcmp(path, "smb:/")   == 0 ||
-		strcmp(path, "carda:/") == 0 ||
-		strcmp(path, "cardb:/") == 0 ||
-        strcmp(path, "port2:/") == 0 ||
-		strcmp(path, "gcloader:/") == 0 )
-	{
-		return true;
+	for(int device = 0; device < DEVICE_LENGTH; device++) {
+		const char * mountPath = platform->getFileSystem()->getMountPath(device);
+		if(mountPath != nullptr && mountPath[0] != 0 && strcmp(path, mountPath) == 0)
+			return true;
 	}
 	return false;
 }
@@ -260,16 +324,16 @@ int UpdateDirName()
 			/* determine last subdirectory namelength */
 			sprintf(temp,"%s",browser.dir);
 			test = strtok(temp,"/");
-			while (test != NULL)
+			while (test != nullptr)
 			{
 				size = strlen(test);
-				test = strtok(NULL,"/");
+				test = strtok(nullptr,"/");
 			}
 	
 			/* remove last subdirectory name */
 			size = strlen(browser.dir) - size - 1;
-			strncpy(GCSettings.LastFileLoaded, &browser.dir[size], strlen(browser.dir) - size - 1); //set as loaded file the previous dir
-			GCSettings.LastFileLoaded[strlen(browser.dir) - size - 1] = 0;
+			strncpy(EmuSettings.lastFileLoaded, &browser.dir[size], strlen(browser.dir) - size - 1); //set as loaded file the previous dir
+			EmuSettings.lastFileLoaded[strlen(browser.dir) - size - 1] = 0;
 			browser.dir[size] = 0;
 		}
 
@@ -297,73 +361,226 @@ void GetDefaultFolderPath(char *folderPath, const char *folderName) {
     sprintf(folderPath, "%s/%s", APPFOLDER, folderName);
 }
 
-void MakeFilePathForFolderPath(char *fullPath, int device, const char *folder) {
-	sprintf(fullPath, "%s%s", pathPrefix[device], folder);
+// ROMs are the user's own files, so in the home folder they are somewhere easy to see rather than
+// with the app's data
+#define HOME_ROM_FOLDER "Games/NES"
+
+void GetDefaultRomFolder(char *folderPath, int device) {
+	if(device == DEVICE_AUTO)
+		device = platform->getFileSystem()->getAppDevice();
+
+	if(device == DEVICE_HOME_DIR)
+		strcpy(folderPath, HOME_ROM_FOLDER);
+	else
+		GetDefaultFolderPath(folderPath, loadFolder[LOADFOLDER_ROMS].name);
 }
 
+void UpdateDefaultRomFolder() {
+	if(EmuSettings.loadDevice <= DEVICE_AUTO)
+		return;
+
+	// the browser saves the folder with a trailing '/'
+	char current[MAXPATHLEN];
+	CopyString(current, sizeof(current), EmuSettings.loadFolder);
+	size_t len = strlen(current);
+	if(len > 0 && current[len-1] == '/')
+		current[len-1] = 0;
+
+	char removableDefault[MAXPATHLEN];
+	GetDefaultFolderPath(removableDefault, loadFolder[LOADFOLDER_ROMS].name);
+	if(strcmp(current, HOME_ROM_FOLDER) != 0 && strcmp(current, removableDefault) != 0)
+		return;
+
+	// a folder that is really there is kept
+	char fullPath[MAXPATHLEN];
+	if(!MakeFilePathForFolderPath(fullPath, EmuSettings.loadDevice, current) || !DirExists(fullPath))
+		GetDefaultRomFolder(EmuSettings.loadFolder, EmuSettings.loadDevice);
+}
+
+bool MakeFilePathForFolderPath(char *fullPath, int device, const char *folder) {
+	return platform->getFileSystem()->getPath(fullPath, MAXPATHLEN, device, folder);
+}
+
+//! Builds the full path of the file of this type. Returns false, with filepath emptied, when there
+//! is no such path - including when it would not fit. That is deliberate: a truncated path would
+//! name a different file, and a save written to it would overwrite whatever is there.
 bool MakeFilePath(char filepath[], int type, char * filename, int filenum)
 {
-	char file[512];
-	char folder[1024];
-	char ext[4];
+	char file[MAXPATHLEN];
 	char temppath[MAXPATHLEN];
+
+	filepath[0] = 0; // callers that do not look at the result must not be left with an older path
 
 	if(type == FILE_ROM)
 	{
-		// Check path length
-		if ((strlen(browser.dir)+1+strlen(browserList[browser.selIndex].filename)) >= MAXPATHLEN)
+		if(!FormatString(temppath, sizeof(temppath), "%s%s", browser.dir, browserList[browser.selIndex].filename))
 		{
 			ErrorPrompt("Maximum filepath length reached!");
-			filepath[0] = 0;
 			return false;
-		}
-		else
-		{
-			sprintf(temppath, "%s%s",browser.dir,browserList[browser.selIndex].filename);
 		}
 	}
 	else
 	{
-		if(GCSettings.SaveMethod == DEVICE_AUTO)
+		if(EmuSettings.saveDevice == DEVICE_AUTO)
 			return false;
+
+		const char * folder;
+		bool nameFits;
 
 		switch(type)
 		{
 			case FILE_RAM:
 			case FILE_STATE:
-				sprintf(folder, GCSettings.SaveFolder);
+			{
+				folder = EmuSettings.saveFolder;
+				const char * ext = (type == FILE_RAM) ? "sav" : "fcs";
 
-				if(type == FILE_RAM) sprintf(ext, "sav");
-				else sprintf(ext, "fcs");
-
+				// Slot 0 is the auto slot. A Snapshot's is "<name> Auto.fcs". The Cartridge Save has the
+				// plain name the game is known by, "<name>.sav", and its other slots are its backups.
+				// -1 is the plain name, for either type.
 				if(filenum >= -1)
 				{
-					if(filenum == -1)
-						sprintf(file, "%s.%s", filename, ext);
+					if(filenum == -1 || (filenum == 0 && type == FILE_RAM))
+						nameFits = FormatString(file, sizeof(file), "%s.%s", filename, ext);
 					else if(filenum == 0)
-						if (!GCSettings.AppendAuto)
-							sprintf(file, "%s.%s", filename, ext);
-						else
-							sprintf(file, "%s Auto.%s", filename, ext);
+						nameFits = FormatString(file, sizeof(file), "%s Auto.%s", filename, ext);
 					else
-						sprintf(file, "%s %i.%s", filename, filenum, ext);
+						nameFits = FormatString(file, sizeof(file), "%s %i.%s", filename, filenum, ext);
 				}
 				else
 				{
-					sprintf(file, "%s", filename);
+					nameFits = FormatString(file, sizeof(file), "%s", filename);
 				}
 				break;
-
+			}
 			case FILE_CHEAT:
-				sprintf(folder, GCSettings.CheatFolder);
-				sprintf(file, "%s.cht", romFilename);
+				folder = EmuSettings.cheatFolder;
+				nameFits = FormatString(file, sizeof(file), "%s.cht", romFilename);
 				break;
+			default:
+				return false;
 		}
-		sprintf (temppath, "%s%s/%s", pathPrefix[GCSettings.SaveMethod], folder, file);
+
+		if(!nameFits || !platform->getFileSystem()->getPath(temppath, EmuSettings.saveDevice, folder, file))
+			return false;
 	}
 	CleanupPath(temppath); // cleanup path
-	snprintf(filepath, MAXPATHLEN, "%s", temppath);
-	return true;
+	return CopyString(filepath, MAXPATHLEN, temppath);
+}
+
+/****************************************************************************
+ * MigrateSaveFileNames
+ *
+ * Older versions named some files differently, depending on a setting that is
+ * gone. For the game that is loaded:
+ *  - a Snapshot's auto slot may be "<name>.frz": it becomes "<name> Auto.frz"
+ *    (with its screenshot)
+ *  - a Cartridge Save may be "<name> Auto.srm", and have been kept up to
+ *    date there, or beside a "<name>.srm" that was: the newer of the two is the
+ *    Cartridge Save, and an older one is kept as a backup
+ ***************************************************************************/
+static bool FileExists(const char * path)
+{
+	struct stat st;
+	return stat(path, &st) == 0;
+}
+
+static time_t FileTime(const char * path)
+{
+	struct stat st;
+
+	if(stat(path, &st) != 0)
+		return 0;
+	return st.st_mtime;
+}
+
+// "<name>.ext" -> "<name> Auto.ext"; ext is 3 characters
+static void AutoNamedPath(char * out, const char * plain)
+{
+	const int len = strlen(plain);
+
+	if(len < 4)
+	{
+		snprintf(out, MAXPATHLEN, "%s", plain);
+		return;
+	}
+	snprintf(out, MAXPATHLEN, "%.*s Auto%s", len-4, plain, &plain[len-4]);
+}
+
+// Replaces the 3 character extension of path
+static void ChangeExtension(char * out, const char * path, const char * ext)
+{
+	const int len = strlen(path);
+
+	if(len < 4)
+	{
+		snprintf(out, MAXPATHLEN, "%s", path);
+		return;
+	}
+	snprintf(out, MAXPATHLEN, "%.*s%s", len-3, path, ext);
+}
+
+static bool MoveGameSave(const char * from, const char * to)
+{
+	return rename(from, to) == 0;
+}
+
+void MigrateSaveFileNames()
+{
+	char plain[MAXPATHLEN];
+	char autoNamed[MAXPATHLEN];
+	char png[MAXPATHLEN];
+	char autoPng[MAXPATHLEN];
+
+	// Snapshot
+	if(MakeFilePath(plain, FILE_STATE, romFilename, -1) && MakeFilePath(autoNamed, FILE_STATE, romFilename, 0))
+	{
+		if(FileExists(plain) && !FileExists(autoNamed))
+		{
+			rename(plain, autoNamed);
+			ChangeExtension(png, plain, "png");
+			ChangeExtension(autoPng, autoNamed, "png");
+
+			if(FileExists(png) && !FileExists(autoPng))
+				rename(png, autoPng);
+		}
+	}
+
+	// Cartridge Save
+	if(!MakeFilePath(plain, FILE_RAM, romFilename, 0))
+		return;
+
+	AutoNamedPath(autoNamed, plain);
+
+	if(!FileExists(autoNamed))
+		return;
+
+	if(!FileExists(plain))
+	{
+		MoveGameSave(autoNamed, plain);
+		return;
+	}
+
+	// Both: the newer one is the Cartridge Save, and the older becomes a backup in the first free slot
+	const bool autoIsNewer = FileTime(autoNamed) > FileTime(plain);
+	char backup[MAXPATHLEN];
+
+	for(int slot = 1; slot < MAX_SAVES; slot++)
+	{
+		if(!MakeFilePath(backup, FILE_RAM, romFilename, slot) || FileExists(backup))
+			continue;
+
+		if(autoIsNewer)
+		{
+			if(MoveGameSave(plain, backup))
+				MoveGameSave(autoNamed, plain);
+		}
+		else
+		{
+			MoveGameSave(autoNamed, backup);
+		}
+		return;
+	}
 }
 
 /****************************************************************************
@@ -407,7 +624,7 @@ static bool IsValidROM()
 	{
 		char * p = strrchr(browserList[browser.selIndex].filename, '.');
 
-		if (p != NULL)
+		if (p != nullptr)
 		{
 			if(strcasecmp(p, ".gba") == 0)
 			{
@@ -415,29 +632,26 @@ static bool IsValidROM()
 				return true;
 			}
 			
-			char * zippedFilename = NULL;
+			char * zippedFilename = nullptr;
 
 			if(strcasecmp(p, ".zip") == 0 && !inSz)
 			{
 				// we need to check the file extension of the first file in the archive
 				zippedFilename = GetFirstZipFilename ();
 
-				if(zippedFilename && strlen(zippedFilename) > 4)
+				if(!zippedFilename)
+					return false;
+
+				if(strlen(zippedFilename) > 4)
 					p = strrchr(zippedFilename, '.');
 				else
-					p = NULL;
+					p = nullptr;
 			}
 
-			if(p != NULL)
+			if(p != nullptr)
 			{
-				if (
-					strcasecmp(p, ".nes") == 0 ||
-					strcasecmp(p, ".fds") == 0 ||
-					strcasecmp(p, ".nsf") == 0 ||
-					strcasecmp(p, ".unf") == 0 ||
-					strcasecmp(p, ".nez") == 0 ||
-					strcasecmp(p, ".unif") == 0
-				)
+				// (a .gba is only accepted as a file of its own, above)
+				if (IsRomExtension(p + 1) && strcasecmp(p, ".gba") != 0)
 				{
 					if(zippedFilename) free(zippedFilename);
 					return true;
@@ -461,7 +675,7 @@ bool IsSz()
 	{
 		char * p = strrchr(browserList[browser.selIndex].filename, '.');
 
-		if (p != NULL)
+		if (p != nullptr)
 			if(strcasecmp(p, ".7z") == 0)
 				return true;
 	}
@@ -471,20 +685,30 @@ bool IsSz()
 /****************************************************************************
  * StripExt
  *
- * Strips an extension from a filename
+ * Copies a filename to returnstring without its extension
  ***************************************************************************/
-void StripExt(char* returnstring, char * inputstring)
+void StripExt(char* returnstring, const char * inputstring)
 {
-	char* loc_dot;
-
-	snprintf(returnstring, MAXJOLIET, "%s", inputstring);
-
-	if(inputstring == NULL || strlen(inputstring) < 4)
+	if(inputstring == nullptr)
+	{
+		returnstring[0] = 0;
 		return;
+	}
 
-	loc_dot = strrchr(returnstring,'.');
-	if (loc_dot != NULL)
-		*loc_dot = 0; // strip file extension
+	size_t len = strlen(inputstring);
+
+	if(len >= 4)
+	{
+		const char * loc_dot = strrchr(inputstring, '.');
+		if(loc_dot != nullptr)
+			len = loc_dot - inputstring; // strip file extension
+	}
+
+	if(len > MAXJOLIET)
+		len = MAXJOLIET;
+
+	memcpy(returnstring, inputstring, len);
+	returnstring[len] = 0;
 }
 
 /****************************************************************************
@@ -494,11 +718,35 @@ void StripExt(char* returnstring, char * inputstring)
  ***************************************************************************/
 int BrowserLoadSz()
 {
-	memset(szpath, 0, MAXPATHLEN);
-	strncpy(szpath, browser.dir, strlen(browser.dir) - 1);
-	
-	strncpy(szname, strrchr(szpath, '/') + 1, strrchr(szpath, '.') - strrchr(szpath, '/'));
-	*strrchr(szname, '.') = '\0';
+	// browser.dir is the archive's path with a trailing '/': drop that to get the archive itself
+	size_t dirLen = strlen(browser.dir);
+	if(dirLen > 0)
+		dirLen--;
+
+	const char * slash = nullptr;
+	const char * dot = nullptr;
+
+	if(dirLen < sizeof(szpath))
+	{
+		memcpy(szpath, browser.dir, dirLen);
+		szpath[dirLen] = 0;
+		slash = strrchr(szpath, '/');
+		dot = strrchr(szpath, '.');
+	}
+
+	// szname is the archive's name without its extension
+	const size_t nameLen = (slash && dot && dot > slash) ? (size_t)(dot - (slash + 1)) : sizeof(szname);
+
+	if(nameLen >= sizeof(szname))
+	{
+		szpath[0] = 0;
+		szname[0] = 0;
+		ErrorPrompt("Error opening archive!");
+		return 0;
+	}
+
+	memcpy(szname, slash + 1, nameLen);
+	szname[nameLen] = 0;
 
 	int szfiles = SzParse(szpath);
 	if(szfiles)
@@ -506,8 +754,6 @@ int BrowserLoadSz()
 		browser.numEntries = szfiles;
 		inSz = true;
 	}
-	else
-		ErrorPrompt("Error opening archive!");
 
 	return szfiles;
 }
@@ -524,9 +770,15 @@ int BrowserLoadFile()
 	romLoaded = false;
 
 	int device;
-			
-	if(!FindDevice(browser.dir, &device))
+
+	if(InVirtualListView())
+		return BrowserLoadFavorite();
+
+	if(!Bundle_IsPath(browser.dir) && !FindDevice(browser.dir, &device))
+	{
+		ErrorPrompt("Device not found!");
 		return 0;
+	}
 
 	// check that this is a valid ROM
 	if(!IsValidROM())
@@ -544,18 +796,24 @@ int BrowserLoadFile()
 		if(filesize > 0) {
 			// check nesrom for PocketNES embedded roms
 			const char *ext = strrchr(filepath, '.');
-			if (ext != NULL && strcmp(ext, ".gba") == 0)
+			if (ext != nullptr && strcmp(ext, ".gba") == 0)
 			{
 				const pocketnes_romheader* rom1 = pocketnes_first_rom(nesrom, filesize);
-				const pocketnes_romheader* rom2 = NULL;
-				if (rom1 != NULL) {
+				const pocketnes_romheader* rom2 = nullptr;
+				if (rom1 != nullptr) {
 					rom2 = pocketnes_next_rom(nesrom, filesize, rom1);
 				}
 
-				if (rom1 == NULL)
+				if (rom1 == nullptr)
+				{
 					ErrorPrompt("No NES ROMs found in this file.");
-				else if (rom2 != NULL)
+					filesize = 0; // not a game we can load
+				}
+				else if (rom2 != nullptr)
+				{
 					ErrorPrompt("More than one NES ROM found in this file. Only files with one ROM are supported.");
+					filesize = 0; // not a game we can load
+				}
 				else
 				{
 					const void* rom = rom1 + 1;
@@ -578,15 +836,11 @@ int BrowserLoadFile()
 	
 	loadingFile = false;
 
-	if (filesize <= 0)
+	if (filesize > 0)
 	{
-		ErrorPrompt("Error loading game!");
-	}
-	else
-	{
-		// store the filename (w/o ext) - used for ram/state naming
+		// store the filename (w/o ext) - used for Cartridge Save/Snapshot naming
 		StripExt(romFilename, browserList[browser.selIndex].filename);
-		snprintf(GCSettings.LastFileLoaded, MAXPATHLEN, "%s", browserList[browser.selIndex].filename);
+		snprintf(EmuSettings.lastFileLoaded, MAXPATHLEN, "%s", browserList[browser.selIndex].filename);
 		
 		// load UPS/IPS/PPF patch
 		filesize = LoadPatch(filesize);
@@ -594,14 +848,11 @@ int BrowserLoadFile()
 		if(GCMemROM(filesize) > 0)
 		{
 			romLoaded = true;
+			GameProfile_Load(iNESGameCRC32);
+			ClearPlayingFrom(); // a new game does not start from the last game's snapshot
 
-			// load RAM or state
-			if (GCSettings.AutoLoad == AUTOLOAD_RAM)
-				LoadRAMAuto(SILENT);
-			else if (GCSettings.AutoLoad == AUTOLOAD_STATE)
-				LoadStateAuto(SILENT);
-
-			ResetNES();
+			AutoLoadOnGameOpen();
+			if(!Bundle_IsPath(browser.dir)) RecordRecentLoad(); // (needs browser.dir and the selection, so before ResetBrowser())
 			ResetBrowser();
 		}
 	}
@@ -618,12 +869,71 @@ void CloseSzIfOpen() {
 }
 
 /****************************************************************************
+ * DeviceIcon
+ ***************************************************************************/
+static int DeviceIcon(int deviceId)
+{
+	switch(deviceId)
+	{
+		case DEVICE_HOME_DIR: return ICON_HOME_FOLDER;
+		case DEVICE_SD:
+		case DEVICE_SD_SLOTA:
+		case DEVICE_SD_SLOTB:
+		case DEVICE_SD_PORT2:
+		case DEVICE_SD_GCLOADER:
+			return ICON_SD;
+		case DEVICE_USB:
+		case DEVICE_USB2:
+		case DEVICE_USB3:
+			return ICON_USB;
+		case DEVICE_DVD: return ICON_DVD;
+		case DEVICE_SMB: return ICON_SMB;
+		default:         return ICON_NONE;
+	}
+}
+
+/****************************************************************************
+ * AddDeviceListing
+ *
+ * Builds the root "choose a device" listing shown when there's no current
+ * directory. Sourced from the platform's FileSystemDriver.
+ ***************************************************************************/
+int AddDeviceListing()
+{
+	StorageDevice devices[MAX_STORAGE_DEVICES];
+	int count = platform->getFileSystem()->enumerateStorageDevices(devices);
+	int i = 0;
+
+	for(int d = 0; d < count; d++)
+	{
+		StorageDevice & dev = devices[d];
+
+		if(!dev.alwaysListed && !platform->getFileSystem()->isDevicePresent(dev.id))
+			continue;
+
+		AddBrowserEntry();
+		sprintf(browserList[i].filename, "%s", dev.prefix);
+		sprintf(browserList[i].displayname, "%s", dev.name);
+		browserList[i].length = 0;
+		browserList[i].isdir = 1;
+		browserList[i].icon = DeviceIcon(dev.id);
+		i++;
+	}
+
+	return i;
+}
+
+/****************************************************************************
  * BrowserChangeFolder
  *
  * Update current directory and set new entry list if directory has changed
  ***************************************************************************/
 int BrowserChangeFolder()
 {
+	int favResult;
+	if(FavoritesChangeFolder(&favResult))
+		return favResult;
+
 	if(inSz && browser.selIndex == 0) // inside a 7z, requesting to leave
 	{
 		CloseSzIfOpen();
@@ -652,7 +962,9 @@ int BrowserChangeFolder()
 			}
 			else
 			{
-				ParseDirectory(true, true);
+				// Block until the whole folder is read when we need to jump to a
+				// specific remembered file
+				ParseDirectory(selectLoadedFile != 0, true);
 			}
 			FindAndSelectLastLoadedFile();
 		}
@@ -661,87 +973,20 @@ int BrowserChangeFolder()
 	if(browser.numEntries == 0)
 	{
 		browser.dir[0] = 0;
-		int i=0;
-		
-#ifdef HW_RVL
-		AddBrowserEntry();
-		sprintf(browserList[i].filename, "sd:/");
-		sprintf(browserList[i].displayname, "SD Card");
-		browserList[i].length = 0;
-		browserList[i].isdir = 1;
-		browserList[i].icon = ICON_SD;
-		i++;
-
-		AddBrowserEntry();
-		sprintf(browserList[i].filename, "usb:/");
-		sprintf(browserList[i].displayname, "USB Mass Storage");
-		browserList[i].length = 0;
-		browserList[i].isdir = 1;
-		browserList[i].icon = ICON_USB;
-		i++;
-#else
-		AddBrowserEntry();
-		sprintf(browserList[i].filename, "carda:/");
-		sprintf(browserList[i].displayname, "SD Gecko Slot A");
-		browserList[i].length = 0;
-		browserList[i].isdir = 1;
-		browserList[i].icon = ICON_SD;
-		i++;
-		
-		AddBrowserEntry();
-		sprintf(browserList[i].filename, "cardb:/");
-		sprintf(browserList[i].displayname, "SD Gecko Slot B");
-		browserList[i].length = 0;
-		browserList[i].isdir = 1;
-		browserList[i].icon = ICON_SD;
-		i++;
-
-		AddBrowserEntry();
-		sprintf(browserList[i].filename, "port2:/");
-		sprintf(browserList[i].displayname, "SD in SP2");
-		browserList[i].length = 0;
-		browserList[i].isdir = 1;
-		browserList[i].icon = ICON_SD;
-		i++;
-
-		AddBrowserEntry();
-		sprintf(browserList[i].filename, "gcloader:/");
-		sprintf(browserList[i].displayname, "GC Loader");
-		browserList[i].length = 0;
-		browserList[i].isdir = 1;
-		browserList[i].icon = ICON_SD;
-		i++;
-#endif
-		AddBrowserEntry();
-		sprintf(browserList[i].filename, "smb:/");
-		sprintf(browserList[i].displayname, "Network Share");
-		browserList[i].length = 0;
-		browserList[i].isdir = 1;
-		browserList[i].icon = ICON_SMB;
-		i++;
-		
-		AddBrowserEntry();
-		sprintf(browserList[i].filename, "dvd:/");
-		sprintf(browserList[i].displayname, "Data DVD");
-		browserList[i].length = 0;
-		browserList[i].isdir = 1;
-		browserList[i].icon = ICON_DVD;
-		i++;
-		
-		browser.numEntries += i;
+		browser.numEntries += AddDeviceListing();
 	}
 	
 	if(browser.dir[0] == 0)
 	{
-		GCSettings.LoadFolder[0] = 0;
-		GCSettings.LoadMethod = DEVICE_AUTO;
+		EmuSettings.loadFolder[0] = 0;
+		EmuSettings.loadDevice = DEVICE_AUTO;
 	}
 	else
 	{
 		char * path = StripDevice(browser.dir);
-		if(path != NULL)
-			strcpy(GCSettings.LoadFolder, path);
-		FindDevice(browser.dir, &GCSettings.LoadMethod);
+		if(path != nullptr)
+			strcpy(EmuSettings.loadFolder, path);
+		FindDevice(browser.dir, &EmuSettings.loadDevice);
 	}
 
 	return browser.numEntries;
@@ -751,20 +996,26 @@ int BrowserChangeFolder()
  * OpenROM
  * Displays a list of ROMS on load device
  ***************************************************************************/
-int
-OpenGameList ()
+int OpenGameList()
 {
-	int device = GCSettings.LoadMethod;
+	// the Favorites folder was open last time
+	int favResult;
+	if(OpenFavoritesIfRemembered(&favResult))
+		return favResult;
 
-	if(device > 0 && ChangeInterface(device, NOTSILENT)) {
-		// change current dir to roms directory
-		sprintf(browser.dir, "%s%s/", pathPrefix[device], GCSettings.LoadFolder);
+	int device = EmuSettings.loadDevice;
 
-		if(strlen(GCSettings.LoadFolder) > 0) {
+	// change current dir to roms directory
+	if(device > 0 && ChangeInterface(device, NOTSILENT)
+		&& platform->getFileSystem()->getPath(browser.dir, device, EmuSettings.loadFolder, "")) {
+		CleanupPath(browser.dir);
+
+		if(strlen(EmuSettings.loadFolder) > 0) {
 			DIR *dir = opendir(browser.dir);
 
-			if(dir == NULL) {
-				sprintf(browser.dir, "%s", pathPrefix[device]);
+			if(dir == nullptr) {
+				if(!platform->getFileSystem()->getPath(browser.dir, device, ""))
+					browser.dir[0] = 0;
 			}
 			else {
 				closedir(dir);
@@ -784,9 +1035,9 @@ bool AutoloadGame(char* filepath, char* filename) {
 	ResetBrowser();
 
 	selectLoadedFile = 1;
-	std::string dir(filepath);
-	dir.assign(&dir[dir.find_last_of(":") + 2]);
-	strncpy(GCSettings.LoadFolder, dir.c_str(), sizeof(GCSettings.LoadFolder));
+	const char * folder = StripDevice(filepath);
+	strncpy(EmuSettings.loadFolder, folder ? folder : "", sizeof(EmuSettings.loadFolder) - 1);
+	EmuSettings.loadFolder[sizeof(EmuSettings.loadFolder) - 1] = 0;
 	OpenGameList();
 
 	for(int i = 0; i < browser.numEntries; i++) {
@@ -794,7 +1045,7 @@ bool AutoloadGame(char* filepath, char* filename) {
 		if (strcmp(browserList[i].filename, ".") == 0 || strcmp(browserList[i].filename, "..") == 0) {
 			continue;
 		}
-		if(strcasestr(browserList[i].filename, filename) != NULL) {
+		if(strcasestr(browserList[i].filename, filename) != nullptr) {
 			browser.selIndex = i;
 			if(IsSz()) {
 				BrowserLoadSz();
@@ -808,3 +1059,119 @@ bool AutoloadGame(char* filepath, char* filename) {
 	}
 	return false;
 }
+
+#ifdef __WIIU__
+/****************************************************************************
+ * LoadBundledGame
+ *
+ * The game bundled in this .wuhb, if it has one (see bundle.h): found, its
+ * settings applied over the SD card's, and loaded as if it had been picked in
+ * the game list. False when there is no game in the app, or it cannot be
+ * started - the reason is shown - and the app carries on as usual.
+ ***************************************************************************/
+namespace
+{
+	class BundleFiles : public BundleHost
+	{
+		public:
+			bool isFile(const std::string & path) override
+			{
+				struct stat st;
+				return stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode);
+			}
+
+			std::vector<std::string> namesIn(const std::string & folder) override
+			{
+				std::vector<std::string> names;
+				DIR * d = opendir(folder.c_str());
+
+				if(!d)
+					return names;
+
+				while(struct dirent * entry = readdir(d))
+					names.push_back(entry->d_name);
+
+				closedir(d);
+				return names;
+			}
+
+			bool readText(const std::string & path, std::string & text) override
+			{
+				FILE * fp = fopen(path.c_str(), "rb");
+
+				if(!fp)
+					return false;
+
+				char chunk[512];
+				size_t n;
+
+				text.clear();
+
+				while((n = fread(chunk, 1, sizeof(chunk), fp)) > 0 && text.size() < 16384)
+					text.append(chunk, n);
+
+				fclose(fp);
+				return true;
+			}
+
+			bool isRomName(const std::string & name) override
+			{
+				const char * ext = strrchr(name.c_str(), '.');
+
+				// (a 7z is read through the device it is on, which the bundle is not)
+				return IsGameFileName(name.c_str()) && !(ext && strcasecmp(ext, ".7z") == 0);
+			}
+	};
+}
+
+bool LoadBundledGame()
+{
+	BundleFiles files;
+	const BundleGame game = Bundle_Find(BUNDLE_CONTENT_FOLDER, files);
+
+	if(game.failed())
+	{
+		ErrorPrompt(game.error.c_str());
+		return false;
+	}
+
+	if(!game.found())
+		return false;
+
+	// The SD card's settings first (controls, video, ...), the game's own over them
+	LoadPrefs();
+
+	if(!game.settings.empty() && !LoadBundlePrefs(game.settings.c_str()))
+		ErrorPrompt("The settings in the app could not be read.");
+
+	// Saves go where they go for any game: on the SD card
+	AutoDetectDevices();
+	CreateMissingDirectories();
+
+	// From here the SD card's settings.xml is left as it is
+	Bundle_SetActive(game);
+
+	// The game is the browser's one entry
+	ResetBrowser();
+
+	if(!AddBrowserEntry())
+	{
+		Bundle_SetActive(BundleGame());
+		return false;
+	}
+
+	snprintf(browser.dir, sizeof(browser.dir), "%s", game.romDir.c_str());
+	snprintf(browserList[0].filename, sizeof(browserList[0].filename), "%s", game.romName.c_str());
+	snprintf(browserList[0].displayname, sizeof(browserList[0].displayname), "%s", game.romName.c_str());
+	browser.numEntries = 1;
+	browser.selIndex = 0;
+
+	if(BrowserLoadFile() <= 0)
+	{
+		Bundle_SetActive(BundleGame());
+		return false;
+	}
+
+	return true;
+}
+#endif

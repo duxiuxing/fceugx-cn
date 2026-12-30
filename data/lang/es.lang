@@ -1,0 +1,1373 @@
+msgid "Additional improvements"
+msgstr "Mejoras adicionales"
+
+msgid "Are you sure that you want to reset this game? Any unsaved progress will be lost."
+msgstr "¿Seguro que desea reiniciar el juego? Se perderá cualquier progreso no guardado."
+
+msgid "Are you sure that you want to reset your mappings?"
+msgstr "¿Seguro que desea restablecer los controles?"
+
+msgid "Are you sure that you want to reset your settings?"
+msgstr "¿Seguro que desea restablecer la configuración?"
+
+msgid "Artwork"
+msgstr "Arte"
+
+msgid "Artwork Folder"
+msgstr "Carpeta de Artes"
+
+msgid "Auto"
+msgstr "Automático"
+
+msgid "Auto Detect"
+msgstr "Detectar automáticamente"
+
+msgid "Automatic (Recommended)"
+msgstr "Automático (Recomendado)"
+
+msgid "Automatic: %s"
+msgstr "Automático: %s"
+
+msgid "Back"
+msgstr "Atrás"
+
+msgid "Both"
+msgstr "Ambos"
+
+msgid "Brazilian Portuguese"
+msgstr "Portugués Brasileño"
+
+msgid "Button Mappings"
+msgstr "Controles"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Caps"
+msgstr "BloMay"
+
+msgid "Catalan"
+msgstr "Catalán"
+
+msgid "Cheats"
+msgstr "Trucos"
+
+msgid "Cheats file not found!"
+msgstr "¡Archivo de Trucos no encontrado!"
+
+msgid "Cheats Folder"
+msgstr "Carpeta de Trucos"
+
+msgid "Chinese (Simplified)"
+msgstr "Chino (Simplificado)"
+
+msgid "Chinese (Traditional)"
+msgstr "Chino (Tradicional)"
+
+msgid "Choose Game"
+msgstr "Elegir Juego"
+
+msgid "Classic Controller"
+msgstr "Control Clásico"
+
+msgid "Close"
+msgstr "Cerrar"
+
+msgid "Connecting to network share..."
+msgstr "Conectando a la red compartida..."
+
+msgid "Controller"
+msgstr "Control"
+
+msgid "Covers"
+msgstr "Portadas"
+
+msgid "Covers Folder"
+msgstr "Carpeta de Portadas"
+
+msgid "Credits"
+msgstr "Créditos"
+
+msgid "Data DVD"
+msgstr "DVD Datos"
+
+msgid "Default"
+msgstr "Por Defecto"
+
+msgid "Delete"
+msgstr "Eliminar"
+
+msgid "Directory name is too long!"
+msgstr "¡El nombre del directorio es demasiado largo!"
+
+msgid "Disabled"
+msgstr "Desactivado"
+
+msgid "Down"
+msgstr "Abajo"
+
+msgid "DOWN"
+msgstr "ABAJO"
+
+msgid "Drive not found!"
+msgstr "¡Unidad no encontrada!"
+
+msgid "Dutch"
+msgstr "Holandés"
+
+msgid "Enabled"
+msgstr "Activado"
+
+msgid "English"
+msgstr "Inglés"
+
+msgid "Error"
+msgstr "Error"
+
+msgid "Error - Invalid ZIP file!"
+msgstr "Error - ¡Archivo ZIP inválido!"
+
+msgid "Error creating file!"
+msgstr "¡Error al crear el archivo!"
+
+msgid "Error loading font!"
+msgstr "¡Error al cargar la fuente!"
+
+msgid "Error loading game!"
+msgstr "¡Error al cargar el juego!"
+
+msgid "Error opening archive!"
+msgstr "¡Error al abrir el archivo!"
+
+msgid "Error opening directory!"
+msgstr "¡Error al abrir el directorio!"
+
+msgid "Error opening file!"
+msgstr "¡Error al abrir el archivo!"
+
+msgid "Error reading file!"
+msgstr "¡Error al leer el archivo!"
+
+msgid "Error saving file!"
+msgstr "¡Error al guardar el archivo!"
+
+msgid "Exit"
+msgstr "Salir"
+
+msgid "Exit Action"
+msgstr "Acción al Salir"
+
+msgid "Failed to connect to network share."
+msgstr "No se pudo conectar a la red compartida."
+
+msgid "Follows the game that is loaded."
+msgstr "Se ajusta al juego cargado."
+
+msgid "Font file is too large!"
+msgstr "¡El archivo de fuente es demasiado grande!"
+
+msgid "Font file not found!"
+msgstr "¡Archivo de fuente no encontrado!"
+
+msgid "French"
+msgstr "Francés"
+
+msgid "Game Settings"
+msgstr "Configuración"
+
+msgid "Game Settings - Cheats"
+msgstr "Configuración - Trucos"
+
+msgid "Game Settings - Video"
+msgstr "Configuración - Vídeo"
+
+msgid "GameCube Controller"
+msgstr "Control de GameCube"
+
+msgid "Gamepad"
+msgstr "Mando"
+
+msgid "German"
+msgstr "Alemán"
+
+msgid "Go Back"
+msgstr "Volver"
+
+msgid "Home"
+msgstr "Personal"
+
+msgid "Home Folder"
+msgstr "Carpeta personal"
+
+msgid "Horizontal"
+msgstr "Horizontal"
+
+msgid "Host and share must be filled in."
+msgstr "Debes indicar el servidor y el recurso compartido."
+
+msgid "Information"
+msgstr "Información"
+
+msgid "Initializing network..."
+msgstr "Iniciando red..."
+
+msgid "Italian"
+msgstr "Italiano"
+
+msgid "Japanese"
+msgstr "Japonés"
+
+msgid "Keyboard + Mouse"
+msgstr "Teclado + ratón"
+
+msgid "Korean"
+msgstr "Coreano"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "Left"
+msgstr "Izquierda"
+
+msgid "LEFT"
+msgstr "IZQUIERDA"
+
+msgid "Left Stick Pointer"
+msgstr "Puntero con palanca izq."
+
+msgid "Load"
+msgstr "Cargar"
+
+msgid "Load Device"
+msgstr "Dispositivo para Carga"
+
+msgid "Load Folder"
+msgstr "Carpeta de Juegos"
+
+msgid "Loading DVD..."
+msgstr "Cargando DVD..."
+
+msgid "Loading..."
+msgstr "Cargando..."
+
+msgid "Main Menu"
+msgstr "Menú Principal"
+
+msgid "Maximum filepath length reached!"
+msgstr "¡Longitud máxima de la ruta del archivo alcanzada!"
+
+msgid "Menu"
+msgstr "Menú"
+
+msgid "Menu sound"
+msgstr "Sonido del menú"
+
+msgid "MINUS"
+msgstr "MENOS (-)"
+
+msgid "Music Volume"
+msgstr "Volumen de la Música"
+
+msgid "Mute"
+msgstr "Silenciar"
+
+msgid "Network"
+msgstr "Red"
+
+msgid "Network Share"
+msgstr "Red Compartida"
+
+msgid "Network is not available."
+msgstr "La red no está disponible."
+
+msgid "Network share did not respond."
+msgstr "La red compartida no respondió."
+
+msgid "Network share host/name is blank."
+msgstr "El servidor o nombre de la red compartida está vacío."
+
+msgid "Network shares are not available on Linux."
+msgstr "Las redes compartidas no están disponibles en Linux."
+
+msgid "New"
+msgstr "Nuevo"
+
+msgid "No"
+msgstr "No"
+
+msgid "No disc inserted!"
+msgstr "¡Disco no insertado!"
+
+msgid "NTSC (480i)"
+msgstr "NTSC (480i)"
+
+msgid "Nunchuk + Wiimote"
+msgstr "Wiimote y Nunchuk"
+
+msgid "Off"
+msgstr "Desactivado"
+
+msgid "Official Site: https://github.com/dborth/fceugx"
+msgstr "Sitio oficial: https://github.com/dborth/fceugx"
+
+msgid "OK"
+msgstr "Aceptar"
+
+msgid "On"
+msgstr "Activado"
+
+msgid "Out of memory: too many files!"
+msgstr "¡Sin memoria: demasiados archivos!"
+
+msgid "PAL (50Hz)"
+msgstr "PAL (50Hz)"
+
+msgid "PAL (60Hz)"
+msgstr "PAL (60Hz)"
+
+msgid "Please Wait"
+msgstr "Espere, por favor"
+
+msgid "PLUS"
+msgstr "MÁS (+)"
+
+msgid "Portuguese"
+msgstr "Portugués"
+
+msgid "Preview Image"
+msgstr "Imagen de Previsualización"
+
+msgid "Preview Screenshot"
+msgstr "Captura de pantalla"
+
+msgid "Quit Game"
+msgstr "Salir del Juego"
+
+msgid "Quit this game? Any unsaved progress will be lost."
+msgstr "¿Salir del juego? Se perderá cualquier progreso no guardado."
+
+msgid "Reboot"
+msgstr "Reiniciar"
+
+msgid "Reset"
+msgstr "Reiniciar"
+
+msgid "Reset Game"
+msgstr "Reiniciar el juego"
+
+msgid "Reset Mappings"
+msgstr "Restablecer"
+
+msgid "Reset Settings"
+msgstr "Restablecer"
+
+msgid "Retry"
+msgstr "Reintentar"
+
+msgid "Return to Loader"
+msgstr "Volver al Loader"
+
+msgid "Return to Wii Menu"
+msgstr "Volver al menú de Wii"
+
+msgid "Right"
+msgstr "Derecha"
+
+msgid "RIGHT"
+msgstr "DERECHA"
+
+msgid "Rumble"
+msgstr "Vibración"
+
+msgid "SAVE MODE"
+msgstr "MODO DE GUARDADO"
+
+msgid "Save a new Preview Screenshot? Current Screenshot image will be overwritten."
+msgstr "¿Guardar una nueva captura de pantalla? Se sobreescribirá la imagen actual."
+
+msgid "Save Device"
+msgstr "Dispositivo para Guardados"
+
+msgid "Save Folder"
+msgstr "Carpeta de Guardados"
+
+msgid "Save successful"
+msgstr "Guardado con éxito."
+
+msgid "Saving..."
+msgstr "Guardando..."
+
+msgid "Screen Position"
+msgstr "Posición de Pantalla"
+
+msgid "Screen Zoom"
+msgstr "Zoom de Pantalla"
+
+msgid "Screenshot"
+msgstr "Captura"
+
+msgid "Screenshots"
+msgstr "Capturas"
+
+msgid "Screenshots Folder"
+msgstr "Carpeta de Capturas"
+
+msgid "SD Card"
+msgstr "Tarjeta SD"
+
+msgid "SD card not found!"
+msgstr "¡Tarjeta SD no encontrada!"
+
+msgid "SD Gecko Slot A"
+msgstr "SD Gecko Ranura A"
+
+msgid "SD Gecko Slot B"
+msgstr "SD Gecko Ranura B"
+
+msgid "SD in SP2"
+msgstr "SD en SP2"
+
+msgid "Select"
+msgstr "Select"
+
+msgid "Settings"
+msgstr "Configuración"
+
+msgid "Settings - Menu"
+msgstr "Configuración - Menú"
+
+msgid "Shift"
+msgstr "Mayús"
+
+msgid "Sound Effects Volume"
+msgstr "Volumen de los Efectos"
+
+msgid "Spanish"
+msgstr "Español"
+
+msgid "Start"
+msgstr "Start"
+
+msgid "START"
+msgstr "START"
+
+msgid "The current IOS has been altered (fake-signed). Functionality and/or stability may be adversely affected."
+msgstr "El IOS actual ha sido alterado (falso firmado). La funcionalidad y/o la estabilidad pueden verse afectadas negativamente."
+
+msgid "The current IOS is unsupported. Functionality and/or stability may be adversely affected."
+msgstr "El IOS actual no es compatible. La funcionalidad y/o la estabilidad pueden verse afectadas negativamente."
+
+msgid "The server did not answer."
+msgstr "El servidor no respondió."
+
+msgid "Turkish"
+msgstr "Turco"
+
+msgid "Unable to connect to the share."
+msgstr "No se pudo conectar al recurso compartido."
+
+msgid "Unable to initialize network!"
+msgstr "¡No se puede iniciar la red!"
+
+msgid "Unknown network share error."
+msgstr "Error desconocido de la red compartida."
+
+msgid "Unrecognized DVD format."
+msgstr "Formato de DVD no reconocido."
+
+msgid "Up"
+msgstr "Arriba"
+
+msgid "UP"
+msgstr "ARRIBA"
+
+msgid "Up One Level"
+msgstr "Subir nivel"
+
+msgid "USB drive not found!"
+msgstr "¡Unidad USB no encontrada!"
+
+msgid "USB Mass Storage"
+msgstr "Unidad USB"
+
+msgid "Vertical"
+msgstr "Vertical"
+
+msgid "Video"
+msgstr "Vídeo"
+
+msgid "Wii U Pro Controller"
+msgstr "Control Pro de Wii U"
+
+msgid "Wiimote"
+msgstr "Wiimote"
+
+msgid "Wiimote Orientation"
+msgstr "Orientación del Wiimote"
+
+msgid "Yes"
+msgstr "Sí"
+
+msgid "A (Rapid)"
+msgstr "A (Rápido)"
+
+msgid "Automatic"
+msgstr "Automático"
+
+msgid "B (Rapid)"
+msgstr "B (Rápido)"
+
+msgid "Coding & menu design"
+msgstr "Programación y diseño de menú"
+
+msgid "Composite Direct (FBX)"
+msgstr "Composite Direct (FBX)"
+
+msgid "Cropping"
+msgstr "Cortar bordes"
+
+msgid "FDS BIOS file is invalid!"
+msgstr "¡Archivo de BIOS de FDS inválido!"
+
+msgid "FDS BIOS file not found!"
+msgstr "¡Archivo de BIOS de FDS no encontrado!"
+
+msgid "Fire"
+msgstr "Disparar"
+
+msgid "Game Genie ROM not found!"
+msgstr "¡ROM de Game Genie no encontrado!"
+
+msgid "Game Timing"
+msgstr "Región del Juego"
+
+msgid "Insert Coin / Switch Disk"
+msgstr "Insertar Moneda / Cambiar Disco"
+
+msgid "Insert Coin"
+msgstr "Insertar Moneda"
+
+msgid "Invalid game file!"
+msgstr "¡Archivo de juego inválido!"
+
+msgid "L TRIG"
+msgstr "L"
+
+msgid "NES Classic (FBX-FS)"
+msgstr "NES Classic (FBX-FS)"
+
+msgid "NES Controller"
+msgstr "Control de NES"
+
+msgid "NES Controllers (2)"
+msgstr "Controles de NES (2)"
+
+msgid "NES Controllers (4)"
+msgstr "Controles de NES (4)"
+
+msgid "NES Zapper"
+msgstr "Pistola"
+
+msgid "No data to save!"
+msgstr "¡No hay datos para guardar!"
+
+msgid "NTSC"
+msgstr "NTSC"
+
+msgid "PAL"
+msgstr "PAL"
+
+msgid "PC-10"
+msgstr "PC-10"
+
+msgid "PVM Style D93 (FBX)"
+msgstr "PVM Style D93 (FBX)"
+
+msgid "Palette"
+msgstr "Paleta de Colores"
+
+msgid "Progressive (480p)"
+msgstr "Progresivo (480p)"
+
+msgid "R TRIG"
+msgstr "R"
+
+msgid "Smooth (FBX)"
+msgstr "Smooth (FBX)"
+
+msgid "Sony CXA"
+msgstr "Sony CXA"
+
+msgid "Sprite Limit"
+msgstr "Límite de Sprites"
+
+msgid "Unknown file type!"
+msgstr "¡Tipo de archivo desconocido!"
+
+msgid "Wavebeam"
+msgstr "Wavebeam"
+
+msgid "Zapper Crosshair"
+msgstr "Cursor de la Pistola"
+
+msgid "Zapper"
+msgstr "Pistola (Zapper)"
+
+msgid " "
+msgstr ""
+
+msgid "%s uses %s"
+msgstr "%s usa %s"
+
+msgid "%s uses the default: %s"
+msgstr "%s usa el valor predeterminado: %s"
+
+msgid "%s will do nothing"
+msgstr "%s no hará nada"
+
+msgid "%s will do nothing."
+msgstr "%s no hará nada."
+
+msgid "2xBR"
+msgstr ""
+
+msgid "2xBR-lv1"
+msgstr ""
+
+msgid "A chooses the controller to map"
+msgstr "A elige el mando que se va a configurar"
+
+msgid "A chooses the device being emulated"
+msgstr "A elige el dispositivo emulado"
+
+msgid "A puts these buttons back to their defaults"
+msgstr "A restablece estos botones a sus valores predeterminados"
+
+msgid "AUTO"
+msgstr ""
+
+msgid "All 99 snapshot slots are in use. Delete one to make room."
+msgstr "Los 99 espacios de instantáneas están ocupados. Elimine uno para hacer sitio."
+
+msgid "Aspect Ratio"
+msgstr "Relación de aspecto"
+
+msgid "Auto Snapshot"
+msgstr "Instantánea automática"
+
+msgid "Autosave"
+msgstr "Guardado automático"
+
+msgid "BUTTONS"
+msgstr "BOTONES"
+
+msgid "Backups"
+msgstr "Copias de seguridad"
+
+msgid "Bilinear Filtering"
+msgstr "Filtrado bilineal"
+
+msgid "Buttons"
+msgstr "Botones"
+
+msgid "CONTROLLER"
+msgstr "MANDO"
+
+msgid "Cancelling..."
+msgstr "Cancelando..."
+
+msgid "Cartridge Save"
+msgstr "Guardado del cartucho"
+
+msgid "Cartridge Save not found"
+msgstr "Guardado del cartucho no encontrado"
+
+msgid "Cartridge Saves are not available for FDS games!"
+msgstr "¡Los guardados de cartucho no están disponibles para juegos FDS!"
+
+msgid "Cheats (none)"
+msgstr "Trucos (ninguno)"
+
+msgid "Choose 'Pressed button', then press the button you want on the %s."
+msgstr "Elija «Botón pulsado» y pulse el botón que desee (%s)."
+
+msgid "Copy the cartridge's save now"
+msgstr "Copiar ahora el guardado del cartucho"
+
+msgid "D-PAD"
+msgstr "CRUCETA"
+
+msgid "DDT"
+msgstr ""
+
+msgid "DVD"
+msgstr ""
+
+msgid "Default (All Enabled)"
+msgstr "Predeterminado (todo activado)"
+
+msgid "Default (Right Stick)"
+msgstr "Predeterminado (palanca derecha)"
+
+msgid "Dendy"
+msgstr ""
+
+msgid "Device not found!"
+msgstr "¡Dispositivo no encontrado!"
+
+msgid "Digital Prime (FBX)"
+msgstr ""
+
+msgid "EMULATING"
+msgstr "EMULANDO"
+
+msgid "Empty"
+msgstr "Vacío"
+
+msgid "Empty until you play"
+msgstr "Vacío hasta que juegue"
+
+msgid "Emulation"
+msgstr "Emulación"
+
+msgid "FCE Ultra GX GameCube"
+msgstr ""
+
+msgid "Four Score: up to four players."
+msgstr "Four Score: hasta cuatro jugadores."
+
+msgid "Game Genie"
+msgstr ""
+
+msgid "Game Settings - Emulation"
+msgstr "Configuración - Emulación"
+
+msgid "General Mappings"
+msgstr "Controles generales"
+
+msgid "Go back to where you left off"
+msgstr "Volver donde lo dejó"
+
+msgid "HOME"
+msgstr ""
+
+msgid "Hardware Softening"
+msgstr "Suavizado por hardware"
+
+msgid "Home / Right Stick"
+msgstr "Home / palanca derecha"
+
+msgid "Home clears it."
+msgstr "Home la borra."
+
+msgid "Home or the C-Stick clears it."
+msgstr "Home o la palanca C la borra."
+
+msgid "It will be overwritten with your progress right now."
+msgstr "Se sobrescribirá con su progreso actual."
+
+msgid "Jump back to this moment"
+msgstr "Volver a este momento"
+
+msgid "Jump to this moment"
+msgstr "Ir a este momento"
+
+msgid "L+R+Start / 1+2+Plus"
+msgstr ""
+
+msgid "Like a real console: the game's own save is kept for you, and the game starts fresh each time."
+msgstr "Como en una consola real: se conserva el guardado propio del juego y la partida empieza de cero cada vez."
+
+msgid "Logo"
+msgstr ""
+
+msgid "Magnum (FBX)"
+msgstr ""
+
+msgid "Make Backup"
+msgstr "Crear copia"
+
+msgid "Make a copy of the save"
+msgstr "Hacer una copia del guardado"
+
+msgid "Manual"
+msgstr "Manual"
+
+msgid "Manual Snapshot"
+msgstr "Instantánea manual"
+
+msgid "Menu Toggle"
+msgstr "Alternar menú"
+
+msgid "Minus"
+msgstr ""
+
+msgid "More than one NES ROM found in this file. Only files with one ROM are supported."
+msgstr "Se encontró más de una ROM de NES en este archivo. Solo se admiten archivos con una ROM."
+
+msgid "Move over a button to see what it uses"
+msgstr "Mueva el cursor sobre un botón para ver qué usa"
+
+msgid "Move over a kind to see its choices"
+msgstr "Mueva el cursor sobre un tipo para ver sus opciones"
+
+msgid "NES Zapper light gun."
+msgstr "Pistola de luz NES Zapper."
+
+msgid "Name"
+msgstr ""
+
+msgid "Network share not connected!"
+msgstr "¡Recurso compartido de red no conectado!"
+
+msgid "New Snapshot"
+msgstr "Nueva instantánea"
+
+msgid "No NES ROMs found in this file."
+msgstr "No se encontró ninguna ROM de NES en este archivo."
+
+msgid "No game save file"
+msgstr "Sin archivo de guardado del juego"
+
+msgid "No image"
+msgstr "Sin imagen"
+
+msgid "No snapshots yet"
+msgstr "Aún no hay instantáneas"
+
+msgid "None"
+msgstr "Ninguno"
+
+msgid "Not saved yet"
+msgstr "Aún sin guardar"
+
+msgid "Not updated while Save Mode is Cartridge Save."
+msgstr "No se actualiza mientras el modo de guardado sea «Guardado del cartucho»."
+
+msgid "Not updated while Save Mode is Manual."
+msgstr "No se actualiza mientras el modo de guardado sea «Manual»."
+
+msgid "Nothing is saved or loaded unless you do it yourself."
+msgstr "No se guarda ni se carga nada a menos que lo haga usted."
+
+msgid "Now: %s"
+msgstr "Ahora: %s"
+
+msgid "OTHER"
+msgstr "OTROS"
+
+msgid "Optional save point"
+msgstr "Punto de guardado opcional"
+
+msgid "Original (240p)"
+msgstr ""
+
+msgid "Original FCE"
+msgstr ""
+
+msgid "Out of memory!"
+msgstr "¡Memoria insuficiente!"
+
+msgid "Output Mode"
+msgstr "Modo de salida"
+
+msgid "Overwrite with your progress"
+msgstr "Sobrescribir con su progreso"
+
+msgid "Password"
+msgstr "Contraseña"
+
+msgid "Paused"
+msgstr "En pausa"
+
+msgid "Picks up exactly where you left off, as if you never turned the console off."
+msgstr "Continúa exactamente donde lo dejó, como si nunca hubiera apagado la consola."
+
+msgid "Playing from"
+msgstr "Jugando desde"
+
+msgid "Plus"
+msgstr ""
+
+msgid "PocketNES save file has more than one Cartridge Save."
+msgstr "El archivo de guardado de PocketNES tiene más de un guardado de cartucho."
+
+msgid "PocketNES save file has no Cartridge Save."
+msgstr "El archivo de guardado de PocketNES no tiene guardado de cartucho."
+
+msgid "Power Off Wii"
+msgstr "Apagar Wii"
+
+msgid "Press a button on the %s now."
+msgstr "Pulse ahora un botón (%s)."
+
+msgid "Pressed button"
+msgstr "Botón pulsado"
+
+msgid "RAPID FIRE"
+msgstr "DISPARO RÁPIDO"
+
+msgid "Remembers the exact moment, so you"
+msgstr "Recuerda el momento exacto, para que pueda"
+
+msgid "Remove this backup"
+msgstr "Quitar esta copia"
+
+msgid "Remove this snapshot"
+msgstr "Quitar esta instantánea"
+
+msgid "Replace"
+msgstr "Reemplazar"
+
+msgid "Replace with your progress now"
+msgstr "Reemplazar con su progreso actual"
+
+msgid "Restore"
+msgstr "Restaurar"
+
+msgid "Restored Wii VC"
+msgstr ""
+
+msgid "SD"
+msgstr ""
+
+msgid "SYSTEM"
+msgstr "SISTEMA"
+
+msgid "Save Mode"
+msgstr "Modo de guardado"
+
+msgid "Save Now"
+msgstr "Guardar ahora"
+
+msgid "Save failed!"
+msgstr "¡Error al guardar!"
+
+msgid "Save this moment"
+msgstr "Guardar este momento"
+
+msgid "Saved inside your snapshots"
+msgstr "Guardado dentro de sus instantáneas"
+
+msgid "Saved when you leave the game, or when you save it."
+msgstr "Se guarda al salir del juego o cuando usted lo guarda."
+
+msgid "Saved when you leave the game, or when you update it."
+msgstr "Se guarda al salir del juego o cuando usted lo actualiza."
+
+msgid "Saves"
+msgstr "Guardados"
+
+msgid "Saves when you do"
+msgstr "Se guarda cuando usted lo hace"
+
+msgid "Scale2x"
+msgstr ""
+
+msgid "Scanline Overlay"
+msgstr "Superposición de scanlines"
+
+msgid "Scanlines"
+msgstr "Scanlines"
+
+msgid "Settings - Network Share"
+msgstr "Configuración - Red Compartida"
+
+msgid "Settings - Storage"
+msgstr "Configuración - Almacenamiento"
+
+msgid "Sharp"
+msgstr "Nítido"
+
+msgid "Snapshot"
+msgstr "Instantánea"
+
+msgid "Snapshot not found"
+msgstr "Instantánea no encontrada"
+
+msgid "Soft"
+msgstr "Suave"
+
+msgid "SoftDev, askot,"
+msgstr ""
+
+msgid "Start fresh next time"
+msgstr "Empezar de cero la próxima vez"
+
+msgid "Storage"
+msgstr "Almacenamiento"
+
+msgid "Storage device not found!"
+msgstr "¡Dispositivo de almacenamiento no encontrado!"
+
+msgid "Swedish"
+msgstr "Sueco"
+
+msgid "The Auto Snapshot couldn't be loaded. The Cartridge Save was loaded instead."
+msgstr "No se pudo cargar la instantánea automática. Se cargó en su lugar el guardado del cartucho."
+
+msgid "The Auto Snapshot couldn't be loaded. The game starts from the beginning."
+msgstr "No se pudo cargar la instantánea automática. El juego empieza desde el principio."
+
+msgid "The Snapshot couldn't be loaded"
+msgstr "No se pudo cargar la instantánea"
+
+msgid "This can't be undone."
+msgstr "Esta acción no se puede deshacer."
+
+msgid "This game doesn't have its own save feature. Use snapshots to save."
+msgstr "Este juego no tiene función de guardado propia. Use instantáneas para guardar."
+
+msgid "This software is open source and may be copied, distributed, or modified"
+msgstr "Este software es de código abierto y puede copiarse, distribuirse o modificarse"
+
+msgid "Turbo Mode"
+msgstr "Modo turbo"
+
+msgid "Turbo Mode Button"
+msgstr "Botón de modo turbo"
+
+msgid "Turbo mode and the menu toggle"
+msgstr "Modo turbo y alternar menú"
+
+msgid "Two controllers, for one or two players."
+msgstr "Dos mandos, para uno o dos jugadores."
+
+msgid "USB"
+msgstr ""
+
+msgid "USB Mass Storage 2"
+msgstr "Unidad USB 2"
+
+msgid "USB Mass Storage 3"
+msgstr "Unidad USB 3"
+
+msgid "USB Storage 1"
+msgstr "Almacenamiento USB 1"
+
+msgid "USB Storage 2"
+msgstr "Almacenamiento USB 2"
+
+msgid "USB Storage 3"
+msgstr "Almacenamiento USB 3"
+
+msgid "USB drive 2 not found!"
+msgstr "¡Unidad USB 2 no encontrada!"
+
+msgid "USB drive 3 not found!"
+msgstr "¡Unidad USB 3 no encontrada!"
+
+msgid "USING"
+msgstr "USANDO"
+
+msgid "Unable to mount device."
+msgstr "No se pudo montar el dispositivo."
+
+msgid "Unassign"
+msgstr "Quitar"
+
+msgid "Unsupported drive format. Use FAT32, exFAT or NTFS."
+msgstr "Formato de unidad no compatible. Use FAT32, exFAT o NTFS."
+
+msgid "Unsupported format - FAT32 is recommended."
+msgstr "Formato no compatible: se recomienda FAT32."
+
+msgid "Unsupported format - please use FAT32/exFAT."
+msgstr "Formato no compatible: use FAT32/exFAT."
+
+msgid "Unsupported format."
+msgstr "Formato no compatible."
+
+msgid "Unsupported language!"
+msgstr "¡Idioma no compatible!"
+
+msgid "Update"
+msgstr "Actualizar"
+
+msgid "Upscaling"
+msgstr "Escalado"
+
+msgid "Use the saved file in the game"
+msgstr "Usar el archivo guardado en el juego"
+
+msgid "Use this as the cartridge's save"
+msgstr "Usar como guardado del cartucho"
+
+msgid "Username"
+msgstr "Usuario"
+
+msgid "Waiting for a button..."
+msgstr "Esperando un botón..."
+
+msgid "What should %s use?"
+msgstr "¿Qué debe usar %s?"
+
+msgid "Which controller is being emulated?"
+msgstr "¿Qué mando se está emulando?"
+
+msgid "Which controller is being mapped?"
+msgstr "¿Qué mando se está configurando?"
+
+msgid "Which device is being emulated?"
+msgstr "¿Qué dispositivo se está emulando?"
+
+msgid "Wii U Gamepad"
+msgstr ""
+
+msgid "Wii Virtual Console"
+msgstr ""
+
+msgid "Write the save to its file"
+msgstr "Escribir el guardado en su archivo"
+
+msgid "ZAPPER"
+msgstr ""
+
+msgid "can jump back to it any time."
+msgstr "volver a él en cualquier momento."
+
+msgid "dsbomb, others"
+msgstr "dsbomb y otros"
+
+msgid "gg.rom has no graphics data!"
+msgstr "¡gg.rom no tiene datos gráficos!"
+
+msgid "gg.rom is not a Game Genie ROM!"
+msgstr "¡gg.rom no es una ROM de Game Genie!"
+
+msgid "gg.rom is not a valid Game Genie ROM!"
+msgstr "¡gg.rom no es una ROM de Game Genie válida!"
+
+msgid "gg.rom is too small!"
+msgstr "¡gg.rom es demasiado pequeño!"
+
+msgid "hq2x"
+msgstr "hq2x"
+
+msgid "hq2x Bold"
+msgstr "hq2x Bold (grueso)"
+
+msgid "hq2x Soft"
+msgstr "hq2x Soft (suave)"
+
+msgid "libogc / devkitPPC"
+msgstr ""
+
+msgid "under the terms of the GNU General Public License (GPL) Version 2."
+msgstr "bajo los términos de la Licencia Pública General GNU (GPL) Versión 2."
+
+msgid "%s saved"
+msgstr "%s guardado"
+
+msgid "%s updated"
+msgstr "%s actualizado"
+
+msgid "7z decompression failed: %s"
+msgstr "Error de descompresión 7z: %s"
+
+msgid "A changes what %s does"
+msgstr "A cambia lo que hace %s"
+
+msgid "All %d backup slots are in use. Delete one to make room."
+msgstr "Los %d espacios de copias están ocupados. Elimine uno para hacer sitio."
+
+msgid "Archive contains too many files."
+msgstr "El archivo comprimido contiene demasiados archivos."
+
+msgid "Backup %d"
+msgstr "Copia %d"
+
+msgid "Check settings.xml."
+msgstr "Revise settings.xml."
+
+msgid "Copy, or restore one of %d"
+msgstr "Copiar, o restaurar una de las %d"
+
+msgid "Delete %s?"
+msgstr "¿Eliminar %s?"
+
+msgid "Failed to read file data."
+msgstr "No se pudieron leer los datos del archivo."
+
+msgid "File is corrupt (CRC mismatch)."
+msgstr "El archivo está dañado (error de CRC)."
+
+msgid "File is corrupt."
+msgstr "El archivo está dañado."
+
+msgid "File uses too high of compression settings (dictionary size is too large)."
+msgstr "El archivo usa ajustes de compresión demasiado altos (el tamaño del diccionario es demasiado grande)."
+
+msgid "File uses unsupported compression settings."
+msgstr "El archivo usa ajustes de compresión no compatibles."
+
+msgid "Invalid network settings - %s"
+msgstr "Configuración de red no válida - %s"
+
+msgid "It is not being updated in the current Save Mode. This can't be undone."
+msgstr "No se actualiza en el modo de guardado actual. Esta acción no se puede deshacer."
+
+msgid "Next time you open this game it starts from its Cartridge Save, or from the beginning. This can't be undone."
+msgstr "La próxima vez que abra este juego empezará desde su guardado del cartucho o desde el principio. Esta acción no se puede deshacer."
+
+msgid "Player %d"
+msgstr "Jugador %d"
+
+msgid "Player Mapping - Controller %d"
+msgstr "Asignación de jugadores - Mando %d"
+
+msgid "Replace %s?"
+msgstr "¿Reemplazar %s?"
+
+msgid "Save Mode: %s"
+msgstr "Modo de guardado: %s"
+
+msgid "Saved %s"
+msgstr "Guardado: %s"
+
+msgid "Share IP is blank."
+msgstr "La IP del recurso compartido está vacía."
+
+msgid "Share name is blank."
+msgstr "El nombre del recurso compartido está vacío."
+
+msgid "Snapshot %d"
+msgstr "Instantánea %d"
+
+msgid "This is the snapshot you started from. This can't be undone."
+msgstr "Esta es la instantánea desde la que empezó. Esta acción no se puede deshacer."
+
+msgid "Browse"
+msgstr "Explorar"
+
+msgid "Favorites"
+msgstr "Favoritos"
+
+msgid "Recent"
+msgstr "Recientes"
+
+msgid "Favorite"
+msgstr "Favorito"
+
+msgid "Unfavorite"
+msgstr "No favorito"
+
+msgid "Remove"
+msgstr "Quitar"
+
+msgid "Open"
+msgstr "Abrir"
+
+msgid "Change View"
+msgstr "Cambiar vista"
+
+msgid "List"
+msgstr "Lista"
+
+msgid "Cover Flow"
+msgstr "Cover Flow"
+
+msgid "Grid"
+msgstr "Cuadrícula"
+
+msgid "Game List View"
+msgstr "Vista de la Lista"
+
+msgid "No favorites yet"
+msgstr "Aún no hay favoritos"
+
+msgid "Highlight a game in Browse"
+msgstr "Resalta un juego en Explorar"
+
+msgid "and press + to add it here."
+msgstr "y pulsa + para añadirlo aquí."
+
+msgid "No recent games yet"
+msgstr "Aún no hay juegos recientes"
+
+msgid "The games you play show up here."
+msgstr "Los juegos que juegues aparecerán aquí."
+
+msgid "Nothing here yet"
+msgstr "Aún no hay nada"
+
+msgid "1 game, A to Z"
+msgstr "1 juego, de la A a la Z"
+
+msgid "%d games, A to Z"
+msgstr "%d juegos, de la A a la Z"
+
+msgid "Last played first"
+msgstr "Los últimos jugados primero"
+
+msgid "Choose a location"
+msgstr "Elige una ubicación"
+
+msgid "of %d"
+msgstr "de %d"
+
+msgid "Favorites list is full!"
+msgstr "¡La lista de favoritos está llena!"
+
+msgid "Favorites can't be used: settings location not available!"
+msgstr "No se pueden usar los favoritos: ¡ubicación de la configuración no disponible!"
+
+msgid "Could not save favorites!"
+msgstr "¡No se pudieron guardar los favoritos!"
+
+msgid "Invalid favorite entry!"
+msgstr "¡Entrada de favorito inválida!"
+
+msgid "Empty or invalid ZIP file!"
+msgstr "¡Archivo ZIP vacío o inválido!"
+
+msgid "Error extracting ZIP file!"
+msgstr "¡Error al extraer el archivo ZIP!"
+
+msgid "Compressed ROM file is too large to decompress!"
+msgstr "¡El archivo ROM comprimido es demasiado grande para descomprimirlo!"
+
+msgid "Unsupported file size!"
+msgstr "¡Tamaño de archivo no soportado!"
+
+msgid "Players"
+msgstr "Jugadores"
+
+msgid "Done"
+msgstr "Listo"
+
+msgid "Player 1"
+msgstr "Jugador 1"
+
+msgid "Player 2"
+msgstr "Jugador 2"
+
+msgid "Player 3"
+msgstr "Jugador 3"
+
+msgid "Player 4"
+msgstr "Jugador 4"
+
+msgid "Not playing"
+msgstr "Sin jugar"
+
+msgid "Players 3 and 4 need the Four Score."
+msgstr "Los jugadores 3 y 4 necesitan el Four Score."
+
+msgid "Turn on"
+msgstr "Activar"
+
+msgid "Stretch to Fit"
+msgstr "Rellenar"
+
+msgid "Square Pixels"
+msgstr "Píxeles cuadrados"
+
+msgid "Pixel Perfect"
+msgstr "Píxel perfecto"
+
+msgid "Original"
+msgstr "Original"
+
+msgid "TV Shape"
+msgstr "Formato del televisor"

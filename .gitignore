@@ -1,6 +1,11 @@
-build_wii
-build_gc
+/build/
 executables
 .project
 .settings/
 .cproject
+
+# the Wii U autoboot kit: CI adds these
+tools/wiiu-autoboot/fceugx-wiiu.rpx
+tools/wiiu-autoboot/meta/
+tools/wiiu-autoboot/tools/wuhbtool
+tools/wiiu-autoboot/*.wuhb

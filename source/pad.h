@@ -1,8 +1,7 @@
 /****************************************************************************
- * FCE Ultra
- * Nintendo Wii/Gamecube Port
+ * FCE Ultra GX
  *
- * Tantric 2008-2023
+ * Daryl Borth 2008-2026
  *
  * pad.h
  *
@@ -12,32 +11,19 @@
 #ifndef _PAD_H_
 #define _PAD_H_
 
-#include <gctypes.h>
-#include <wiiuse/wpad.h>
+#include "fceugx.h"
+#include "drivers/InputData.h"
 
-#include "utils/wiidrc.h"
-
-#define PI 				3.14159265f
-#define PADCAL			50
-#define WIIDRCCAL		20
 #define MAXJP 			11
-#define RAPID_A 		256
-#define RAPID_B			512
 
-extern int rumbleRequest[4];
 extern int playerMapping[4];
-extern u32 btnmap[2][6][12];
+extern uint32_t btnmap[CTRL_BTN_MAPPINGS][INPUT_HW_MAX][MAXJP];
 
 void SetControllers();
 void ResetControls(int cc = -1, int wc = -1);
-void ShutoffRumble();
-void DoRumble(int i);
 void GetJoy();
-bool MenuRequested();
-void SetupPads();
-void UpdatePads();
-#ifdef HW_RVL
-char* GetUSBControllerInfo();
-#endif
+void FDSSwitchUpdate(); //!< once per emulated frame: carries out a disk switch the FDS button asked for
+void FDSSwitchReset();
+bool isMenuRequested();
 
 #endif

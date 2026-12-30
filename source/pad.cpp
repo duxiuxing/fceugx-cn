@@ -1,44 +1,38 @@
 /****************************************************************************
- * FCE Ultra
- * Nintendo Wii/Gamecube Port
+ * FCE Ultra GX
  *
- * Tantric 2008-2023
+ * Daryl Borth 2008-2026
  *
  * pad.cpp
  *
  * Controller input
  ****************************************************************************/
 
-#include <gccore.h>
-#include <ogc/lwp_watchdog.h>
-
 #include "fceugx.h"
 #include "fceusupport.h"
 #include "pad.h"
-#include "gcaudio.h"
-#include "menu.h"
-#include "gcvideo.h"
+#include "playerseats.h"
+#include "gameprofile.h"
+#include "menu/menu.h"
+#include "videosupport.h"
 #include "filebrowser.h"
 #include "button_mapping.h"
 #include "fceuload.h"
-#include "gui/gui.h"
-
-#ifdef HW_RVL
-#include "utils/retrode.h"
-#include "utils/xbox360.h"
-#include "utils/hornet.h"
-#include "utils/mayflash.h"
-#endif
+#include "libgui/Gui.h"
+#include "drivers/Platform.h"
+#include "drivers/VideoDriver.h"
+#include "drivers/EmulatorVideoDriver.h"
 
 #define ANALOG_SENSITIVITY 30
+#define RAPID_A 		256
+#define RAPID_B			512
 
-int rumbleRequest[4] = {0,0,0,0};
 int playerMapping[4] = {0,1,2,3};
-GuiTrigger userInput[4];
 
-#ifdef HW_RVL
-static int rumbleCount[4] = {0,0,0,0};
-#endif
+// An FDS disk switch in progress: eject, then select the next side and insert it, with the game given time to see each
+enum class FdsSwitch { IDLE, EJECT, INSERT, SETTLE };
+static FdsSwitch fdsSwitch = FdsSwitch::IDLE;
+static int fdsSwitchFrames = 0; // emulated frames spent in the current step
 
 static uint32 JSReturn = 0;
 void *InputDPR;
@@ -46,13 +40,13 @@ void *InputDPR;
 static INPUTC *zapperdata[2];
 static unsigned int myzappers[2][3];
 
-u32 nespadmap[11]; // Original NES controller buttons
-u32 zapperpadmap[11]; // Original NES Zapper controller buttons
-u32 btnmap[2][6][12]; // button mapping
+uint32_t nespadmap[MAXJP]; // Original NES controller buttons
+uint32_t zapperpadmap[MAXJP]; // Original NES Zapper controller buttons
+uint32_t btnmap[CTRL_BTN_MAPPINGS][INPUT_HW_MAX][MAXJP]; // button mapping
 
-void ResetControls(int consoleCtrl, int wiiCtrl)
+void ResetControls(int consoleCtrl, int hardwareProfile)
 {
-	int i = 0;
+	int i;
 
 	// Original NES controller buttons
 	// All other pads are mapped to this
@@ -70,122 +64,250 @@ void ResetControls(int consoleCtrl, int wiiCtrl)
 	nespadmap[i++] = 0; // insert coin for VS games, insert/eject/select disk for FDS
 
 	/*** Gamecube controller Padmap ***/
-	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && wiiCtrl == CTRLR_GCPAD))
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && hardwareProfile == INPUT_HW_GAMECUBE))
 	{
 		i=0;
-		btnmap[CTRL_PAD][CTRLR_GCPAD][i++] = PAD_BUTTON_B;
-		btnmap[CTRL_PAD][CTRLR_GCPAD][i++] = PAD_BUTTON_A;
-		btnmap[CTRL_PAD][CTRLR_GCPAD][i++] = PAD_BUTTON_Y;
-		btnmap[CTRL_PAD][CTRLR_GCPAD][i++] = PAD_BUTTON_X;
-		btnmap[CTRL_PAD][CTRLR_GCPAD][i++] = PAD_TRIGGER_Z;
-		btnmap[CTRL_PAD][CTRLR_GCPAD][i++] = PAD_BUTTON_START;
-		btnmap[CTRL_PAD][CTRLR_GCPAD][i++] = PAD_BUTTON_UP;
-		btnmap[CTRL_PAD][CTRLR_GCPAD][i++] = PAD_BUTTON_DOWN;
-		btnmap[CTRL_PAD][CTRLR_GCPAD][i++] = PAD_BUTTON_LEFT;
-		btnmap[CTRL_PAD][CTRLR_GCPAD][i++] = PAD_BUTTON_RIGHT;
-		btnmap[CTRL_PAD][CTRLR_GCPAD][i++] = 0;
+		btnmap[CTRL_PAD][INPUT_HW_GAMECUBE][i++] = INPUT_BTN_B;
+		btnmap[CTRL_PAD][INPUT_HW_GAMECUBE][i++] = INPUT_BTN_A;
+		btnmap[CTRL_PAD][INPUT_HW_GAMECUBE][i++] = INPUT_BTN_Y;
+		btnmap[CTRL_PAD][INPUT_HW_GAMECUBE][i++] = INPUT_BTN_X;
+		btnmap[CTRL_PAD][INPUT_HW_GAMECUBE][i++] = INPUT_TRIGGER_ZR; // GC Z button (the GameCube pad reports Z as ZR)
+		btnmap[CTRL_PAD][INPUT_HW_GAMECUBE][i++] = INPUT_BTN_PLUS;   // GC Start
+		btnmap[CTRL_PAD][INPUT_HW_GAMECUBE][i++] = INPUT_BTN_UP;
+		btnmap[CTRL_PAD][INPUT_HW_GAMECUBE][i++] = INPUT_BTN_DOWN;
+		btnmap[CTRL_PAD][INPUT_HW_GAMECUBE][i++] = INPUT_BTN_LEFT;
+		btnmap[CTRL_PAD][INPUT_HW_GAMECUBE][i++] = INPUT_BTN_RIGHT;
+		btnmap[CTRL_PAD][INPUT_HW_GAMECUBE][i++] = INPUT_TRIGGER_L;
 	}
 
-	/*** Wiimote Padmap ***/
-	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && wiiCtrl == CTRLR_WIIMOTE))
+	/*** Wiimote Padmap (Sideways NES mapping) ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && hardwareProfile == INPUT_HW_WIIMOTE))
 	{
 		i=0;
-		btnmap[CTRL_PAD][CTRLR_WIIMOTE][i++] = WPAD_BUTTON_1;
-		btnmap[CTRL_PAD][CTRLR_WIIMOTE][i++] = WPAD_BUTTON_2;
-		btnmap[CTRL_PAD][CTRLR_WIIMOTE][i++] = WPAD_BUTTON_B;
-		btnmap[CTRL_PAD][CTRLR_WIIMOTE][i++] = 0;
-		btnmap[CTRL_PAD][CTRLR_WIIMOTE][i++] = WPAD_BUTTON_MINUS;
-		btnmap[CTRL_PAD][CTRLR_WIIMOTE][i++] = WPAD_BUTTON_PLUS;
-		btnmap[CTRL_PAD][CTRLR_WIIMOTE][i++] = WPAD_BUTTON_RIGHT;
-		btnmap[CTRL_PAD][CTRLR_WIIMOTE][i++] = WPAD_BUTTON_LEFT;
-		btnmap[CTRL_PAD][CTRLR_WIIMOTE][i++] = WPAD_BUTTON_UP;
-		btnmap[CTRL_PAD][CTRLR_WIIMOTE][i++] = WPAD_BUTTON_DOWN;
-		btnmap[CTRL_PAD][CTRLR_WIIMOTE][i++] = 0;
+		btnmap[CTRL_PAD][INPUT_HW_WIIMOTE][i++] = INPUT_BTN_1;
+		btnmap[CTRL_PAD][INPUT_HW_WIIMOTE][i++] = INPUT_BTN_2;
+		btnmap[CTRL_PAD][INPUT_HW_WIIMOTE][i++] = 0;
+		btnmap[CTRL_PAD][INPUT_HW_WIIMOTE][i++] = 0;
+		btnmap[CTRL_PAD][INPUT_HW_WIIMOTE][i++] = INPUT_BTN_MINUS;
+		btnmap[CTRL_PAD][INPUT_HW_WIIMOTE][i++] = INPUT_BTN_PLUS;
+		btnmap[CTRL_PAD][INPUT_HW_WIIMOTE][i++] = INPUT_BTN_RIGHT;
+		btnmap[CTRL_PAD][INPUT_HW_WIIMOTE][i++] = INPUT_BTN_LEFT;
+		btnmap[CTRL_PAD][INPUT_HW_WIIMOTE][i++] = INPUT_BTN_UP;
+		btnmap[CTRL_PAD][INPUT_HW_WIIMOTE][i++] = INPUT_BTN_DOWN;
+		btnmap[CTRL_PAD][INPUT_HW_WIIMOTE][i++] = INPUT_BTN_A;
 	}
 
 	/*** Classic Controller Padmap ***/
-	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && wiiCtrl == CTRLR_CLASSIC))
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && hardwareProfile == INPUT_HW_CLASSIC))
 	{
 		i=0;
-		btnmap[CTRL_PAD][CTRLR_CLASSIC][i++] = WPAD_CLASSIC_BUTTON_Y;
-		btnmap[CTRL_PAD][CTRLR_CLASSIC][i++] = WPAD_CLASSIC_BUTTON_B;
-		btnmap[CTRL_PAD][CTRLR_CLASSIC][i++] = WPAD_CLASSIC_BUTTON_X;
-		btnmap[CTRL_PAD][CTRLR_CLASSIC][i++] = WPAD_CLASSIC_BUTTON_A;
-		btnmap[CTRL_PAD][CTRLR_CLASSIC][i++] = WPAD_CLASSIC_BUTTON_MINUS;
-		btnmap[CTRL_PAD][CTRLR_CLASSIC][i++] = WPAD_CLASSIC_BUTTON_PLUS;
-		btnmap[CTRL_PAD][CTRLR_CLASSIC][i++] = WPAD_CLASSIC_BUTTON_UP;
-		btnmap[CTRL_PAD][CTRLR_CLASSIC][i++] = WPAD_CLASSIC_BUTTON_DOWN;
-		btnmap[CTRL_PAD][CTRLR_CLASSIC][i++] = WPAD_CLASSIC_BUTTON_LEFT;
-		btnmap[CTRL_PAD][CTRLR_CLASSIC][i++] = WPAD_CLASSIC_BUTTON_RIGHT;
-		btnmap[CTRL_PAD][CTRLR_CLASSIC][i++] = 0;
+		btnmap[CTRL_PAD][INPUT_HW_CLASSIC][i++] = INPUT_BTN_Y;
+		btnmap[CTRL_PAD][INPUT_HW_CLASSIC][i++] = INPUT_BTN_B;
+		btnmap[CTRL_PAD][INPUT_HW_CLASSIC][i++] = INPUT_BTN_X;
+		btnmap[CTRL_PAD][INPUT_HW_CLASSIC][i++] = INPUT_BTN_A;
+		btnmap[CTRL_PAD][INPUT_HW_CLASSIC][i++] = INPUT_BTN_MINUS;
+		btnmap[CTRL_PAD][INPUT_HW_CLASSIC][i++] = INPUT_BTN_PLUS;
+		btnmap[CTRL_PAD][INPUT_HW_CLASSIC][i++] = INPUT_BTN_UP;
+		btnmap[CTRL_PAD][INPUT_HW_CLASSIC][i++] = INPUT_BTN_DOWN;
+		btnmap[CTRL_PAD][INPUT_HW_CLASSIC][i++] = INPUT_BTN_LEFT;
+		btnmap[CTRL_PAD][INPUT_HW_CLASSIC][i++] = INPUT_BTN_RIGHT;
+		btnmap[CTRL_PAD][INPUT_HW_CLASSIC][i++] = INPUT_TRIGGER_L;
 	}
 
-	/*** Wii U Pro Padmap ***/
-	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && wiiCtrl == CTRLR_WUPC))
+	/*** Wii U Pro Controller Padmap ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && hardwareProfile == INPUT_HW_WUPC))
 	{
 		i=0;
-		btnmap[CTRL_PAD][CTRLR_WUPC][i++] = WPAD_CLASSIC_BUTTON_Y;
-		btnmap[CTRL_PAD][CTRLR_WUPC][i++] = WPAD_CLASSIC_BUTTON_B;
-		btnmap[CTRL_PAD][CTRLR_WUPC][i++] = WPAD_CLASSIC_BUTTON_X;
-		btnmap[CTRL_PAD][CTRLR_WUPC][i++] = WPAD_CLASSIC_BUTTON_A;
-		btnmap[CTRL_PAD][CTRLR_WUPC][i++] = WPAD_CLASSIC_BUTTON_MINUS;
-		btnmap[CTRL_PAD][CTRLR_WUPC][i++] = WPAD_CLASSIC_BUTTON_PLUS;
-		btnmap[CTRL_PAD][CTRLR_WUPC][i++] = WPAD_CLASSIC_BUTTON_UP;
-		btnmap[CTRL_PAD][CTRLR_WUPC][i++] = WPAD_CLASSIC_BUTTON_DOWN;
-		btnmap[CTRL_PAD][CTRLR_WUPC][i++] = WPAD_CLASSIC_BUTTON_LEFT;
-		btnmap[CTRL_PAD][CTRLR_WUPC][i++] = WPAD_CLASSIC_BUTTON_RIGHT;
-		btnmap[CTRL_PAD][CTRLR_WUPC][i++] = 0;
+		btnmap[CTRL_PAD][INPUT_HW_WUPC][i++] = INPUT_BTN_Y;
+		btnmap[CTRL_PAD][INPUT_HW_WUPC][i++] = INPUT_BTN_B;
+		btnmap[CTRL_PAD][INPUT_HW_WUPC][i++] = INPUT_BTN_X;
+		btnmap[CTRL_PAD][INPUT_HW_WUPC][i++] = INPUT_BTN_A;
+		btnmap[CTRL_PAD][INPUT_HW_WUPC][i++] = INPUT_BTN_MINUS;
+		btnmap[CTRL_PAD][INPUT_HW_WUPC][i++] = INPUT_BTN_PLUS;
+		btnmap[CTRL_PAD][INPUT_HW_WUPC][i++] = INPUT_BTN_UP;
+		btnmap[CTRL_PAD][INPUT_HW_WUPC][i++] = INPUT_BTN_DOWN;
+		btnmap[CTRL_PAD][INPUT_HW_WUPC][i++] = INPUT_BTN_LEFT;
+		btnmap[CTRL_PAD][INPUT_HW_WUPC][i++] = INPUT_BTN_RIGHT;
+		btnmap[CTRL_PAD][INPUT_HW_WUPC][i++] = INPUT_TRIGGER_L;
 	}
 
-	/*** Wii U Gamepad Padmap ***/
-	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && wiiCtrl == CTRLR_WIIDRC))
+	/*** Wii U Gamepad (DRC) Padmap ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && hardwareProfile == INPUT_HW_DRC))
 	{
 		i=0;
-		btnmap[CTRL_PAD][CTRLR_WIIDRC][i++] = WIIDRC_BUTTON_A;
-		btnmap[CTRL_PAD][CTRLR_WIIDRC][i++] = WIIDRC_BUTTON_B;
-		btnmap[CTRL_PAD][CTRLR_WIIDRC][i++] = WIIDRC_BUTTON_X;
-		btnmap[CTRL_PAD][CTRLR_WIIDRC][i++] = WIIDRC_BUTTON_Y;
-		btnmap[CTRL_PAD][CTRLR_WIIDRC][i++] = WIIDRC_BUTTON_L;
-		btnmap[CTRL_PAD][CTRLR_WIIDRC][i++] = WIIDRC_BUTTON_R;
-		btnmap[CTRL_PAD][CTRLR_WIIDRC][i++] = WIIDRC_BUTTON_PLUS;
-		btnmap[CTRL_PAD][CTRLR_WIIDRC][i++] = WIIDRC_BUTTON_MINUS;
-		btnmap[CTRL_PAD][CTRLR_WIIDRC][i++] = WIIDRC_BUTTON_UP;
-		btnmap[CTRL_PAD][CTRLR_WIIDRC][i++] = WIIDRC_BUTTON_DOWN;
-		btnmap[CTRL_PAD][CTRLR_WIIDRC][i++] = WIIDRC_BUTTON_LEFT;
-		btnmap[CTRL_PAD][CTRLR_WIIDRC][i++] = WIIDRC_BUTTON_RIGHT;
+		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_Y;
+		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_B;
+		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_X;
+		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_A;
+		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_PLUS;
+		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_MINUS;
+		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_UP;
+		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_DOWN;
+		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_LEFT;
+		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_BTN_RIGHT;
+		btnmap[CTRL_PAD][INPUT_HW_DRC][i++] = INPUT_TRIGGER_L;
 	}
 
-	/*** Nunchuk + wiimote Padmap ***/
-	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && wiiCtrl == CTRLR_NUNCHUK))
+	/*** Switch Pro Controller Padmap ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && hardwareProfile == INPUT_HW_SWITCH_PRO))
 	{
 		i=0;
-		btnmap[CTRL_PAD][CTRLR_NUNCHUK][i++] = WPAD_BUTTON_B;
-		btnmap[CTRL_PAD][CTRLR_NUNCHUK][i++] = WPAD_BUTTON_A;
-		btnmap[CTRL_PAD][CTRLR_NUNCHUK][i++] = WPAD_NUNCHUK_BUTTON_Z;
-		btnmap[CTRL_PAD][CTRLR_NUNCHUK][i++] = 0;
-		btnmap[CTRL_PAD][CTRLR_NUNCHUK][i++] = WPAD_BUTTON_MINUS;
-		btnmap[CTRL_PAD][CTRLR_NUNCHUK][i++] = WPAD_BUTTON_PLUS;
-		btnmap[CTRL_PAD][CTRLR_NUNCHUK][i++] = WPAD_BUTTON_UP;
-		btnmap[CTRL_PAD][CTRLR_NUNCHUK][i++] = WPAD_BUTTON_DOWN;
-		btnmap[CTRL_PAD][CTRLR_NUNCHUK][i++] = WPAD_BUTTON_LEFT;
-		btnmap[CTRL_PAD][CTRLR_NUNCHUK][i++] = WPAD_BUTTON_RIGHT;
-		btnmap[CTRL_PAD][CTRLR_NUNCHUK][i++] = 0;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_Y;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_B;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_X;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_A;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_MINUS;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_PLUS;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_UP;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_DOWN;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_LEFT;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_RIGHT;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_PRO][i++] = INPUT_TRIGGER_L;
+	}
+
+	/*** Switch Joy-Cons (pair or handheld) Padmap ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && hardwareProfile == INPUT_HW_SWITCH_JOYCONS))
+	{
+		i=0;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_Y;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_B;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_X;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_A;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_MINUS;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_PLUS;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_UP;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_DOWN;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_LEFT;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_RIGHT;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_TRIGGER_L;
+	}
+
+	// A single Joy-Con's D-pad is its stick (the driver reports it as direction buttons), and SL/SR take the Select/Start
+	// the other half would have
+
+	/*** Switch left Joy-Con Padmap (sideways) ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && hardwareProfile == INPUT_HW_SWITCH_JOYCON_L))
+	{
+		i=0;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_Y;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_B;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_X;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_A;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_MINUS;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_TRIGGER_R;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_UP;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_DOWN;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_LEFT;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_RIGHT;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_TRIGGER_L;
+	}
+
+	/*** Switch right Joy-Con Padmap (sideways) ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && hardwareProfile == INPUT_HW_SWITCH_JOYCON_R))
+	{
+		i=0;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_Y;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_B;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_X;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_A;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_TRIGGER_R;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_PLUS;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_UP;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_DOWN;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_LEFT;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_RIGHT;
+		btnmap[CTRL_PAD][INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_TRIGGER_L;
+	}
+
+	/*** SDL gamepad Padmap (Linux). The face buttons keep the positions the Switch Pro's have: NES B on the left
+	     button, NES A on the bottom one, the rapid fire buttons on the top and right. SDL names them by position,
+	     where the Switch names them by label, so left is X, bottom A, top Y and right B ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && hardwareProfile == INPUT_HW_GAMEPAD))
+	{
+		i=0;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_X;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_A;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_Y;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_B;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_MINUS;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_PLUS;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_UP;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_DOWN;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_LEFT;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_BTN_RIGHT;
+		btnmap[CTRL_PAD][INPUT_HW_GAMEPAD][i++] = INPUT_TRIGGER_L;
+	}
+
+	/*** Keyboard Padmap (Linux): Z is NES B, X is NES A, Q and E the rapid fire buttons, Shift Select, Tab Start ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && hardwareProfile == INPUT_HW_KEYBOARD))
+	{
+		i=0;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_TRIGGER_ZL;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_BTN_X;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_TRIGGER_L;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_TRIGGER_R;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_BTN_MINUS;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_BTN_PLUS;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_BTN_UP;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_BTN_DOWN;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_BTN_LEFT;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_BTN_RIGHT;
+		btnmap[CTRL_PAD][INPUT_HW_KEYBOARD][i++] = INPUT_TRIGGER_ZR;
+	}
+
+	/*** Nunchuk + Wiimote Padmap ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_PAD && hardwareProfile == INPUT_HW_NUNCHUK))
+	{
+		i=0;
+		btnmap[CTRL_PAD][INPUT_HW_NUNCHUK][i++] = INPUT_TRIGGER_L;  // Nunchuk C mapped to L
+		btnmap[CTRL_PAD][INPUT_HW_NUNCHUK][i++] = INPUT_TRIGGER_ZL; // Nunchuk Z mapped to ZL
+		btnmap[CTRL_PAD][INPUT_HW_NUNCHUK][i++] = 0;
+		btnmap[CTRL_PAD][INPUT_HW_NUNCHUK][i++] = 0;
+		btnmap[CTRL_PAD][INPUT_HW_NUNCHUK][i++] = INPUT_BTN_MINUS;
+		btnmap[CTRL_PAD][INPUT_HW_NUNCHUK][i++] = INPUT_BTN_PLUS;
+		btnmap[CTRL_PAD][INPUT_HW_NUNCHUK][i++] = INPUT_BTN_UP;
+		btnmap[CTRL_PAD][INPUT_HW_NUNCHUK][i++] = INPUT_BTN_DOWN;
+		btnmap[CTRL_PAD][INPUT_HW_NUNCHUK][i++] = INPUT_BTN_LEFT;
+		btnmap[CTRL_PAD][INPUT_HW_NUNCHUK][i++] = INPUT_BTN_RIGHT;
+		btnmap[CTRL_PAD][INPUT_HW_NUNCHUK][i++] = INPUT_BTN_A;
 	}
 
 	/*** Zapper : GC controller button mapping ***/
-	if(consoleCtrl == -1 || (consoleCtrl == CTRL_ZAPPER && wiiCtrl == CTRLR_GCPAD))
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_ZAPPER && hardwareProfile == INPUT_HW_GAMECUBE))
 	{
-		i=0;
-		btnmap[CTRL_ZAPPER][CTRLR_GCPAD][i++] = PAD_BUTTON_A; // shoot
-		btnmap[CTRL_ZAPPER][CTRLR_GCPAD][i++] = PAD_BUTTON_B; // insert coin
+		btnmap[CTRL_ZAPPER][INPUT_HW_GAMECUBE][0] = INPUT_BTN_A; // shoot
+		btnmap[CTRL_ZAPPER][INPUT_HW_GAMECUBE][1] = INPUT_BTN_B; // insert coin
 	}
 
-	/*** Zapper : wiimote button mapping ***/
-	if(consoleCtrl == -1 || (consoleCtrl == CTRL_ZAPPER && wiiCtrl == CTRLR_WIIMOTE))
+	/*** Zapper : Wiimote button mapping ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_ZAPPER && hardwareProfile == INPUT_HW_WIIMOTE))
 	{
-		i=0;
-		btnmap[CTRL_ZAPPER][CTRLR_WIIMOTE][i++] = WPAD_BUTTON_B; // shoot
-		btnmap[CTRL_ZAPPER][CTRLR_WIIMOTE][i++] = WPAD_BUTTON_A; // insert coin
+		btnmap[CTRL_ZAPPER][INPUT_HW_WIIMOTE][0] = INPUT_BTN_B; // shoot
+		btnmap[CTRL_ZAPPER][INPUT_HW_WIIMOTE][1] = INPUT_BTN_A; // insert coin
+	}
+
+	/*** Zapper : Switch controllers button mapping (the stick or touch aims) ***/
+	for(uint32_t hw : { INPUT_HW_SWITCH_PRO, INPUT_HW_SWITCH_JOYCONS, INPUT_HW_SWITCH_JOYCON_L, INPUT_HW_SWITCH_JOYCON_R })
+	{
+		if(consoleCtrl == -1 || (consoleCtrl == CTRL_ZAPPER && hardwareProfile == (int)hw))
+		{
+			btnmap[CTRL_ZAPPER][hw][0] = INPUT_BTN_A; // shoot
+			btnmap[CTRL_ZAPPER][hw][1] = INPUT_BTN_B; // insert coin
+		}
+	}
+
+	/*** Zapper : SDL gamepad button mapping (the stick aims). Shoot is on the right button, where the Switch's A is ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_ZAPPER && hardwareProfile == INPUT_HW_GAMEPAD))
+	{
+		btnmap[CTRL_ZAPPER][INPUT_HW_GAMEPAD][0] = INPUT_BTN_B; // shoot
+		btnmap[CTRL_ZAPPER][INPUT_HW_GAMEPAD][1] = INPUT_BTN_A; // insert coin
+	}
+
+	/*** Zapper : keyboard and mouse button mapping (the mouse aims). The left click is A, so it shoots ***/
+	if(consoleCtrl == -1 || (consoleCtrl == CTRL_ZAPPER && hardwareProfile == INPUT_HW_KEYBOARD))
+	{
+		btnmap[CTRL_ZAPPER][INPUT_HW_KEYBOARD][0] = INPUT_BTN_A; // shoot
+		btnmap[CTRL_ZAPPER][INPUT_HW_KEYBOARD][1] = INPUT_BTN_B; // insert coin
 	}
 }
 
@@ -199,14 +321,14 @@ void SetControllers()
 
 	InputDPR = &JSReturn;
 
-	if(GCSettings.Controller == CTRL_PAD4)
+	if(EmuSettings.controller == CTRL_PAD4)
 		FCEUI_SetInputFourscore(1);
 	else
 		FCEUI_SetInputFourscore(0);
 
 	// set defaults
-	zapperdata[0]=NULL;
-	zapperdata[1]=NULL;
+	zapperdata[0]=nullptr;
+	zapperdata[1]=nullptr;
 	myzappers[0][0]=myzappers[1][0]=128;
 	myzappers[0][1]=myzappers[1][1]=120;
 	myzappers[0][2]=myzappers[1][2]=0;
@@ -215,7 +337,7 @@ void SetControllers()
 	FCEUI_SetInput(0, SI_GAMEPAD, InputDPR, 0);
 	FCEUI_SetInput(1, SI_GAMEPAD, InputDPR, 0);
 
-	if(GCSettings.Controller == CTRL_ZAPPER)
+	if(EmuSettings.controller == CTRL_ZAPPER)
 	{
 		int p;
 		if(GameInfo->type == GIT_VSUNI) p = 0;
@@ -225,213 +347,75 @@ void SetControllers()
 	}
 }
 
-/****************************************************************************
- * UpdatePads
- *
- * Scans pad and wpad
- ***************************************************************************/
-
-void
-UpdatePads()
-{
-	#ifdef HW_RVL
-	WiiDRC_ScanPads();
-	Retrode_ScanPads();
-	XBOX360_ScanPads();
-	Hornet_ScanPads();
-	Mayflash_ScanPads();
-	WPAD_ScanPads();
-	#endif
-	
-	PAD_ScanPads();
-
-	for(int i=3; i >= 0; i--)
-	{
-		userInput[i].pad.btns_d = PAD_ButtonsDown(i);
-		userInput[i].pad.btns_u = PAD_ButtonsUp(i);
-		userInput[i].pad.btns_h = PAD_ButtonsHeld(i);
-		userInput[i].pad.stickX = PAD_StickX(i);
-		userInput[i].pad.stickY = PAD_StickY(i);
-		userInput[i].pad.substickX = PAD_SubStickX(i);
-		userInput[i].pad.substickY = PAD_SubStickY(i);
-		userInput[i].pad.triggerL = PAD_TriggerL(i);
-		userInput[i].pad.triggerR = PAD_TriggerR(i);
-	}
-#ifdef HW_RVL
-	if(WiiDRC_Inited() && WiiDRC_Connected())
-	{
-		userInput[0].wiidrcdata.btns_d = WiiDRC_ButtonsDown();
-		userInput[0].wiidrcdata.btns_u = WiiDRC_ButtonsUp();
-		userInput[0].wiidrcdata.btns_h = WiiDRC_ButtonsHeld();
-		userInput[0].wiidrcdata.stickX = WiiDRC_lStickX();
-		userInput[0].wiidrcdata.stickY = WiiDRC_lStickY();
-		userInput[0].wiidrcdata.substickX = WiiDRC_rStickX();
-		userInput[0].wiidrcdata.substickY = WiiDRC_rStickY();
-	}
-#endif
-}
-
-/****************************************************************************
- * SetupPads
- *
- * Sets up userInput triggers for use
- ***************************************************************************/
-void
-SetupPads()
-{
-	PAD_Init();
-
-	#ifdef HW_RVL
-	// read wiimote accelerometer and IR data
-	WPAD_SetDataFormat(WPAD_CHAN_ALL,WPAD_FMT_BTNS_ACC_IR);
-	WPAD_SetVRes(WPAD_CHAN_ALL, screenwidth, screenheight);
-	#endif
-
-	for(int i=0; i < 4; i++)
-	{
-		userInput[i].chan = i;
-		#ifdef HW_RVL
-		userInput[i].wpad = WPAD_Data(i);
-		#endif
-	}
-}
-
-#ifdef HW_RVL
-/****************************************************************************
- * ShutoffRumble
- ***************************************************************************/
-
-void ShutoffRumble()
-{
-	if(CONF_GetPadMotorMode() == 0)
-		return;
-
-	for(int i=0;i<4;i++)
-	{
-		WPAD_Rumble(i, 0);
-		rumbleCount[i] = 0;
-		rumbleRequest[i] = 0;
-	}
-}
-
-/****************************************************************************
- * DoRumble
- ***************************************************************************/
-
-void DoRumble(int i)
-{
-	if(CONF_GetPadMotorMode() == 0 || !GCSettings.Rumble)
-		return;
-
-	if(rumbleRequest[i] && rumbleCount[i] < 3)
-	{
-		WPAD_Rumble(i, 1); // rumble on
-		rumbleCount[i]++;
-	}
-	else if(rumbleRequest[i])
-	{
-		rumbleCount[i] = 12;
-		rumbleRequest[i] = 0;
-	}
-	else
-	{
-		if(rumbleCount[i])
-			rumbleCount[i]--;
-		WPAD_Rumble(i, 0); // rumble off
-	}
-}
-#endif
-
 // hold zapper cursor positions
 static int pos_x = 0;
 static int pos_y = 0;
 
-static void UpdateCursorPosition (int chan)
+static void UpdateCursorPosition(int chan)
 {
-	#define ZAPPERPADCAL 20
-	#define WIIDRCZAPPERPADCAL 30
+	if (!controller[chan]) return;
+	const InputPadData& pad = controller[chan]->getPadData();
 
-	if (userInput[chan].pad.stickX > ANALOG_SENSITIVITY)
-	{
-		pos_x += (userInput[chan].pad.stickX*1.0)/ZAPPERPADCAL;
-		if (pos_x > 256) pos_x = 256;
-	}
-	else if (userInput[chan].pad.stickX < -ANALOG_SENSITIVITY)
-	{
-		pos_x -= (userInput[chan].pad.stickX*-1.0)/ZAPPERPADCAL;
-		if (pos_x < 0) pos_x = 0;
-	}
+	EmulatorVideoDriver* emuVideo = platform->getVideo()->getEmulatorVideo();
 
-	if (userInput[chan].pad.stickY < -ANALOG_SENSITIVITY)
-	{
-		pos_y += (userInput[chan].pad.stickY*-1.0)/ZAPPERPADCAL;
-		if (pos_y > 224) pos_y = 224;
-	}
-	else if (userInput[chan].pad.stickY > ANALOG_SENSITIVITY)
-	{
-		pos_y -= (userInput[chan].pad.stickY*1.0)/ZAPPERPADCAL;
-		if (pos_y < 0) pos_y = 0;
-	}
+	// A finger on the touch screen aims where it is, whether it taps or drags: this reads the touch itself, not the
+	// menu's pointer (which a drag hides). Otherwise an IR pointer does.
+	const TouchGesture& touch = controller[chan]->touch();
+	const bool touching = touch.active || touch.ended;
+	const float ptrX = touching ? touch.x : pad.cursor_x;
+	const float ptrY = touching ? touch.y : pad.cursor_y;
+	const bool ptrTouch = touching ? true : pad.isTouch;
 
-#ifdef HW_RVL
-	if (userInput[chan].wpad->ir.valid)
+	if (touching || pad.validPointer)
 	{
-		pos_x = (userInput[chan].wpad->ir.x * 256) / 640;
-		pos_y = (userInput[chan].wpad->ir.y * 224) / 480;
+		int frameX, frameY;
+
+		// The video driver maps through the game's real on-screen placement
+		// (aspect correction, zoom, shift, cropping)
+		if (emuVideo && emuVideo->mapPointerToFrame(ptrX, ptrY, ptrTouch, &frameX, &frameY))
+		{
+			pos_x = frameX;
+			pos_y = frameY;
+		}
+		else
+		{
+			// No driver mapping: assume the frame fills the whole canvas
+			pos_x = (int)((ptrX * NES_WIDTH) / platform->getVideo()->getScreenWidth());
+			pos_y = (int)((ptrY * NES_HEIGHT) / platform->getVideo()->getScreenHeight());
+		}
 	}
 	else
 	{
-		s8 wm_ax = userInput[chan].WPAD_StickX(0);
-		s8 wm_ay = userInput[chan].WPAD_StickY(0);
+		// Convert unified analog stick to cursor movement
+		float sensitivity = (float)ANALOG_SENSITIVITY / 128.0f;
+		float stickX = pad.stickX;
+		float stickY = pad.stickY;
 
-		if (wm_ax > ANALOG_SENSITIVITY)
-		{
-			pos_x += (wm_ax*1.0)/ZAPPERPADCAL;
-			if (pos_x > 256) pos_x = 256;
-		}
-		else if (wm_ax < -ANALOG_SENSITIVITY)
-		{
-			pos_x -= (wm_ax*-1.0)/ZAPPERPADCAL;
-			if (pos_x < 0) pos_x = 0;
-		}
-		if (wm_ay < -ANALOG_SENSITIVITY)
-		{
-			pos_y += (wm_ay*-1.0)/ZAPPERPADCAL;
-			if (pos_y > 224) pos_y = 224;
-		}
-		else if (wm_ay > ANALOG_SENSITIVITY)
-		{
-			pos_y -= (wm_ay*1.0)/ZAPPERPADCAL;
-			if (pos_y < 0) pos_y = 0;
+		if (std::abs(stickX) > sensitivity) {
+			pos_x += (int)(stickX * 6.4f);
 		}
 
-		/* Wii U Gamepad */
-		s16 wiidrc_ax = userInput[chan].wiidrcdata.stickX;
-		s16 wiidrc_ay = userInput[chan].wiidrcdata.stickY;
-
-		if (wiidrc_ax > WIIDRCZAPPERPADCAL)
-		{
-			pos_x += (wiidrc_ax*1.0)/WIIDRCZAPPERPADCAL;
-			if (pos_x > 256) pos_x = 256;
-		}
-		if (wiidrc_ax < -WIIDRCZAPPERPADCAL)
-		{
-			pos_x -= (wiidrc_ax*-1.0)/WIIDRCZAPPERPADCAL;
-			if (pos_x < 0) pos_x = 0;
-		}
-
-		if (wiidrc_ay < -WIIDRCZAPPERPADCAL)
-		{
-			pos_y += (wiidrc_ay*-1.0)/WIIDRCZAPPERPADCAL;
-			if (pos_y > 224) pos_y = 224;
-		}
-		if (wiidrc_ay > WIIDRCZAPPERPADCAL)
-		{
-			pos_y -= (wiidrc_ay*1.0)/WIIDRCZAPPERPADCAL;
-			if (pos_y < 0) pos_y = 0;
+		if (std::abs(stickY) > sensitivity) {
+			pos_y -= (int)(stickY * 6.4f); // y-axis is inverted visually
 		}
 	}
-#endif
+
+	// Clamp to the visible part of the NES frame (hidden overscan is unreachable)
+	int minX = 0, minY = 0, maxX = NES_WIDTH - 1, maxY = NES_HEIGHT - 1;
+	int visX, visY, visW, visH;
+
+	if (emuVideo && emuVideo->getVisibleFrameRect(&visX, &visY, &visW, &visH))
+	{
+		minX = visX;
+		minY = visY;
+		maxX = visX + visW - 1;
+		maxY = visY + visH - 1;
+	}
+
+	if (pos_x > maxX) pos_x = maxX;
+	if (pos_x < minX) pos_x = minX;
+	if (pos_y > maxY) pos_y = maxY;
+	if (pos_y < minY) pos_y = minY;
 }
 
 /****************************************************************************
@@ -440,166 +424,120 @@ static void UpdateCursorPosition (int chan)
 
 extern int rapidAlternator;
 
-static unsigned char DecodeJoy(unsigned short chan)
+//!Whether this channel's Zapper buttons were used, after passing them and the aim on to the Zapper
+static bool DecodeZapper(unsigned short chan)
 {
-	s8 pad_x = userInput[chan].pad.stickX;
-	s8 pad_y = userInput[chan].pad.stickY;
-	u32 jp = userInput[chan].pad.btns_h;
-	unsigned char J = 0;
-
-#ifdef HW_RVL
-	s8 wm_ax = userInput[chan].WPAD_StickX(0);
-	s8 wm_ay = userInput[chan].WPAD_StickY(0);
-	u32 wp = userInput[chan].wpad->btns_h;
-	bool isWUPC = userInput[chan].wpad->exp.classic.type == 2;
-
-	u32 exp_type;
-	if ( WPAD_Probe(chan, &exp_type) != 0 )
-		exp_type = WPAD_EXP_NONE;
-
-	s16 wiidrc_ax = userInput[chan].wiidrcdata.stickX;
-	s16 wiidrc_ay = userInput[chan].wiidrcdata.stickY;
-	u32 wiidrcp = userInput[chan].wiidrcdata.btns_h;
-
-	jp |= Retrode_ButtonsHeld(chan);
-	jp |= XBOX360_ButtonsHeld(chan);
-	jp |= Hornet_ButtonsHeld(chan);
-	jp |= Mayflash_ButtonsHeld(chan);
-#endif
-
-	/***
-	Gamecube Joystick input
-	***/
-	if (pad_y > ANALOG_SENSITIVITY)
-		J |= JOY_UP;
-	else if (pad_y < -ANALOG_SENSITIVITY)
-		J |= JOY_DOWN;
-	if (pad_x < -ANALOG_SENSITIVITY)
-		J |= JOY_LEFT;
-	else if (pad_x > ANALOG_SENSITIVITY)
-		J |= JOY_RIGHT;
-#ifdef HW_RVL
-	/***
-	Wii Joystick (classic, nunchuk) input
-	***/
-	if (wm_ay > ANALOG_SENSITIVITY)
-		J |= JOY_UP;
-	else if (wm_ay < -ANALOG_SENSITIVITY)
-		J |= JOY_DOWN;
-	if (wm_ax < -ANALOG_SENSITIVITY)
-		J |= JOY_LEFT;
-	else if (wm_ax > ANALOG_SENSITIVITY)
-		J |= JOY_RIGHT;
-
-	/* WiiU Gamepad */
-	if (wiidrc_ay > ANALOG_SENSITIVITY)
-		J |= JOY_UP;
-	else if (wiidrc_ay < -ANALOG_SENSITIVITY)
-		J |= JOY_DOWN;
-	if (wiidrc_ax < -ANALOG_SENSITIVITY)
-		J |= JOY_LEFT;
-	else if (wiidrc_ax > ANALOG_SENSITIVITY)
-		J |= JOY_RIGHT;
-#endif
-
+	if (!controller[chan]) return false;
+	const InputPadData& pad = controller[chan]->getPadData();
 	bool zapper_triggered = false;
-	// zapper enabled
-	if(GCSettings.Controller == CTRL_ZAPPER)
+
+	// Zapper Logic
+	if (EmuSettings.controller == CTRL_ZAPPER)
 	{
-		int z; // NES port # (0 or 1)
+		int z = (GameInfo->type == GIT_VSUNI) ? 0 : 1;
+		myzappers[z][2] = 0; // reset trigger
 
-		if(GameInfo->type == GIT_VSUNI)
-			z = 0;
-		else
-			z = 1;
-
-		myzappers[z][2] = 0; // reset trigger to not pressed
-
-		// is trigger pressed?
-		if ( (jp & btnmap[CTRL_ZAPPER][CTRLR_GCPAD][0])	// gamecube controller
-		#ifdef HW_RVL
-		|| ( (exp_type == WPAD_EXP_NONE) && (wp & btnmap[CTRL_ZAPPER][CTRLR_WIIMOTE][0]) )	// wiimote
-		|| (wiidrcp & btnmap[CTRL_ZAPPER][CTRLR_WIIDRC][0]) // Wii U Gamepad
-		#endif
-		)
+		// Poll all active hardware types for Zapper controls
+		for (uint32_t hw = 0; hw < INPUT_HW_MAX; hw++)
 		{
-			// report trigger press
-			myzappers[z][2] |= 2;
+			if (!pad.hw_connected[hw]) continue;
+			uint32_t hw_held = pad.hw_buttons_h[hw];
+
+			if (hw_held & btnmap[CTRL_ZAPPER][hw][0]) {
+				myzappers[z][2] |= 2; // Shoot
+				zapper_triggered = true;
+			}
+			if (hw_held & btnmap[CTRL_ZAPPER][hw][1]) {
+				if (GameInfo->type == GIT_VSUNI)
+					FCEUI_VSUniCoin(); // Coin
+				zapper_triggered = true;
+			}
+		}
+
+		// A tap on the touch screen fires, where it landed. A tap is over in a frame, so the trigger is held a few, as a
+		// button press would be
+		static const int TOUCH_FIRE_FRAMES = 3;
+		static int touchFireFrames = 0;
+		if (chan == 0)
+		{
+			if (controller[0] && controller[0]->touch().tapped)
+				touchFireFrames = TOUCH_FIRE_FRAMES;
+			else if (touchFireFrames > 0)
+				touchFireFrames--;
+		}
+		if (touchFireFrames > 0)
+		{
+			myzappers[z][2] |= 2; // Shoot
 			zapper_triggered = true;
 		}
 
-		// VS zapper games
-		if ( (jp & btnmap[CTRL_ZAPPER][CTRLR_GCPAD][1])	// gamecube controller
-		#ifdef HW_RVL
-		|| ( (exp_type == WPAD_EXP_NONE) && (wp & btnmap[CTRL_ZAPPER][CTRLR_WIIMOTE][1]) )	// wiimote
-		|| (wiidrcp & btnmap[CTRL_ZAPPER][CTRLR_WIIDRC][1]) // Wii U Gamepad
-		#endif
-		)
-		{
-			FCEUI_VSUniCoin(); // insert coin for VS zapper games
-			zapper_triggered = true;
+		int zapperChan = 0;
+
+		if (controller[1] && controller[1]->getPadData().validPointer) {
+			zapperChan = 1;
 		}
 
-		// cursor position
-		int channel = 0;	// by default, use wiimote 1
-		#ifdef HW_RVL
-		if (userInput[1].wpad->ir.valid)
-		{
-			channel = 1;	// if wiimote 2 is connected, use wiimote 2 as zapper
-		}
-		#endif
-		UpdateCursorPosition(channel); // update cursor for wiimote
+		UpdateCursorPosition(zapperChan);
 		myzappers[z][0] = pos_x;
 		myzappers[z][1] = pos_y;
 
-		// Report changes to FCE Ultra
-		zapperdata[z]->Update(z,myzappers[z],0);
+		if (zapperdata[z]) {
+			zapperdata[z]->Update(z, myzappers[z], 0);
+		}
 	}
 
-	// Report pressed buttons (gamepads)
-	int i;
-	for (i = 0; i < MAXJP; i++)
+	return zapper_triggered;
+}
+
+//!What the hardware in `pad` holds, as an NES pad
+static unsigned char DecodeJoy(const InputPadData& pad, bool zapper_triggered)
+{
+	unsigned char J = 0;
+
+	// Unified Stick to D-Pad translation. Not for a single Joy-Con: its stick is its D-pad, so it goes
+	// through the button mapping like one
+	if (!pad.hw_connected[INPUT_HW_SWITCH_JOYCON_L] && !pad.hw_connected[INPUT_HW_SWITCH_JOYCON_R])
 	{
-		if ( (jp & btnmap[CTRL_PAD][CTRLR_GCPAD][i])										// gamecube controller
-		#ifdef HW_RVL
-		|| ( (exp_type == WPAD_EXP_NONE) && (wp & btnmap[CTRL_PAD][CTRLR_WIIMOTE][i]) )		// wiimote
-		|| ( (exp_type == WPAD_EXP_CLASSIC && !isWUPC) && (wp & btnmap[CTRL_PAD][CTRLR_CLASSIC][i]) )	// classic controller
-		|| ( (exp_type == WPAD_EXP_CLASSIC && isWUPC) && (wp & btnmap[CTRL_PAD][CTRLR_WUPC][i]) )		// wii u pro controller
-		|| ( (exp_type == WPAD_EXP_NUNCHUK) && (wp & btnmap[CTRL_PAD][CTRLR_NUNCHUK][i]) )	// nunchuk + wiimote
-		|| ( (wiidrcp & btnmap[CTRL_PAD][CTRLR_WIIDRC][i]) ) // Wii U Gamepad
-		#endif
-		)
+		float sensitivity = (float)ANALOG_SENSITIVITY / 128.0f;
+
+		if (pad.stickY > sensitivity) J |= JOY_UP;
+		else if (pad.stickY < -sensitivity) J |= JOY_DOWN;
+		if (pad.stickX < -sensitivity) J |= JOY_LEFT;
+		else if (pad.stickX > sensitivity) J |= JOY_RIGHT;
+	}
+
+	// Standard Gamepad Logic
+	for (int i = 0; i < MAXJP; i++)
+	{
+		bool button_pressed = false;
+
+		// Check if ANY connected hardware is triggering this specific NES mapping
+		for (uint32_t hw = 0; hw < INPUT_HW_MAX; hw++)
 		{
-			// if zapper is on, ignore all buttons except START and SELECT
-			if (!zapper_triggered)
-			{
-				if(rapidAlternator && nespadmap[i] == RAPID_A)
-				{
-					// activate rapid fire for A button
-					J |= JOY_A;
-				}
-				else if(rapidAlternator && nespadmap[i] == RAPID_B)
-				{
-					// activate rapid fire for B button
-					J |= JOY_B;
-				}
-				else if(nespadmap[i] > 0)
-				{
-					J |= nespadmap[i];
-				}
-				else
-				{
-					if(GameInfo->type == GIT_FDS) // FDS
-					{
-						/* the commands shouldn't be issued in parallel so
-						 * we'll delay them so the virtual FDS has a chance
-						 * to process them
-						 */
-						if(FDSSwitchRequested == 0)
-							FDSSwitchRequested = 1;
-					}
-					else
-						FCEUI_VSUniCoin(); // insert coin for VS Games
+			if (!pad.hw_connected[hw]) continue;
+			if (pad.hw_buttons_h[hw] & btnmap[CTRL_PAD][hw][i]) {
+				button_pressed = true;
+				break;
+			}
+		}
+
+		// On the Vs. System the Zapper's second button is the coin slot, which the pad must not add to.
+		// Elsewhere the two are separate devices, and a game may use both at once
+		if (button_pressed && !(zapper_triggered && GameInfo->type == GIT_VSUNI)) {
+			if (rapidAlternator && nespadmap[i] == RAPID_A) {
+				J |= JOY_A;
+			}
+			else if (rapidAlternator && nespadmap[i] == RAPID_B) {
+				J |= JOY_B;
+			}
+			else if (nespadmap[i] > 0) {
+				J |= nespadmap[i];
+			}
+			else {
+				if (GameInfo->type == GIT_FDS) {
+					if (fdsSwitch == FdsSwitch::IDLE) fdsSwitch = FdsSwitch::EJECT;
+				} else if (GameInfo->type == GIT_VSUNI) {
+					FCEUI_VSUniCoin();
 				}
 			}
 		}
@@ -608,226 +546,274 @@ static unsigned char DecodeJoy(unsigned short chan)
 	return J;
 }
 
-bool MenuRequested()
+void FDSSwitchReset()
+{
+	fdsSwitch = FdsSwitch::IDLE;
+	fdsSwitchFrames = 0;
+}
+
+void FDSSwitchUpdate()
+{
+	switch(fdsSwitch)
+	{
+		case FdsSwitch::IDLE:
+			return;
+		case FdsSwitch::EJECT:
+			FCEUI_FDSInsert(); // inserts or ejects, and a disk is in
+			fdsSwitch = FdsSwitch::INSERT;
+			fdsSwitchFrames = 0;
+			break;
+		case FdsSwitch::INSERT:
+			if(fdsSwitchFrames > 60)
+			{
+				FCEUI_FDSSelect(); // next side
+				FCEUI_FDSInsert();
+				fdsSwitch = FdsSwitch::SETTLE;
+				fdsSwitchFrames = 0;
+			}
+			break;
+		case FdsSwitch::SETTLE: // ignore the button for a while
+			if(fdsSwitchFrames > 200)
+				FDSSwitchReset();
+			break;
+	}
+	fdsSwitchFrames++;
+}
+
+//!The hardware of a channel that is in `mask`, as a pad of its own: for a channel split between two players
+static InputPadData PadSubset(const InputPadData& all, uint32_t mask)
+{
+	auto larger = [](float a, float b) { return std::abs(b) > std::abs(a) ? b : a; };
+	InputPadData pad;
+	for (uint32_t hw = 0; hw < INPUT_HW_MAX; hw++)
+	{
+		if (!(mask & (1u << hw)) || !all.hw_connected[hw]) continue;
+		pad.hw_connected[hw] = true;
+		pad.hw_buttons_h[hw] = all.hw_buttons_h[hw];
+		pad.buttons_h |= all.hw_buttons_h[hw];
+		pad.stickX = larger(pad.stickX, all.hw_stickX[hw]);
+		pad.stickY = larger(pad.stickY, all.hw_stickY[hw]);
+		pad.substickX = larger(pad.substickX, all.hw_substickX[hw]);
+		pad.substickY = larger(pad.substickY, all.hw_substickY[hw]);
+	}
+	return pad;
+}
+
+//! Whether this controller has both stick clicks
+static bool HasStickClicks(const InputPadData& pad)
+{
+#if defined(HW_RVL) || defined(HW_DOL)
+	(void)pad;
+	return false; // the GameCube / Wii input driver reports no stick clicks
+#else
+	return pad.hw_connected[INPUT_HW_WUPC] || pad.hw_connected[INPUT_HW_DRC] || pad.hw_connected[INPUT_HW_SWITCH_PRO] ||
+		pad.hw_connected[INPUT_HW_SWITCH_JOYCONS] || pad.hw_connected[INPUT_HW_GAMEPAD];
+#endif
+}
+
+//! Whether this controller has both ZL and ZR. A single Joy-Con does not
+static bool HasZLAndZR(const InputPadData& pad)
+{
+	return pad.hw_connected[INPUT_HW_SWITCH_PRO] || pad.hw_connected[INPUT_HW_SWITCH_JOYCONS] ||
+		pad.hw_connected[INPUT_HW_CLASSIC] || pad.hw_connected[INPUT_HW_WUPC] ||
+		pad.hw_connected[INPUT_HW_DRC] || pad.hw_connected[INPUT_HW_GAMEPAD];
+}
+
+//! Whether this controller has both Plus and Minus (Start and Select)
+static bool HasPlusAndMinus(const InputPadData& pad)
+{
+	return pad.hw_connected[INPUT_HW_WIIMOTE] || pad.hw_connected[INPUT_HW_CLASSIC] || HasStickClicks(pad) ||
+		pad.hw_connected[INPUT_HW_WUPC] || pad.hw_connected[INPUT_HW_DRC];
+}
+
+bool isMenuRequested()
 {
 	for(int i=0; i<4; i++)
 	{
-		if (GCSettings.GamepadMenuToggle == GAMEPAD_MENU_TOGGLE_HOME_RIGHTSTICK) // Home (WiiPad) or Right Stick (GC/3rd party gamepad) only
+		if (!controller[i]) continue;
+		const InputPadData& pad = controller[i]->getPadData();
+
+		bool rightStickLeft = (pad.substickX < -0.55f);
+		bool homePressed = (pad.buttons_h & INPUT_BTN_HOME);
+
+		// The keyboard can't make the gamepad combinations, so its menu keys work whatever the setting
+		if (pad.hw_connected[INPUT_HW_KEYBOARD] &&
+			(pad.hw_buttons_h[INPUT_HW_KEYBOARD] & (INPUT_BTN_ESCAPE | INPUT_BTN_HOME)))
+			return true;
+
+		bool lPlusRPlusStart = (pad.buttons_h & INPUT_TRIGGER_L) &&
+							   (pad.buttons_h & INPUT_TRIGGER_R) &&
+							   (pad.buttons_h & INPUT_BTN_PLUS);
+
+		// A left Joy-Con on its own has Minus where the others have Plus
+		const uint32_t leftJoyConMenu = INPUT_TRIGGER_L | INPUT_TRIGGER_R | INPUT_BTN_MINUS;
+		if (pad.hw_connected[INPUT_HW_SWITCH_JOYCON_L] &&
+			(pad.hw_buttons_h[INPUT_HW_SWITCH_JOYCON_L] & leftJoyConMenu) == leftJoyConMenu)
+			lPlusRPlusStart = true;
+
+		bool oneTwoPlus = (pad.buttons_h & INPUT_BTN_1) &&
+						  (pad.buttons_h & INPUT_BTN_2) &&
+						  (pad.buttons_h & INPUT_BTN_PLUS);
+
+		const uint32_t sticks = INPUT_THUMB_L | INPUT_THUMB_R;
+		const uint32_t startSelect = INPUT_BTN_PLUS | INPUT_BTN_MINUS;
+		const bool l3PlusR3 = (pad.buttons_h & sticks) == sticks;
+		const bool plusMinus = (pad.buttons_h & startSelect) == startSelect;
+		const uint32_t zTriggers = INPUT_TRIGGER_ZL | INPUT_TRIGGER_ZR;
+		const bool zlPlusZr = (pad.buttons_h & zTriggers) == zTriggers;
+
+		// A combination chosen on its own must not lock out a controller that can't make it
+		int toggle = EmuSettings.gamepadMenuToggle;
+		if ((toggle == GAMEPAD_MENU_TOGGLE_L3R3 && !HasStickClicks(pad)) ||
+			(toggle == GAMEPAD_MENU_TOGGLE_PLUSMINUS && !HasPlusAndMinus(pad)) ||
+			(toggle == GAMEPAD_MENU_TOGGLE_ZLZR && !HasZLAndZR(pad)))
+			toggle = GAMEPAD_MENU_TOGGLE_DEFAULT;
+
+		if (toggle == GAMEPAD_MENU_TOGGLE_HOME_RIGHTSTICK)
 		{
-			if (
-				(userInput[i].pad.substickX < -70)
-				#ifdef HW_RVL
-				|| (userInput[i].wpad->btns_h & WPAD_BUTTON_HOME) ||
-				(userInput[i].wpad->btns_h & WPAD_CLASSIC_BUTTON_HOME) ||
-				(userInput[i].wiidrcdata.btns_h & WIIDRC_BUTTON_HOME)
-				#endif
-			)
-			{
-				return true;
-			}
+			if (rightStickLeft || homePressed) return true;
 		}
-		else if (GCSettings.GamepadMenuToggle == GAMEPAD_MENU_TOGGLE_LRSTART_12PLUS) // L+R+Start / 1+2+Plus (Wiimote) combo only
+		else if (toggle == GAMEPAD_MENU_TOGGLE_LRSTART_12PLUS)
 		{
-			if (
-				(userInput[i].pad.btns_h & PAD_TRIGGER_L &&
-				userInput[i].pad.btns_h & PAD_TRIGGER_R &&
-				userInput[i].pad.btns_h & PAD_BUTTON_START)
-				#ifdef HW_RVL
-				|| (userInput[i].wpad->btns_h & WPAD_CLASSIC_BUTTON_FULL_L &&
-				userInput[i].wpad->btns_h & WPAD_CLASSIC_BUTTON_FULL_R &&
-				userInput[i].wpad->btns_h & WPAD_CLASSIC_BUTTON_PLUS)
-				|| (userInput[i].wpad->btns_h & WPAD_BUTTON_PLUS &&
-				userInput[i].wpad->btns_h & WPAD_BUTTON_1 &&
-				userInput[i].wpad->btns_h & WPAD_BUTTON_2)
-				#endif
-			)
-			{
-				return true;
-			}
+			if (lPlusRPlusStart || oneTwoPlus) return true;
 		}
-		else // All toggle options enabled
+		else if (toggle == GAMEPAD_MENU_TOGGLE_L3R3)
 		{
-			if (
-				(userInput[i].pad.substickX < -70) ||
-				(userInput[i].pad.btns_h & PAD_TRIGGER_L &&
-				userInput[i].pad.btns_h & PAD_TRIGGER_R &&
-				userInput[i].pad.btns_h & PAD_BUTTON_START)
-				#ifdef HW_RVL
-				|| (userInput[i].wpad->btns_h & WPAD_BUTTON_HOME) ||
-				(userInput[i].wpad->btns_h & WPAD_CLASSIC_BUTTON_HOME) ||
-				(userInput[i].wiidrcdata.btns_h & WIIDRC_BUTTON_HOME) ||
-				(userInput[i].wpad->btns_h & WPAD_CLASSIC_BUTTON_FULL_L &&
-				userInput[i].wpad->btns_h & WPAD_CLASSIC_BUTTON_FULL_R &&
-				userInput[i].wpad->btns_h & WPAD_CLASSIC_BUTTON_PLUS)
-				|| (userInput[i].wpad->btns_h & WPAD_BUTTON_PLUS &&
-				userInput[i].wpad->btns_h & WPAD_BUTTON_1 &&
-				userInput[i].wpad->btns_h & WPAD_BUTTON_2)
-				#endif
-			)
-			{
-				return true;
-			}
+			if (l3PlusR3) return true;
+		}
+		else if (toggle == GAMEPAD_MENU_TOGGLE_PLUSMINUS)
+		{
+			if (plusMinus) return true;
+		}
+		else if (toggle == GAMEPAD_MENU_TOGGLE_ZLZR)
+		{
+			if (zlPlusZr) return true;
+		}
+		else // All toggle options enabled (Plus+Minus and ZL+ZR are opt-in: games can use them)
+		{
+			if (rightStickLeft || homePressed || lPlusRPlusStart || oneTwoPlus || l3PlusR3) return true;
 		}
 	}
 	return false;
 }
 
-bool IsTurboModeInputPressed()
+static bool IsTurboPressedOn(const InputPadData& pad)
 {
-	switch(GCSettings.TurboModeButton)
+	switch(EmuSettings.turboModeButton)
 	{
 		case TURBO_BUTTON_RSTICK:
-			return (
-				userInput[0].pad.substickX > 70 ||
-				userInput[0].WPAD_StickX(1) > 70 ||
-				userInput[0].wiidrcdata.substickX > 45);
+			if (pad.substickX > 0.55f)
+				return true;
+			// A single Joy-Con has no right stick: its stick click stands in
+			return (pad.hw_connected[INPUT_HW_SWITCH_JOYCON_L] && (pad.hw_buttons_h[INPUT_HW_SWITCH_JOYCON_L] & INPUT_THUMB_L)) ||
+				(pad.hw_connected[INPUT_HW_SWITCH_JOYCON_R] && (pad.hw_buttons_h[INPUT_HW_SWITCH_JOYCON_R] & INPUT_THUMB_L));
 		case TURBO_BUTTON_A:
-			return (
-				userInput[0].wpad->btns_h & WPAD_CLASSIC_BUTTON_A ||
-				userInput[0].wpad->btns_h & WPAD_BUTTON_A ||
-				userInput[0].pad.btns_h & PAD_BUTTON_A ||
-				userInput[0].wiidrcdata.btns_h & WIIDRC_BUTTON_A);
+			return (pad.buttons_h & INPUT_BTN_A);
 		case TURBO_BUTTON_B:
-			return (
-				userInput[0].wpad->btns_h & WPAD_CLASSIC_BUTTON_B ||
-				userInput[0].wpad->btns_h & WPAD_BUTTON_B ||
-				userInput[0].pad.btns_h & PAD_BUTTON_B ||
-				userInput[0].wiidrcdata.btns_h & WIIDRC_BUTTON_B);
+			return (pad.buttons_h & INPUT_BTN_B);
 		case TURBO_BUTTON_X:
-			return (
-				userInput[0].wpad->btns_h & WPAD_CLASSIC_BUTTON_X ||
-				userInput[0].pad.btns_h & PAD_BUTTON_X ||
-				userInput[0].wiidrcdata.btns_h & WIIDRC_BUTTON_X);
+			return (pad.buttons_h & INPUT_BTN_X);
 		case TURBO_BUTTON_Y:
-			return (
-				userInput[0].wpad->btns_h & WPAD_CLASSIC_BUTTON_Y ||
-				userInput[0].pad.btns_h & PAD_BUTTON_Y ||
-				userInput[0].wiidrcdata.btns_h & WIIDRC_BUTTON_Y);
+			return (pad.buttons_h & INPUT_BTN_Y);
 		case TURBO_BUTTON_L:
-			return (
-				userInput[0].wpad->btns_h & WPAD_CLASSIC_BUTTON_FULL_L ||
-				userInput[0].pad.btns_h & PAD_TRIGGER_L ||
-				userInput[0].wiidrcdata.btns_h & WIIDRC_BUTTON_L);
+			return (pad.buttons_h & INPUT_TRIGGER_L);
 		case TURBO_BUTTON_R:
-			return (
-				userInput[0].wpad->btns_h & WPAD_CLASSIC_BUTTON_FULL_R ||
-				userInput[0].pad.btns_h & PAD_TRIGGER_R ||
-				userInput[0].wiidrcdata.btns_h & WIIDRC_BUTTON_R);
+			return (pad.buttons_h & INPUT_TRIGGER_R);
 		case TURBO_BUTTON_ZL:
-			return (
-				userInput[0].wpad->btns_h & WPAD_CLASSIC_BUTTON_ZL ||
-				userInput[0].wiidrcdata.btns_h & WIIDRC_BUTTON_ZL);
+			return (pad.buttons_h & INPUT_TRIGGER_ZL);
 		case TURBO_BUTTON_ZR:
-			return (
-				userInput[0].wpad->btns_h & WPAD_CLASSIC_BUTTON_ZR ||
-				userInput[0].wiidrcdata.btns_h & WIIDRC_BUTTON_ZR);
-		case TURBO_BUTTON_Z:
-			return (
-				userInput[0].pad.btns_h & PAD_TRIGGER_Z ||
-				(userInput[0].wpad->exp.type == WPAD_EXP_NUNCHUK &&
-				userInput[0].wpad->btns_h & WPAD_NUNCHUK_BUTTON_Z));
-		case TURBO_BUTTON_C:
-			return (
-				userInput[0].wpad->exp.type == WPAD_EXP_NUNCHUK &&
-				userInput[0].wpad->btns_h & WPAD_NUNCHUK_BUTTON_C);
+			return (pad.buttons_h & INPUT_TRIGGER_ZR);
+		case TURBO_BUTTON_Z: // GC Z (reported as ZR by the generic mapping)
+			return (pad.buttons_h & INPUT_TRIGGER_ZR);
+		case TURBO_BUTTON_C: // Nunchuk C (reported as L by the generic mapping)
+			return (pad.buttons_h & INPUT_TRIGGER_L);
 		case TURBO_BUTTON_1:
-			return (
-				userInput[0].wpad->btns_h & WPAD_BUTTON_1);
+			return (pad.buttons_h & INPUT_BTN_1);
 		case TURBO_BUTTON_2:
-			return (
-				userInput[0].wpad->btns_h & WPAD_BUTTON_2);
+			return (pad.buttons_h & INPUT_BTN_2);
 		case TURBO_BUTTON_PLUS:
-			return (
-				userInput[0].wpad->btns_h & WPAD_CLASSIC_BUTTON_PLUS ||
-				userInput[0].wpad->btns_h & WPAD_BUTTON_PLUS ||
-				userInput[0].wiidrcdata.btns_h & WIIDRC_BUTTON_PLUS);
+			return (pad.buttons_h & INPUT_BTN_PLUS);
 		case TURBO_BUTTON_MINUS:
-			return (
-				userInput[0].wpad->btns_h & WPAD_CLASSIC_BUTTON_MINUS ||
-				userInput[0].wpad->btns_h & WPAD_BUTTON_MINUS ||
-				userInput[0].wiidrcdata.btns_h & WIIDRC_BUTTON_MINUS);
+			return (pad.buttons_h & INPUT_BTN_MINUS);
+		case TURBO_BUTTON_L3:
+			return (pad.buttons_h & INPUT_THUMB_L);
+		case TURBO_BUTTON_R3:
+			return (pad.buttons_h & INPUT_THUMB_R);
 		default:
 			return false;
 	}
 }
 
+bool IsTurboModeInputPressed()
+{
+	const int places = GameProfile_PlayersSetup().places;
+	for (int c = 0; c < PlayerSeats::COUNT; c++)
+	{
+		if (!controller[c]) continue;
+		const InputPadData& pad = controller[c]->getPadData();
+		if (PlayerSeats::PlayerFor(c, false, places) == 0)
+		{
+			if (IsTurboPressedOn(pad)) return true;
+		}
+		else if (pad.hw_connected[INPUT_HW_DRC])
+		{
+			// the GamePad is still Player 1 when the controller beside it is not
+			if (IsTurboPressedOn(PadSubset(pad, 1u << INPUT_HW_DRC))) return true;
+		}
+	}
+	return false;
+}
+
 void GetJoy()
 {
 	JSReturn = 0; // reset buttons pressed
-	unsigned char pad[4];
+	unsigned char pad[4] = {0};
 	short i;
 
-	UpdatePads();
+	platform->getInput()->update();
 
 	// Turbo mode
 	// RIGHT on c-stick and on classic ctrlr right joystick
-	if (GCSettings.TurboModeEnabled)
+	if (EmuSettings.turboModeEnabled)
 	{
 		turbomode = IsTurboModeInputPressed();
 	}
 	// request to go back to menu
-	if(MenuRequested())
-		ScreenshotRequested = 1; // go to the menu
+	if(isMenuRequested())
+	{
+		appRequest = AppRequest::MENU;
+		return; // JSReturn is 0
+	}
 
+	// Each channel adds to the player it is: every one to player 1 in a single-player game. The GamePad is
+	// always player 1, so it is read apart from a channel 1 that is someone else
+	const int places = GameProfile_PlayersSetup().places;
 	for (i = 0; i < 4; i++)
-		pad[playerMapping[i]] = DecodeJoy(i);
+	{
+		if (!controller[i]) continue;
+		const InputPadData& data = controller[i]->getPadData();
+		const bool zapped = DecodeZapper(i);
+		const int player = PlayerSeats::PlayerFor(i, false, places);
+
+		if (player != 0 && data.hw_connected[INPUT_HW_DRC])
+		{
+			pad[0] |= DecodeJoy(PadSubset(data, 1u << INPUT_HW_DRC), zapped);
+			pad[player] |= DecodeJoy(PadSubset(data, ~(1u << INPUT_HW_DRC)), zapped);
+		}
+		else if (player >= 0)
+		{
+			pad[player] |= DecodeJoy(data, zapped);
+		}
+	}
+
+	// two controllers on one player must not hold opposite directions
+	for (i = 0; i < 4; i++)
+	{
+		if ((pad[i] & (JOY_UP | JOY_DOWN)) == (JOY_UP | JOY_DOWN))
+			pad[i] &= ~JOY_UP;
+		if ((pad[i] & (JOY_LEFT | JOY_RIGHT)) == (JOY_LEFT | JOY_RIGHT))
+			pad[i] &= ~JOY_LEFT;
+	}
 
 	JSReturn = pad[0] | pad[1] << 8 | pad[2] << 16 | pad[3] << 24;
 }
-
-#ifdef HW_RVL
-char* GetUSBControllerInfo()
-{
-	static char info[100];
-	strcpy(info, "USB Controller: not connected");
-
-	bool first_device = true;
-	char connected[] = "connected";
-
-	if (strcmp(Retrode_Status(), connected) == 0)
-	{
-		if (first_device)
-		{
-			strcpy(info, "Retrode: connected");
-			first_device = false;
-		}
-		else
-			strcat(info, ", Retrode: connected");
-	}
-
-	if (strcmp(XBOX360_Status(), connected) == 0)
-	{
-		if (first_device)
-		{
-			strcpy(info, "XBOX360: connected");
-			first_device = false;
-		}
-		else
-			strcat(info, ", XBOX360: connected");
-	}
-
-	if (strcmp(Hornet_Status(), connected) == 0)
-	{
-		if (first_device)
-		{
-			strcpy(info, "Hornet: connected");
-			first_device = false;
-		}
-		else
-			strcat(info, ", Hornet: connected");
-	}
-
-	if (strcmp(Mayflash_Status(), connected) == 0)
-	{
-		if (first_device)
-		{
-			strcpy(info, "Mayflash: connected");
-			first_device = false;
-		}
-		else
-			strcat(info, ", Mayflash: connected");
-	}
-
-	return info;
-}
-#endif

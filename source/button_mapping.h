@@ -1,9 +1,8 @@
 /****************************************************************************
- * FCE Ultra
- * Nintendo Wii/Gamecube Port
+ * FCE Ultra GX
  *
  * michniewski August 2008
- * Tantric 2008-2023
+ * Daryl Borth 2008-2026
  *
  * button_mapping.h
  *
@@ -13,30 +12,26 @@
 #ifndef BTN_MAP_H
 #define BTN_MAP_H
 
-enum {
-	CTRLR_NONE = -1,
-	CTRLR_GCPAD,
-	CTRLR_WIIMOTE,
-	CTRLR_NUNCHUK,
-	CTRLR_CLASSIC,
-	CTRLR_WUPC,
-	CTRLR_WIIDRC
-};
+#include "drivers/InputData.h"
 
-const char ctrlrName[6][32] =
-{ "GameCube Controller", "Wiimote", "Nunchuk + Wiimote", "Classic Controller", "Wii U Pro Controller", "Wii U Gamepad" };
+// indexed by GuiHardwareProfile. The size is deduced so the check below catches a profile without a name.
+const char ctrlrName[][32] =
+{ "GameCube Controller", "Wiimote", "Nunchuk + Wiimote", "Classic Controller", "Wii U Pro Controller", "Wii U Gamepad",
+  "Switch Pro Controller", "Joy-Cons (pair or handheld)", "Joy-Con (L), sideways", "Joy-Con (R), sideways",
+  "Gamepad", "Keyboard + Mouse" };
+static_assert(sizeof(ctrlrName) / sizeof(ctrlrName[0]) == INPUT_HW_MAX, "ctrlrName needs one entry per GuiHardwareProfile");
 
 typedef struct _btn_map {
-	u32 btn;					// button 'id'
-	char* name;					// button name
+	uint32_t btn;					// button 'id'
+	char name[7];				// button name
 } BtnMap;
 
 typedef struct _ctrlr_map {
-	u16 type;					// controller type
+	uint16_t type;					// controller type
 	int num_btns;				// number of buttons on the controller
 	BtnMap map[15];				// controller button map
 } CtrlrMap;
 
-extern CtrlrMap ctrlr_def[6];
+extern CtrlrMap ctrlr_def[INPUT_HW_MAX];
 
 #endif

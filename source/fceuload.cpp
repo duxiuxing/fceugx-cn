@@ -1,8 +1,7 @@
 /****************************************************************************
- * FCE Ultra
- * Nintendo Wii/Gamecube Port
+ * FCE Ultra GX
  *
- * Tantric 2008-2023
+ * Daryl Borth 2008-2026
  *
  * fceload.c
  *
@@ -16,18 +15,22 @@
 #include <stdlib.h>
 #include <string.h>
 #include <malloc.h>
-#include <gctypes.h>
 
 #include "fceultra/file.h"
 
 #include "fceugx.h"
-#include "gcaudio.h"
+#include "drivers/Platform.h"
+#include "drivers/safestr.h"
 #include "fceusupport.h"
 #include "pad.h"
-#include "menu.h"
+#include "menu/menu.h"
 #include "fileop.h"
 #include "filebrowser.h"
 #include "cheatmgr.h"
+#include "gameprofile.h"
+
+extern uint32 iNESGameCRC32; // ines.cpp
+extern int eoptions;          // fceugx.cpp
 
 bool romLoaded = false;
 
@@ -39,7 +42,6 @@ int GCMemROM(int size)
 
 	CloseGame();
 	GameInfo = new FCEUGI();
-	memset(GameInfo, 0, sizeof(FCEUGI));
 
 	GameInfo->filename = strdup(romFilename);
 	GameInfo->archiveCount = 0;
@@ -54,7 +56,7 @@ int GCMemROM(int size)
 	GameInfo->cspecial=SIS_NONE;
 
 	/*** Set internal sound information ***/
-	SetSampleRate();
+	platform->getAudio()->getEmulatorAudio()->setSampleRate();
 	FCEUI_SetSoundVolume(100); // 0-100
 	FCEUI_SetLowPass(0);
 
@@ -65,19 +67,23 @@ int GCMemROM(int size)
 	EMUFILE_MEMFILE *fceumem = new EMUFILE_MEMFILE(nesrom, size);
 	fceufp->stream = fceumem;
 
-	romLoaded = iNESLoad(romFilename, fceufp, 1);
+	// only an iNES load sets these: start clean, so nothing is left from the last game
+	iNESGameCRC32 = 0;
+	eoptions &= ~NES20_FOURSCORE;
 
-	if(!romLoaded)
+	int loadResult = iNESLoad(romFilename, fceufp, 1);
+
+	if(loadResult == LOADER_INVALID_FORMAT)
 	{
-		romLoaded = UNIFLoad(romFilename, fceufp);
+		loadResult = UNIFLoad(romFilename, fceufp);
 	}
 
-	if(!romLoaded)
+	if(loadResult == LOADER_INVALID_FORMAT)
 	{
-		romLoaded = NSFLoad(romFilename, fceufp);
+		loadResult = NSFLoad(romFilename, fceufp);
 	}
 
-	if(!romLoaded)
+	if(loadResult == LOADER_INVALID_FORMAT)
 	{
 		// read FDS BIOS into FDSBIOS - should be 8192 bytes
 		if (FDSBIOS[1] == 0)
@@ -87,13 +93,10 @@ int GCMemROM(int size)
 
 			AllocSaveBuffer ();
 
-			sprintf (filepath, "%s%s/disksys.rom", pathPrefix[GCSettings.LoadMethod], APPFOLDER);
-			biosSize = LoadFile(filepath, SILENT);
-			if(biosSize == 0 && strlen(appPath) > 0)
-			{
-				sprintf (filepath, "%s/disksys.rom", appPath);
+			if(platform->getFileSystem()->getPath(filepath, EmuSettings.loadDevice, APPFOLDER, "disksys.rom"))
 				biosSize = LoadFile(filepath, SILENT);
-			}
+			if(biosSize == 0 && strlen(appPath) > 0 && FormatString(filepath, sizeof(filepath), "%s/disksys.rom", appPath))
+				biosSize = LoadFile(filepath, SILENT);
 
 			if (biosSize == 8192)
 			{
@@ -112,11 +115,13 @@ int GCMemROM(int size)
 		}
 		if (FDSBIOS[1] != 0)
 		{
-			romLoaded = FDSLoad(romFilename, fceufp);
+			loadResult = FDSLoad(romFilename, fceufp);
 		}
 	}
 
 	delete fceufp;
+
+	romLoaded = (loadResult == LOADER_OK);
 
 	if (romLoaded)
 	{
@@ -126,6 +131,7 @@ int GCMemROM(int size)
 			if(FSettings.GameGenie)
 				OpenGameGenie();
 		PowerNES();
+		FDSSwitchReset(); // nothing left over from the last game
 
 		//if(GameInfo->type!=GIT_NSF)
 		//	FCEU_LoadGamePalette();
@@ -133,7 +139,7 @@ int GCMemROM(int size)
 		FCEU_ResetPalette();
 		FCEU_ResetMessages();	// Save state, status messages, etc.
 		SetupCheats();
-		ResetAudio();
+		platform->getAudio()->getEmulatorAudio()->resetAudio();
 		return 1;
 	}
 	else

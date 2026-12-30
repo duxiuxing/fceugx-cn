@@ -1,0 +1,22 @@
+# Load the first game, then tour the player strip and panel
+pads 2
+wait 90
+press down
+press a
+wait 90
+press home
+wait 60
+snap players-strip
+point 207 407
+wait 10
+snap players-selected
+press a
+wait 40
+snap players-panel
+nopoint
+press right
+wait 40
+snap players-moved
+press a
+wait 30
+snap players-closed

@@ -1,0 +1,64 @@
+/*!
+ * \file Gui.h
+ * \brief Umbrella header for the platform-agnostic libgui core.
+ *
+ * libgui - a GUI library for GameCube, Wii, Wii U, Switch, and Linux.
+ * https://github.com/dborth/libgui
+ *
+ * Include this one header to get every core UI class (GuiElement, GuiWindow,
+ * GuiButton, GuiImage, GuiText, GuiSound, GuiUi, GuiPopover, ...), the alignment/state/scroll enums,
+ * and the platform driver interfaces they are built on.
+ *
+ * Everything reachable from this header is platform-agnostic. All hardware
+ * access goes through the abstract driver interfaces in source/drivers/
+ * (Platform, VideoDriver, AudioDriver, InputDriver, FileSystemDriver,
+ * ThreadDriver). Application code should only ever need to include
+ * this header plus whichever concrete Platform header it instantiates.
+ *
+ * See README.md, CHANGELOG.md, and the API documentation in the repository
+ * for more information.
+ */
+
+#pragma once
+
+#include <cstdlib>
+#include <cstring>
+#include <vector>
+#include <string>
+#include <functional>
+#include <exception>
+#include <cwchar>
+#include <cmath>
+
+#include "../drivers/Platform.h"
+#include "../drivers/InputData.h"
+#include "../drivers/InputController.h"
+
+//!Scrolling mode of a GuiText (none or horizontal).
+//!\ingroup grp_core
+enum class SCROLL {
+	NONE,
+	HORIZONTAL
+};
+
+#include "GuiLayoutSolver.h"
+#include "GuiTrigger.h"
+#include "GuiElement.h"
+#include "GuiWindow.h"
+#include "GuiTextRenderer.h"
+#include "GuiTextTranslator.h"
+#include "GuiText.h"
+#include "GuiSound.h"
+#include "GuiImageData.h"
+#include "GuiImage.h"
+#include "GuiGeometry.h"
+#include "GuiPaint.h"
+#include "GuiMeshCache.h"
+#include "GuiTheme.h"
+#include "GuiShape.h"
+#include "GuiLayout.h"
+#include "GuiGlyph.h"
+#include "GuiButton.h"
+#include "GuiScrollTouch.h"
+#include "GuiUi.h"
+#include "GuiPopover.h"

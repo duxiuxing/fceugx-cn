@@ -1,8 +1,7 @@
 /****************************************************************************
- * FCE Ultra
- * Nintendo Wii/Gamecube Port
+ * FCE Ultra GX
  *
- * Tantric 2008-2023
+ * Daryl Borth 2008-2026
  *
  * fceugx.h
  *
@@ -14,33 +13,18 @@
 
 #include <unistd.h>
 
+#include "drivers/InputDriver.h"
+#include "drivers/FileSystemDriver.h"
 #include "fceultra/driver.h"
 
 #define APPNAME			"FCE Ultra GX"
-#define APPVERSION		"4.0.0"
+#define APPVERSION		"4.1.0"
 #define APPFOLDER 		"fceugx"
 #define PREF_FILE_NAME	"settings.xml"
 
 #define MAXPATHLEN 1024
 #define NOTSILENT 0
 #define SILENT 1
-
-const char pathPrefix[10][11] =
-{ "", "sd:/", "usb:/", "dvd:/", "smb:/", "carda:/", "cardb:/", "port2:/", "gcloader:/" };
-
-enum 
-{
-	DEVICE_AUTO = 0,
-	DEVICE_SD,
-	DEVICE_USB,
-	DEVICE_DVD,
-	DEVICE_SMB,
-	DEVICE_SD_SLOTA,
-	DEVICE_SD_SLOTB,
-	DEVICE_SD_PORT2,
-	DEVICE_SD_GCLOADER,
-	DEVICE_LENGTH
-};
 
 enum {
     SAVEFOLDER_SAVES = 0,
@@ -81,17 +65,19 @@ enum
 	FILE_CHEAT
 };
 
+// What is saved and loaded without being asked (see savemode.h)
 enum {
-	AUTOLOAD_OFF = 0,
-	AUTOLOAD_RAM,
-	AUTOLOAD_STATE
+	SAVEMODE_SNAPSHOT = 0,	// resume exactly where you left off
+	SAVEMODE_GAMESAVE,		// keep the game's own save file; every start is a fresh boot
+	SAVEMODE_MANUAL,		// nothing is saved or loaded unless asked
+	SAVEMODE_LENGTH
 };
 
 enum {
-	AUTOSAVE_OFF = 0,
-	AUTOSAVE_RAM,
-	AUTOSAVE_STATE,
-	AUTOSAVE_BOTH
+	BROWSERVIEW_LIST = 0,		// the game list as rows (always available)
+	BROWSERVIEW_COVERFLOW,		// covers in a flow; needs the cover memory (coverflow/CoverMemory.h)
+	BROWSERVIEW_GRID,			// covers in a grid; same
+	BROWSERVIEW_LENGTH
 };
 
 enum {
@@ -102,20 +88,36 @@ enum {
 };
 
 enum {
-	RENDER_ORIGINAL = 0,
-	RENDER_FILTERED,
-	RENDER_UNFILTERED,
-	RENDER_FILTERED_SOFT,
-	RENDER_FILTERED_SHARP,
-	RENDER_LENGTH
+	// Stored in the settings file, so the values must not change. The menu has its own order
+	VIDEO_ASPECT_RATIO_STRETCH = 0,
+	VIDEO_ASPECT_RATIO_4_3,
+	VIDEO_ASPECT_RATIO_PIXEL_PERFECT, // GameCube / Wii treat this as Square Pixels
+	VIDEO_ASPECT_RATIO_SQUARE,
+	VIDEO_ASPECT_RATIO_LENGTH
+};
+
+// The shape of the TV, which only a GameCube has to be told
+enum {
+	TV_SHAPE_4_3 = 0,
+	TV_SHAPE_16_9,
+	TV_SHAPE_LENGTH
 };
 
 enum {
-	VIDEOMODE_AUTOMATIC = 0,
+	VIDEO_HW_SOFTEN_OFF = 0,
+	VIDEO_HW_SOFTEN_AUTO,
+	VIDEO_HW_SOFTEN_SHARP,
+	VIDEO_HW_SOFTEN_SOFT,
+	VIDEO_HW_SOFTEN_LENGTH
+};
+
+enum {
+	VIDEOMODE_AUTO = 0,
 	VIDEOMODE_NTSC,
 	VIDEOMODE_PROGRESSIVE,
 	VIDEOMODE_PAL,
 	VIDEOMODE_PAL60,
+	VIDEOMODE_ORIGINAL_240P,
 	VIDEOMODE_LENGTH
 };
 
@@ -131,13 +133,10 @@ enum {
 	GAMEPAD_MENU_TOGGLE_DEFAULT = 0,
 	GAMEPAD_MENU_TOGGLE_HOME_RIGHTSTICK,
 	GAMEPAD_MENU_TOGGLE_LRSTART_12PLUS,
+	GAMEPAD_MENU_TOGGLE_L3R3,
+	GAMEPAD_MENU_TOGGLE_PLUSMINUS,
+	GAMEPAD_MENU_TOGGLE_ZLZR,
 	GAMEPAD_MENU_TOGGLE_LENGTH
-};
-
-enum {
-	WIIMOTEORIENTATION_VERTICAL = 0,
-	WIIMOTEORIENTATION_HORIZONTAL,
-	WIIMOTEORIENTATION_LENGTH
 };
 
 enum {
@@ -156,6 +155,8 @@ enum
 	CTRL_PAD4,
 	CTRL_LENGTH
 };
+
+#define CTRL_BTN_MAPPINGS 2 // CTRL_PAD and CTRL_ZAPPER
 
 const char ctrlName[6][20] =
 { "NES Controller", "NES Zapper", "NES Controllers (2)", "NES Controllers (4)" };
@@ -196,66 +197,64 @@ enum {
 	TURBO_BUTTON_2,
 	TURBO_BUTTON_PLUS,
 	TURBO_BUTTON_MINUS,
+	TURBO_BUTTON_L3,
+	TURBO_BUTTON_R3,
+	TURBO_BUTTON_LENGTH
 };
 
-struct SGCSettings
+struct SEmuSettings
 {
-	int		AutoLoad;
-    int		AutoSave;
-    int		LoadMethod; // For ROMS: Auto, SD, DVD, USB, Network (SMB)
-	int		SaveMethod; // For SRAM, Freeze, Prefs: Auto, SD, USB, SMB
-	bool	AppendAuto;
-	char	LoadFolder[MAXPATHLEN]; // Path to game files
-	char	LastFileLoaded[MAXPATHLEN]; //Last file loaded filename
-	char	SaveFolder[MAXPATHLEN]; // Path to save files
-	char	CheatFolder[MAXPATHLEN]; // Path to cheat files
-	char	ScreenshotsFolder[MAXPATHLEN]; // Path to screenshot files
-	char	CoverFolder[MAXPATHLEN]; 	// Path to cover files
-	char	ArtworkFolder[MAXPATHLEN]; 	// Path to artwork files
-	bool	AutoloadGame;
+	int		saveMode;
+    int		loadDevice; // For ROMS: Auto, SD, DVD, USB, Network Share
+	int		saveDevice; // For Cartridge Saves, Snapshots, Prefs: Auto, SD, USB, Network Share
+	char	loadFolder[MAXPATHLEN]; // Path to game files
+	char	lastFileLoaded[MAXPATHLEN]; //Last file loaded filename
+	char	saveFolder[MAXPATHLEN]; // Path to save files
+	char	cheatFolder[MAXPATHLEN]; // Path to cheat files
+	char	screenshotsFolder[MAXPATHLEN]; // Path to screenshot files
+	char	coverFolder[MAXPATHLEN]; 	// Path to cover files
+	char	artworkFolder[MAXPATHLEN]; 	// Path to artwork files
+	bool	autoloadGame;
 	
-	char	smbip[80];
-	char	smbuser[20];
-	char	smbpwd[20];
-	char	smbshare[20];
+	SmbShareInfo smbShare; // host/share/user/password for DEVICE_SMB
 
-	float	zoomHor; // horizontal zoom amount
-	float	zoomVert; // vertical zoom amount
-	int		render;		// 0 - original, 1 - filtered, 2 - unfiltered
-	int		FilterMethod; // convert to RenderFilter
-	int		videomode; // 0 - automatic, 1 - NTSC (480i), 2 - Progressive (480p), 3 - PAL (50Hz), 4 - PAL (60Hz)
-	bool	widescreen;
-	int		hideoverscan; // 0 = off, 1 = vertical, 2 = horizontal, 3 = both
-	bool	gamegenie;
-	int		currpal;
-	int		timing;
-	int		Controller;
+	int		videoMode;
+	int		videoAspectRatioCorrection;
+	int		tvShape; // GameCube only
+	bool	videoBilinearFilter;
+	int		videoHardwareSoften;
+	bool	videoScanlines;
+	int		videoUpscalingFilter;
+	float	videoZoomHor;
+	float	videoZoomVert;
+	int		videoXshift;
+	int		videoYshift;
+	int		currentPalette;
+	int		hideOverscan; // 0 = off, 1 = vertical, 2 = horizontal, 3 = both
+
 	bool	crosshair;
-	bool	spritelimit;
-	int		xshift;		// video output shift
-	int		yshift;
-	int		WiimoteOrientation;
-	int		ExitAction;
-	int		MusicVolume;
-	int		SFXVolume;
-	bool	Rumble;
+	bool	spriteLimit;
+	bool	gameGenie;
+	int		timing;
+	int		controller;
+	int		wiimoteOrientation;
+	int		exitAction;
+	int		musicVolume;
+	int		sfxVolume;
+	bool	rumble;
+	bool	stickPointer; // the left stick moves a pointer in the menu
 	int 	language;
-	int		PreviewImage;
-	bool	HideRAMSaving;
-	bool	TurboModeEnabled;
-	int		TurboModeButton;
-	int		GamepadMenuToggle;
+	int		previewImage;
+	int		browserView;	// BROWSERVIEW_*
+	bool	turboModeEnabled;
+	int		turboModeButton;
+	int		gamepadMenuToggle;
 };
 
 void ExitApp();
-extern struct SGCSettings GCSettings;
-extern int ScreenshotRequested;
-extern int ConfigRequested;
+extern struct SEmuSettings EmuSettings;
+enum class AppRequest { NONE, MENU };
+extern AppRequest appRequest;
 extern char appPath[];
-extern int frameskip;
-extern int fskip;
-extern int fskipc;
-extern int turbomode;
-extern bool romLoaded;
 
 #endif

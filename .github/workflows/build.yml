@@ -4,13 +4,27 @@ on: [push, pull_request]
 
 jobs:
   build:
-    name: Build
+    name: Build (${{ matrix.image }})
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        # image: ["Wii", "GameCube"]
-        image: ["Wii"] # only for Wii
-    container: ghcr.io/extremscorner/libogc2:latest
+        include:
+          - image: Wii
+            container: ghcr.io/extremscorner/libogc2:latest
+          # - image: GameCube
+          #   container: ghcr.io/extremscorner/libogc2:latest
+          # - image: WiiU
+          #   container: ghcr.io/extremscorner/libogc2:latest
+          # The libogc2 image only ships the libogc2-devkitpro pacman repo, which
+          # has no switch-dev/switch-portlibs. Use the official devkitA64 image
+          # (official devkitPro repos + keyring preconfigured) for Switch.
+          # - image: Switch
+          #   container: devkitpro/devkita64:latest
+          # The Linux build targets SteamOS, so it is built in the Steam Linux Runtime 4.0 SDK
+          # - image: Linux
+          #   container: registry.gitlab.steamos.cloud/steamrt/steamrt4/sdk:latest
+    container: ${{ matrix.container }}
 
     steps:
     - name: Checkout fceugx repo
@@ -18,54 +32,112 @@ jobs:
       with:
         fetch-depth: 0
 
+    - name: Install gettext (msgfmt compiles the language files)
+      run: apt-get update && apt-get install -y gettext git
+
+    - name: Install Linux dependencies
+      if: ${{ matrix.image == 'Linux' }}
+      run: |
+        apt-get install -y build-essential pkg-config glslang-tools patchelf libsdl3-dev \
+          libfreetype-dev libpng-dev zlib1g-dev libmxml-dev libvorbisidec-dev libogg-dev
+
+    - name: Install Switch dependencies
+      if: ${{ matrix.image == 'Switch' }}
+      run: |
+        # The devkitpro/devkita64 image already ships switch-dev and switch-portlibs.
+        # Only touch pacman if something is missing: a sync reinstalls ~80 packages
+        # and pkg.devkitpro.org intermittently answers 403 to GitHub runners.
+        if [ -f "$DEVKITPRO/libnx/switch_rules" ] && \
+           [ -x "$DEVKITPRO/portlibs/switch/bin/aarch64-none-elf-pkg-config" ] && \
+           [ -f "$DEVKITPRO/portlibs/switch/lib/libvorbisidec.a" ] && \
+           [ -f "$DEVKITPRO/portlibs/switch/lib/libpng.a" ] && \
+           [ -f "$DEVKITPRO/portlibs/switch/lib/libfreetype.a" ]; then
+          echo "Switch toolchain and portlibs already present in the image"
+        else
+          for i in 1 2 3 4 5; do
+            dkp-pacman -Sy --noconfirm --needed switch-dev switch-portlibs && break
+            [ "$i" = 5 ] && exit 1
+            echo "dkp-pacman attempt $i failed, retrying in $((i * 30))s"
+            sleep $((i * 30))
+          done
+        fi
+        echo "DEVKITA64=$DEVKITPRO/devkitA64" >> "$GITHUB_ENV"
+        echo "$DEVKITPRO/devkitA64/bin" >> "$GITHUB_PATH"
+        echo "$DEVKITPRO/tools/bin" >> "$GITHUB_PATH"
+
+    # devkitPro has no switch-mxml package (only ppc-mxml), so build it from source
+    - name: Build and install mxml
+      if: ${{ matrix.image == 'Switch' }}
+      run: bash .github/scripts/build-mxml-switch.sh
+
+    - name: Build and install libusbhsfs
+      if: ${{ matrix.image == 'Switch' }}
+      run: |
+        git clone --depth 1 https://github.com/DarkMatterCore/libusbhsfs.git /tmp/libusbhsfs
+        cd /tmp/libusbhsfs
+        # Upstream builds with -Werror, which breaks on newer devkitA64 GCC
+        # (unused-but-set-variable in usbhsfs_drive.c). Warnings are not fatal here.
+        sed -i 's/ -Werror / /' Makefile
+        make BUILD_TYPE=ISC install
+
+    - name: Build and install libmocha
+      if: ${{ matrix.image == 'WiiU' }}
+      run: |
+        git clone --depth 1 https://github.com/dborth/libmocha.git /tmp/libmocha
+        cd /tmp/libmocha && make install
+
+    - name: Build and install libdvm
+      if: ${{ matrix.image == 'WiiU' }}
+      run: |
+        git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/dborth/libdvm.git /tmp/libdvm
+        cd /tmp/libdvm && make install
+
+    - name: Build and install libsmb2
+      if: ${{ matrix.image != 'Linux' }}
+      run: |
+        git clone --depth 1 https://github.com/dborth/libsmb2.git /tmp/libsmb2
+        cd /tmp/libsmb2
+        if [ "${{ matrix.image }}" = "Wii" ]; then
+          make -f Makefile.platform wii_install
+        elif [ "${{ matrix.image }}" = "GameCube" ]; then
+          make -f Makefile.platform gc_install
+        elif [ "${{ matrix.image }}" = "WiiU" ]; then
+          make -f Makefile.platform wiiu_install
+        elif [ "${{ matrix.image }}" = "Switch" ]; then
+          make -f Makefile.platform switch_install
+        fi
+
     - name: Build Wii
       if: ${{ matrix.image == 'Wii' }}
       run: |
-        make -f Makefile.wii -j1
+        make wii -j3
 
     - name: Copy Wii artifacts
       if: ${{ matrix.image == 'Wii' }}
       run: |
-        ##### ./apps/fceugx #####
-        mkdir -p dist/FCEUltraGX/apps/fceugx
-        cp executables/fceugx-wii.dol dist/FCEUltraGX/apps/fceugx/boot.dol
-        # cp fonts/en.ttf dist/FCEUltraGX/apps/fceugx/
-        cp fonts/jp.ttf dist/FCEUltraGX/apps/fceugx/
-        cp fonts/ko.ttf dist/FCEUltraGX/apps/fceugx/
-        cp fonts/zh_cn.ttf dist/FCEUltraGX/apps/fceugx/zh.ttf
-        # cp fonts/zh_hk.ttf dist/FCEUltraGX/apps/fceugx/
-        cp hbc/icon.png dist/FCEUltraGX/apps/fceugx/
-        cp hbc/meta.xml dist/FCEUltraGX/apps/fceugx/
-        ##### ./fceugx  #####
-        mkdir -p dist/FCEUltraGX/fceugx/artwork
-        touch dist/FCEUltraGX/fceugx/artwork/artworkdir
-        mkdir dist/FCEUltraGX/fceugx/cheats
-        touch dist/FCEUltraGX/fceugx/cheats/cheatsdir
-        mkdir dist/FCEUltraGX/fceugx/covers
-        touch dist/FCEUltraGX/fceugx/covers/coversdir
-        mkdir dist/FCEUltraGX/fceugx/roms
-        touch dist/FCEUltraGX/fceugx/roms/romsdir
-        mkdir dist/FCEUltraGX/fceugx/saves
-        touch dist/FCEUltraGX/fceugx/saves/savesdir
-        mkdir dist/FCEUltraGX/fceugx/screenshots
-        touch dist/FCEUltraGX/fceugx/screenshots/screenshotsdir
-        # mkdir -p "dist/FCEUltraGX/wad/FCE Ultra GX"
-        # cp "channel/FCE Ultra GX [FCEU].wad" "dist/FCEUltraGX/wad/FCE Ultra GX/"
-        # cp "channel/FCEU GX [FCEU].wad" "dist/FCEUltraGX/wad/FCE Ultra GX/"
-        # cp "channel/Nintendo [FCEU].wad" "dist/FCEUltraGX/wad/FCE Ultra GX/"
+        mkdir -p dist/FCEUltraGX-Wii/apps/fceugx
+        mkdir -p dist/FCEUltraGX-Wii/fceugx/roms
+        mkdir dist/FCEUltraGX-Wii/fceugx/cheats
+        mkdir dist/FCEUltraGX-Wii/fceugx/saves
+        touch dist/FCEUltraGX-Wii/fceugx/roms/romsdir
+        touch dist/FCEUltraGX-Wii/fceugx/cheats/cheatsdir
+        touch dist/FCEUltraGX-Wii/fceugx/saves/savesdir
+        cp data/fonts/extra/* dist/FCEUltraGX-Wii/apps/fceugx/
+        cp data/hbc/* dist/FCEUltraGX-Wii/apps/fceugx/
+        cp executables/fceugx-wii.dol dist/FCEUltraGX-Wii/apps/fceugx/boot.dol
 
     - name: Upload Wii artifacts
       uses: actions/upload-artifact@v4
       if: ${{ matrix.image == 'Wii' }}
       with:
-        name: FCEUltraGX-world
+        name: FCEUltraGX-Wii
         path: |
-          dist/FCEUltraGX/
+          dist/FCEUltraGX-Wii/
 
     - name: Build GameCube
       if: ${{ matrix.image == 'GameCube' }}
       run: |
-        make -f Makefile.gc -j1
+        make gc -j3
 
     - name: Copy GameCube artifact
       if: ${{ matrix.image == 'GameCube' }}
@@ -80,6 +152,116 @@ jobs:
         name: FCEUltraGX-GameCube
         path: |
           dist/FCEUltraGX-GameCube/
+
+    - name: Build Wii U
+      if: ${{ matrix.image == 'WiiU' }}
+      run: |
+        make wiiu -j3
+
+    - name: Copy Wii U artifact
+      if: ${{ matrix.image == 'WiiU' }}
+      run: |
+        mkdir -p dist/FCEUltraGX-WiiU
+        cp executables/fceugx-wiiu.wuhb dist/FCEUltraGX-WiiU/
+
+    - name: Upload Wii U artifact
+      uses: actions/upload-artifact@v4
+      if: ${{ matrix.image == 'WiiU' }}
+      with:
+        name: FCEUltraGX-WiiU
+        path: |
+          dist/FCEUltraGX-WiiU/
+
+    - name: Build Switch
+      if: ${{ matrix.image == 'Switch' }}
+      run: |
+        make switch -j3
+
+    - name: Build Linux
+      if: ${{ matrix.image == 'Linux' }}
+      run: make linux -j3
+
+    - name: Unit tests
+      if: ${{ matrix.image == 'Linux' }}
+      run: make -C test/unit
+
+    # SDL3, Tremor and mxml go in lib/ beside the binary, which is pointed there with a relative rpath, so
+    # that it also runs when Steam starts it outside the runtime. It is packed here rather than in the
+    # release job because artifacts don't keep file permissions and a tarball does
+    - name: Package Linux artifact
+      if: ${{ matrix.image == 'Linux' }}
+      run: |
+        out=dist/linux/fceugx
+        mkdir -p $out/lib
+        cp executables/fceugx-linux $out/
+        ldconfig
+        for lib in libSDL3.so.0 libvorbisidec.so.1 libmxml.so.1; do
+          path=$(ldd executables/fceugx-linux | awk -v lib="$lib" '$1 == lib { print $3 }')
+          [ -f "$path" ] || { echo "::error::$lib not found"; exit 1; }
+          cp -L "$path" $out/lib/$lib
+        done
+        # the symbols are kept with the debug info
+        strip --strip-unneeded $out/fceugx-linux
+        patchelf --set-rpath '$ORIGIN/lib' $out/fceugx-linux
+        tar -C dist/linux --owner=0 --group=0 -czf dist/FCEUltraGX-Linux.tar.gz fceugx
+
+    - name: Upload Linux artifact
+      uses: actions/upload-artifact@v4
+      if: ${{ matrix.image == 'Linux' }}
+      with:
+        name: FCEUltraGX-Linux
+        path: dist/FCEUltraGX-Linux.tar.gz
+
+    # sdmc:/switch/fceugx/fceugx.nro is where the Homebrew Menu looks, and where the app finds its files
+    - name: Copy Switch artifact
+      if: ${{ matrix.image == 'Switch' }}
+      run: |
+        mkdir -p dist/FCEUltraGX-Switch/switch/fceugx
+        cp executables/fceugx-switch.nro dist/FCEUltraGX-Switch/switch/fceugx/fceugx.nro
+
+    - name: Upload Switch artifact
+      uses: actions/upload-artifact@v4
+      if: ${{ matrix.image == 'Switch' }}
+      with:
+        name: FCEUltraGX-Switch
+        path: |
+          dist/FCEUltraGX-Switch/
+
+    # The autoboot kit: the template (tools/wiiu-autoboot/) with the app's .rpx, the images and wuhbtool added.
+    - name: Make Wii U autoboot kit
+      if: ${{ matrix.image == 'WiiU' }}
+      run: |
+        kit=dist/FCEUltraGX-WiiU-Autoboot/FCEUltraGX-WiiU-Autoboot-Kit
+        mkdir -p $kit
+        cp -r tools/wiiu-autoboot/. $kit/
+        cp executables/fceugx-wiiu.rpx $kit/
+        mkdir -p $kit/meta && cp data/meta/icon.png data/meta/tv_splash.png data/meta/drc_splash.png $kit/meta/
+        mkdir -p $kit/tools && cp $DEVKITPRO/tools/bin/wuhbtool $kit/tools/wuhbtool
+        # the kit must build as it is shipped, once it has a game (a stand-in file; nothing of it is kept)
+        echo test > $kit/content/CI.nes
+        (cd $kit && sh build.sh) && rm $kit/content/CI.nes $kit/MyNESGame.wuhb
+
+    - name: Upload Wii U autoboot kit
+      uses: actions/upload-artifact@v4
+      if: ${{ matrix.image == 'WiiU' }}
+      with:
+        name: FCEUltraGX-WiiU-Autoboot
+        path: |
+          dist/FCEUltraGX-WiiU-Autoboot/
+
+    - name: Collect debug info
+      if: ${{ always() }}
+      run: bash .github/scripts/collect-debug.sh ${{ matrix.image }} debug
+
+    # Not part of the release: ELF, link map, symbols and versions for diagnosing crash reports
+    - name: Upload debug info
+      uses: actions/upload-artifact@v4
+      if: ${{ always() }}
+      with:
+        name: debug-FCEUltraGX-${{ matrix.image }}
+        path: debug/
+        retention-days: 90
+        if-no-files-found: warn
 
   release:
     name: Release
@@ -96,21 +278,51 @@ jobs:
     - name: Download Artifacts
       uses: actions/download-artifact@v4
       with:
+        pattern: FCEUltraGX-*
         path: dist
 
     - name: Re-zip artifacts
       run: |
-        cd dist
-        cd FCEUltraGX-world
-        rm -r fceugx/artwork/*
+        cd dist/FCEUltraGX-Wii
         rm -r fceugx/cheats/*
-        rm -r fceugx/covers/*
         rm -r fceugx/roms/*
         rm -r fceugx/saves/*
-        rm -r fceugx/screenshots/*
-        zip -r ../FCEUltraGX-v4.0.0.world.zip *
+        zip -r ../FCEUltraGX-Wii-v4.1.0-World.zip *
         # cd ../FCEUltraGX-GameCube
         # zip -r ../FCEUltraGX-GameCube.zip *
+        # cd ../FCEUltraGX-WiiU
+        # zip -r ../FCEUltraGX-WiiU.zip *
+        # cd ../FCEUltraGX-Switch
+        # zip -r ../FCEUltraGX-Switch.zip *
+        # cd ../FCEUltraGX-WiiU-Autoboot
+        # zip -r ../FCEUltraGX-WiiU-Autoboot-Kit.zip *
+        # cd ..
+        # already packed by the build; unpacked again only so the checksums cover the binary
+        # mv FCEUltraGX-Linux/FCEUltraGX-Linux.tar.gz .
+        # tar -xzf FCEUltraGX-Linux.tar.gz -C FCEUltraGX-Linux
+
+    # Maps the SHA-256 a reporter sees on the Pre-release page back to this commit and run
+    - name: Record release checksums
+      run: |
+        mkdir -p checksums
+        {
+          echo "commit $GITHUB_SHA"
+          echo "run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          echo "built $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo
+          echo "== release files (the hash GitHub shows on the Pre-release page) =="
+          (cd dist && sha256sum *.zip *.tar.gz)
+          echo
+          echo "== binaries inside them =="
+          (cd dist && find . -mindepth 2 -type f \( -name '*.dol' -o -name '*.wuhb' -o -name '*.nro' -o -name '*-linux' \) -exec sha256sum {} \;)
+        } | tee checksums/release-checksums.txt
+
+    - name: Upload release checksums
+      uses: actions/upload-artifact@v4
+      with:
+        name: debug-release-checksums
+        path: checksums/
+        retention-days: 90
 
     - name: Update Git Tag
       run: |
@@ -125,4 +337,28 @@ jobs:
         removeArtifacts: true
         replacesArtifacts: false
         tag: Pre-release
-        artifacts: "dist/*.zip"
+        artifacts: "dist/*.zip,dist/*.tar.gz"
+
+  menu-preview:
+    name: Menu preview (host)
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install dependencies
+      run: sudo sh test/preview/host/setup.sh
+
+    - name: Render the menus with sanitizers, 4:3 and 16:9
+      run: |
+        make -C test/preview -j$(nproc) SAN=1
+        make -C test/preview -j$(nproc) SAN=1 WIDE=1
+
+    - name: Upload screenshots
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: menu-preview
+        path: |
+          test/preview/out
+          test/preview/out-wide

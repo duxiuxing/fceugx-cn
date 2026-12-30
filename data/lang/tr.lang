@@ -1,0 +1,1373 @@
+msgid "A (Rapid)"
+msgstr "A (Seri)"
+
+msgid "Are you sure that you want to reset this game? Any unsaved progress will be lost."
+msgstr "Oyunu tekrar başlatmak istediğinizden emin misiniz? Kaydedilmemiş tüm veriler kaybolacak."
+
+msgid "Are you sure that you want to reset your mappings?"
+msgstr "Buton ayarlarını sıfırlamak istediğinizden emin misiniz?"
+
+msgid "Are you sure that you want to reset your settings?"
+msgstr "Ayarları sıfırlamak istediğinizden emin misiniz?"
+
+msgid "Auto"
+msgstr "Otomatik"
+
+msgid "Auto Detect"
+msgstr "Otomatik Algıla"
+
+msgid "Automatic"
+msgstr "Otomatik"
+
+msgid "Automatic (Recommended)"
+msgstr "Otomatik (Önerilen)"
+
+msgid "Automatic: %s"
+msgstr "Otomatik: %s"
+
+msgid "B (Rapid)"
+msgstr "B (Seri)"
+
+msgid "Back"
+msgstr "Sil"
+
+msgid "Both"
+msgstr "Her İkisi"
+
+msgid "Button Mappings"
+msgstr "Buton Ayarları"
+
+msgid "Cancel"
+msgstr "İptal"
+
+msgid "Caps"
+msgstr "Caps"
+
+msgid "Cheats"
+msgstr "Hile"
+
+msgid "Cheats file not found!"
+msgstr "Hile dosyası bulunamadı!"
+
+msgid "Cheats Folder"
+msgstr "Hile Dizini"
+
+msgid "Choose Game"
+msgstr "Oyun Seç"
+
+msgid "Classic Controller"
+msgstr "Klasik Oyun Kumandası"
+
+msgid "Close"
+msgstr "Kapat"
+
+msgid "Coding & menu design"
+msgstr "Kod & Menü Tasarımı"
+
+msgid "Connecting to network share..."
+msgstr "Ağ paylaşımına bağlanıyor..."
+
+msgid "Controller"
+msgstr "Oyun Kumandası"
+
+msgid "Covers Folder"
+msgstr "Kapak Dizini"
+
+msgid "Credits"
+msgstr "Hakkında"
+
+msgid "Cropping"
+msgstr "Kırpma"
+
+msgid "Data DVD"
+msgstr "Veri DVD'si"
+
+msgid "Default"
+msgstr "Varsayılan"
+
+msgid "Directory name is too long!"
+msgstr "Dizin adı çok uzun!"
+
+msgid "Disabled"
+msgstr "Kapalı"
+
+msgid "Down"
+msgstr "Aşağı"
+
+msgid "DOWN"
+msgstr "AŞAĞI"
+
+msgid "Drive not found!"
+msgstr "Sürücü bulunamadı!"
+
+msgid "Dutch"
+msgstr "Flemenkçe"
+
+msgid "Enabled"
+msgstr "Açık"
+
+msgid "English"
+msgstr "İngilizce"
+
+msgid "Error"
+msgstr "Hata"
+
+msgid "Error - Invalid ZIP file!"
+msgstr "Hata - Geçersiz ZIP dosyası!"
+
+msgid "Error creating file!"
+msgstr "Dosya oluşturulamadı!"
+
+msgid "Error loading game!"
+msgstr "Oyun yüklenemedi!"
+
+msgid "Error opening archive!"
+msgstr "Arşiv açılamadı!"
+
+msgid "Error opening directory!"
+msgstr "Dizin açılamadı!"
+
+msgid "Error opening file!"
+msgstr "Dosya açılamadı!"
+
+msgid "Error reading file!"
+msgstr "Dosya okunamadı!"
+
+msgid "Error saving file!"
+msgstr "Dosya kaydedilemedi!"
+
+msgid "Exit"
+msgstr "Çıkış"
+
+msgid "Exit Action"
+msgstr "Çıkış Eylemi"
+
+msgid "Failed to connect to network share."
+msgstr "Ağ paylaşımına bağlanılamadı."
+
+msgid "FDS BIOS file is invalid!"
+msgstr "Geçersiz FDS BIOS dosyası!"
+
+msgid "FDS BIOS file not found!"
+msgstr "FDS BIOS dosyası bulunamadı!"
+
+msgid "Fire"
+msgstr "Ateş"
+
+msgid "Follows the game that is loaded."
+msgstr "Yüklenen oyuna göre ayarlanır."
+
+msgid "French"
+msgstr "Fransızca"
+
+msgid "Game Genie ROM not found!"
+msgstr "Game Genie ROM'u bulunamadı!"
+
+msgid "Game Settings"
+msgstr "Oyun Ayarları"
+
+msgid "Game Settings - Cheats"
+msgstr "Oyun Ayarları - Hileler"
+
+msgid "Game Settings - Video"
+msgstr "Oyun Ayarları - Ekran"
+
+msgid "Game Timing"
+msgstr "Oyun Zamanlaması"
+
+msgid "GameCube Controller"
+msgstr "GameCube Oyun Kumandası"
+
+msgid "Gamepad"
+msgstr "Oyun Kumandası"
+
+msgid "German"
+msgstr "Almanca"
+
+msgid "Go Back"
+msgstr "Geri Dön"
+
+msgid "Home"
+msgstr "Ana"
+
+msgid "Home Folder"
+msgstr "Ana Klasör"
+
+msgid "Horizontal"
+msgstr "Yatay"
+
+msgid "Host and share must be filled in."
+msgstr "Sunucu ve paylaşım adı doldurulmalıdır."
+
+msgid "Information"
+msgstr "Bilgi"
+
+msgid "Initializing network..."
+msgstr "Ağ bağlantısı başlatılıyor..."
+
+msgid "Insert Coin"
+msgstr "Jeton Atın"
+
+msgid "Insert Coin / Switch Disk"
+msgstr "Jeton Atın / Diski Değiştirin"
+
+msgid "Invalid game file!"
+msgstr "Geçersiz oyun dosyası!"
+
+msgid "Italian"
+msgstr "İtalyanca"
+
+msgid "Japanese"
+msgstr "Japonca"
+
+msgid "Keyboard + Mouse"
+msgstr "Klavye + Fare"
+
+msgid "Korean"
+msgstr "Korece"
+
+msgid "L TRIG"
+msgstr "L Mandalı"
+
+msgid "Language"
+msgstr "Dil"
+
+msgid "Left"
+msgstr "Sol"
+
+msgid "LEFT"
+msgstr "SOL"
+
+msgid "Left Stick Pointer"
+msgstr "Sol Çubukla İmleç"
+
+msgid "Load"
+msgstr "Yükle"
+
+msgid "Load Device"
+msgstr "Yükleme Aygıtı"
+
+msgid "Load Folder"
+msgstr "Yükleme Dizini"
+
+msgid "Loading DVD..."
+msgstr "DVD yükleniyor..."
+
+msgid "Loading..."
+msgstr "Yükleniyor..."
+
+msgid "Main Menu"
+msgstr "Ana Menü"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "Menu sound"
+msgstr "Menü Sesleri"
+
+msgid "MINUS"
+msgstr "EKSİ"
+
+msgid "Music Volume"
+msgstr "Müzik Sesleri"
+
+msgid "Mute"
+msgstr "Sessiz"
+
+msgid "NES Controller"
+msgstr "NES Oyun Kumandası"
+
+msgid "NES Controllers (2)"
+msgstr "NES Oyun Kumandası (2)"
+
+msgid "NES Controllers (4)"
+msgstr "NES Oyun Kumandası (4)"
+
+msgid "NES Zapper"
+msgstr "NES Zapper Tabanca"
+
+msgid "Network"
+msgstr "Ağ"
+
+msgid "Network Share"
+msgstr "Ağ Paylaşımı"
+
+msgid "Network is not available."
+msgstr "Ağ kullanılamıyor."
+
+msgid "Network share did not respond."
+msgstr "Ağ paylaşımı yanıt vermedi."
+
+msgid "Network share host/name is blank."
+msgstr "Ağ paylaşımının sunucu/ad alanı boş."
+
+msgid "Network shares are not available on Linux."
+msgstr "Ağ paylaşımları Linux'ta kullanılamıyor."
+
+msgid "New"
+msgstr "Yeni"
+
+msgid "New Snapshot"
+msgstr "Yeni Enstantane"
+
+msgid "No"
+msgstr "Hayır"
+
+msgid "No data to save!"
+msgstr "Kaydedilecek veri yok!"
+
+msgid "No disc inserted!"
+msgstr "Disk takılmamış!"
+
+msgid "None"
+msgstr "Yok"
+
+msgid "NTSC (480i)"
+msgstr "NTSC (480i)"
+
+msgid "Off"
+msgstr "Kapalı"
+
+msgid "Official Site: https://github.com/dborth/fceugx"
+msgstr "Resmi Site: https://github.com/dborth/fceugx"
+
+msgid "OK"
+msgstr "Tamam"
+
+msgid "On"
+msgstr "Açık"
+
+msgid "Out of memory!"
+msgstr "Bellek yetersiz!"
+
+msgid "Out of memory: too many files!"
+msgstr "Bellek yetersiz: çok fazla dosya!"
+
+msgid "PAL (50Hz)"
+msgstr "PAL (50Hz)"
+
+msgid "PAL (60Hz)"
+msgstr "PAL (60Hz)"
+
+msgid "Please Wait"
+msgstr "Lütfen Bekleyiniz"
+
+msgid "PLUS"
+msgstr "ARTI"
+
+msgid "Portuguese"
+msgstr "Portekizce"
+
+msgid "Brazilian Portuguese"
+msgstr "Brezilya Portekizcesi"
+
+msgid "Progressive (480p)"
+msgstr "Progresif (480p)"
+
+msgid "Quit Game"
+msgstr "Oyundan Çık"
+
+msgid "Quit this game? Any unsaved progress will be lost."
+msgstr "Oyundan çıkılsın mı? Kaydedilmemiş tüm veriler kaybolacak."
+
+msgid "R TRIG"
+msgstr "R Mandalı"
+
+msgid "Reboot"
+msgstr "Yeniden Başlat"
+
+msgid "Reset"
+msgstr "Tekrar Başlat"
+
+msgid "Reset Game"
+msgstr "Oyunu Tekrar Başlat"
+
+msgid "Reset Mappings"
+msgstr "Buton Ayarlarını Sıfırla"
+
+msgid "Reset Settings"
+msgstr "Ayarları Sıfırla"
+
+msgid "Retry"
+msgstr "Yeniden dene"
+
+msgid "Return to Loader"
+msgstr "Loader Ekranına Dön"
+
+msgid "Return to Wii Menu"
+msgstr "Wii Menüsüne Dön"
+
+msgid "Right"
+msgstr "Sağ"
+
+msgid "RIGHT"
+msgstr "SAĞ"
+
+msgid "Rumble"
+msgstr "Titreşim"
+
+msgid "SAVE MODE"
+msgstr "KAYIT MODU"
+
+msgid "Save Device"
+msgstr "Kayıt Aygıtı"
+
+msgid "Save failed!"
+msgstr "Kaydetme başarısız!"
+
+msgid "Save Folder"
+msgstr "Kayıt Dizini"
+
+msgid "Save successful"
+msgstr "Kayıt başarılı"
+
+msgid "Saving..."
+msgstr "Kaydediliyor..."
+
+msgid "Screen Position"
+msgstr "Ekran Konumu"
+
+msgid "Screen Zoom"
+msgstr "Ekran Yakınlaştırması"
+
+msgid "Select"
+msgstr "Select"
+
+msgid "Settings"
+msgstr "Ayarlar"
+
+msgid "Settings - Menu"
+msgstr "Ayarlar - Menü"
+
+msgid "SD Card"
+msgstr "SD Kartı"
+
+msgid "SD card not found!"
+msgstr "SD kartı bulunamadı!"
+
+msgid "Shift"
+msgstr "Shift"
+
+msgid "Snapshot"
+msgstr "Enstantane"
+
+msgid "Sound Effects Volume"
+msgstr "Efekt Sesleri"
+
+msgid "Spanish"
+msgstr "İspanyolca"
+
+msgid "Sprite Limit"
+msgstr "Sprite Sınırı"
+
+msgid "Start"
+msgstr "Start"
+
+msgid "The server did not answer."
+msgstr "Sunucu yanıt vermedi."
+
+msgid "Unable to connect to the share."
+msgstr "Paylaşıma bağlanılamadı."
+
+msgid "Unable to initialize network!"
+msgstr "Ağ başlatılamıyor!"
+
+msgid "Unknown file type!"
+msgstr "Tanınmayan dosya türü!"
+
+msgid "Unknown network share error."
+msgstr "Bilinmeyen ağ paylaşımı hatası."
+
+msgid "Unrecognized DVD format."
+msgstr "Desteklenmeyen DVD formatı."
+
+msgid "Up"
+msgstr "Yukarı"
+
+msgid "UP"
+msgstr "YUKARI"
+
+msgid "Up One Level"
+msgstr "Üst Dizin"
+
+msgid "USB drive not found!"
+msgstr "USB aygıtı bulunamadı!"
+
+msgid "USB Mass Storage"
+msgstr "USB Yığın Depolama Aygıtı"
+
+msgid "Vertical"
+msgstr "Dikey"
+
+msgid "Video"
+msgstr "Ekran"
+
+msgid "Wiimote"
+msgstr "Wii Kumanda"
+
+msgid "Wiimote Orientation"
+msgstr "Wii Kumanda Yönelimi"
+
+msgid "Yes"
+msgstr "Evet"
+
+msgid "Zapper"
+msgstr "Zapper Tabanca"
+
+msgid "Zapper Crosshair"
+msgstr "Zapper Tabanca Artı İmleci"
+
+msgid "Logo"
+msgstr "Logo"
+
+msgid "Palette"
+msgstr "Renk Paleti"
+
+msgid "Catalan"
+msgstr "Katalonca"
+
+msgid "The current IOS has been altered (fake-signed). Functionality and/or stability may be adversely affected."
+msgstr "Geçerli IOS değiştirilmiş (sahte-imzalı). İşlevsellik ve/veya stabilite olumsuz etkilenebilir."
+
+msgid "The current IOS is unsupported. Functionality and/or stability may be adversely affected."
+msgstr "Geçerli IOS desteklenmiyor. İşlevsellik ve/veya stabilite olumsuz etkilenebilir."
+
+msgid "Turkish"
+msgstr "Türkçe"
+
+msgid " "
+msgstr ""
+
+msgid "%s saved"
+msgstr "%s kaydedildi"
+
+msgid "%s updated"
+msgstr "%s güncellendi"
+
+msgid "%s uses %s"
+msgstr "%s şunu kullanıyor: %s"
+
+msgid "%s uses the default: %s"
+msgstr "%s varsayılanı kullanıyor: %s"
+
+msgid "%s will do nothing"
+msgstr "%s hiçbir şey yapmayacak"
+
+msgid "%s will do nothing."
+msgstr "%s hiçbir şey yapmayacak."
+
+msgid "2xBR"
+msgstr ""
+
+msgid "2xBR-lv1"
+msgstr ""
+
+msgid "7z decompression failed: %s"
+msgstr "7z açma başarısız: %s"
+
+msgid "A changes what %s does"
+msgstr "A, %s işlevini değiştirir"
+
+msgid "A chooses the controller to map"
+msgstr "A, ayarlanacak kumandayı seçer"
+
+msgid "A chooses the device being emulated"
+msgstr "A, öykünülen aygıtı seçer"
+
+msgid "A puts these buttons back to their defaults"
+msgstr "A, bu butonları varsayılana döndürür"
+
+msgid "AUTO"
+msgstr ""
+
+msgid "Additional improvements"
+msgstr "İlave iyileştirmeler"
+
+msgid "All %d backup slots are in use. Delete one to make room."
+msgstr "%d yedek yuvasının tümü dolu. Yer açmak için birini silin."
+
+msgid "All 99 snapshot slots are in use. Delete one to make room."
+msgstr "99 enstantane yuvasının tümü dolu. Yer açmak için birini silin."
+
+msgid "Archive contains too many files."
+msgstr "Arşivde çok fazla dosya var."
+
+msgid "Artwork"
+msgstr "Görseller"
+
+msgid "Artwork Folder"
+msgstr "Görsel Dizini"
+
+msgid "Aspect Ratio"
+msgstr "En-Boy Oranı"
+
+msgid "Auto Snapshot"
+msgstr "Otomatik Enstantane"
+
+msgid "Autosave"
+msgstr "Otomatik Kayıt"
+
+msgid "BUTTONS"
+msgstr "BUTONLAR"
+
+msgid "Backup %d"
+msgstr "Yedek %d"
+
+msgid "Backups"
+msgstr "Yedekler"
+
+msgid "Bilinear Filtering"
+msgstr "Bilinear Filtreleme"
+
+msgid "Buttons"
+msgstr "Butonlar"
+
+msgid "CONTROLLER"
+msgstr "KUMANDA"
+
+msgid "Cancelling..."
+msgstr "İptal ediliyor..."
+
+msgid "Cartridge Save"
+msgstr "Kartuş Kaydı"
+
+msgid "Cartridge Save not found"
+msgstr "Kartuş Kaydı bulunamadı"
+
+msgid "Cartridge Saves are not available for FDS games!"
+msgstr "Kartuş Kayıtları FDS oyunları için kullanılamaz!"
+
+msgid "Cheats (none)"
+msgstr "Hile (yok)"
+
+msgid "Check settings.xml."
+msgstr "settings.xml dosyasını kontrol edin."
+
+msgid "Chinese (Simplified)"
+msgstr "Çince (Basitleştirilmiş)"
+
+msgid "Chinese (Traditional)"
+msgstr "Çince (Geleneksel)"
+
+msgid "Choose 'Pressed button', then press the button you want on the %s."
+msgstr "“Basılan buton” seçeneğini seçin, ardından istediğiniz butona basın (%s)."
+
+msgid "Composite Direct (FBX)"
+msgstr ""
+
+msgid "Copy the cartridge's save now"
+msgstr "Kartuş kaydını şimdi kopyala"
+
+msgid "Copy, or restore one of %d"
+msgstr "Kopyala veya %d taneden birini geri yükle"
+
+msgid "Covers"
+msgstr "Kapaklar"
+
+msgid "D-PAD"
+msgstr "YÖN TUŞLARI"
+
+msgid "DDT"
+msgstr ""
+
+msgid "DVD"
+msgstr ""
+
+msgid "Default (All Enabled)"
+msgstr "Varsayılan (Tümü Açık)"
+
+msgid "Default (Right Stick)"
+msgstr "Varsayılan (Sağ Çubuk)"
+
+msgid "Delete"
+msgstr "Sil"
+
+msgid "Delete %s?"
+msgstr "%s silinsin mi?"
+
+msgid "Dendy"
+msgstr ""
+
+msgid "Device not found!"
+msgstr "Aygıt bulunamadı!"
+
+msgid "Digital Prime (FBX)"
+msgstr ""
+
+msgid "EMULATING"
+msgstr "ÖYKÜNÜLEN"
+
+msgid "Empty"
+msgstr "Boş"
+
+msgid "Empty until you play"
+msgstr "Oynayana kadar boş"
+
+msgid "Emulation"
+msgstr "Emülasyon"
+
+msgid "Error loading font!"
+msgstr "Yazı tipi yüklenemedi!"
+
+msgid "FCE Ultra GX GameCube"
+msgstr ""
+
+msgid "Failed to read file data."
+msgstr "Dosya verisi okunamadı."
+
+msgid "File is corrupt (CRC mismatch)."
+msgstr "Dosya bozuk (CRC uyuşmazlığı)."
+
+msgid "File is corrupt."
+msgstr "Dosya bozuk."
+
+msgid "File uses too high of compression settings (dictionary size is too large)."
+msgstr "Dosya çok yüksek sıkıştırma ayarları kullanıyor (sözlük boyutu çok büyük)."
+
+msgid "File uses unsupported compression settings."
+msgstr "Dosya desteklenmeyen sıkıştırma ayarları kullanıyor."
+
+msgid "Font file is too large!"
+msgstr "Yazı tipi dosyası çok büyük!"
+
+msgid "Font file not found!"
+msgstr "Yazı tipi dosyası bulunamadı!"
+
+msgid "Four Score: up to four players."
+msgstr "Four Score: dört oyuncuya kadar."
+
+msgid "Game Genie"
+msgstr ""
+
+msgid "Game Settings - Emulation"
+msgstr "Oyun Ayarları - Emülasyon"
+
+msgid "General Mappings"
+msgstr "Genel Ayarlar"
+
+msgid "Go back to where you left off"
+msgstr "Kaldığınız yere geri dönün"
+
+msgid "HOME"
+msgstr ""
+
+msgid "Hardware Softening"
+msgstr "Donanımsal Yumuşatma"
+
+msgid "Home / Right Stick"
+msgstr "Home / Sağ Çubuk"
+
+msgid "Home clears it."
+msgstr "Home bunu temizler."
+
+msgid "Home or the C-Stick clears it."
+msgstr "Home veya C-Çubuğu bunu temizler."
+
+msgid "Invalid network settings - %s"
+msgstr "Geçersiz ağ ayarları - %s"
+
+msgid "It is not being updated in the current Save Mode. This can't be undone."
+msgstr "Geçerli Kayıt Modunda güncellenmiyor. Bu işlem geri alınamaz."
+
+msgid "It will be overwritten with your progress right now."
+msgstr "Şu anki ilerlemenizle üzerine yazılacak."
+
+msgid "Jump back to this moment"
+msgstr "Bu ana geri dön"
+
+msgid "Jump to this moment"
+msgstr "Bu ana git"
+
+msgid "L+R+Start / 1+2+Plus"
+msgstr ""
+
+msgid "Like a real console: the game's own save is kept for you, and the game starts fresh each time."
+msgstr "Gerçek bir konsol gibi: oyunun kendi kaydı saklanır ve oyun her seferinde baştan başlar."
+
+msgid "Magnum (FBX)"
+msgstr ""
+
+msgid "Make Backup"
+msgstr "Yedek Oluştur"
+
+msgid "Make a copy of the save"
+msgstr "Kaydın bir kopyasını oluştur"
+
+msgid "Manual"
+msgstr "Manuel"
+
+msgid "Manual Snapshot"
+msgstr "Manuel Enstantane"
+
+msgid "Maximum filepath length reached!"
+msgstr "Azami dosya yolu uzunluğuna ulaşıldı!"
+
+msgid "Menu Toggle"
+msgstr "Menüyü Aç"
+
+msgid "Minus"
+msgstr ""
+
+msgid "More than one NES ROM found in this file. Only files with one ROM are supported."
+msgstr "Bu dosyada birden fazla NES ROM'u bulundu. Yalnızca tek ROM içeren dosyalar desteklenir."
+
+msgid "Move over a button to see what it uses"
+msgstr "Neyi kullandığını görmek için bir butonun üzerine gelin"
+
+msgid "Move over a kind to see its choices"
+msgstr "Seçenekleri görmek için bir türün üzerine gelin"
+
+msgid "NES Classic (FBX-FS)"
+msgstr ""
+
+msgid "NES Zapper light gun."
+msgstr "NES Zapper ışık tabancası."
+
+msgid "NTSC"
+msgstr ""
+
+msgid "Name"
+msgstr "Ad"
+
+msgid "Network share not connected!"
+msgstr "Ağ paylaşımı bağlı değil!"
+
+msgid "Next time you open this game it starts from its Cartridge Save, or from the beginning. This can't be undone."
+msgstr "Bu oyunu bir sonraki açışınızda Kartuş Kaydından veya baştan başlayacak. Bu işlem geri alınamaz."
+
+msgid "No NES ROMs found in this file."
+msgstr "Bu dosyada NES ROM'u bulunamadı."
+
+msgid "No game save file"
+msgstr "Oyun kayıt dosyası yok"
+
+msgid "No image"
+msgstr "Görsel yok"
+
+msgid "No snapshots yet"
+msgstr "Henüz enstantane yok"
+
+msgid "Not saved yet"
+msgstr "Henüz kaydedilmedi"
+
+msgid "Not updated while Save Mode is Cartridge Save."
+msgstr "Kayıt Modu “Kartuş Kaydı” iken güncellenmez."
+
+msgid "Not updated while Save Mode is Manual."
+msgstr "Kayıt Modu “Manuel” iken güncellenmez."
+
+msgid "Nothing is saved or loaded unless you do it yourself."
+msgstr "Siz yapmadıkça hiçbir şey kaydedilmez veya yüklenmez."
+
+msgid "Now: %s"
+msgstr "Şimdi: %s"
+
+msgid "Nunchuk + Wiimote"
+msgstr ""
+
+msgid "OTHER"
+msgstr "DİĞER"
+
+msgid "Optional save point"
+msgstr "İsteğe bağlı kayıt noktası"
+
+msgid "Original (240p)"
+msgstr ""
+
+msgid "Original FCE"
+msgstr ""
+
+msgid "Output Mode"
+msgstr "Çıkış Modu"
+
+msgid "Overwrite with your progress"
+msgstr "İlerlemenizle üzerine yaz"
+
+msgid "PAL"
+msgstr ""
+
+msgid "PC-10"
+msgstr ""
+
+msgid "PVM Style D93 (FBX)"
+msgstr ""
+
+msgid "Password"
+msgstr "Parola"
+
+msgid "Paused"
+msgstr "Duraklatıldı"
+
+msgid "Picks up exactly where you left off, as if you never turned the console off."
+msgstr "Konsolu hiç kapatmamış gibi, tam kaldığınız yerden devam eder."
+
+msgid "Player %d"
+msgstr "Oyuncu %d"
+
+msgid "Player Mapping - Controller %d"
+msgstr "Oyuncu Ayarı - Kumanda %d"
+
+msgid "Playing from"
+msgstr "Buradan oynuyor"
+
+msgid "Plus"
+msgstr ""
+
+msgid "PocketNES save file has more than one Cartridge Save."
+msgstr "PocketNES kayıt dosyası birden fazla Kartuş Kaydı içeriyor."
+
+msgid "PocketNES save file has no Cartridge Save."
+msgstr "PocketNES kayıt dosyası Kartuş Kaydı içermiyor."
+
+msgid "Power Off Wii"
+msgstr "Wii'yi Kapat"
+
+msgid "Press a button on the %s now."
+msgstr "Şimdi bir butona basın (%s)."
+
+msgid "Pressed button"
+msgstr "Basılan buton"
+
+msgid "Preview Image"
+msgstr "Önizleme Görseli"
+
+msgid "Preview Screenshot"
+msgstr "Önizleme Ekran Görüntüsü"
+
+msgid "RAPID FIRE"
+msgstr "SERİ ATIŞ"
+
+msgid "Remembers the exact moment, so you"
+msgstr "Tam o anı hatırlar, böylece istediğiniz zaman"
+
+msgid "Remove this backup"
+msgstr "Bu yedeği kaldır"
+
+msgid "Remove this snapshot"
+msgstr "Bu enstantaneyi kaldır"
+
+msgid "Replace"
+msgstr "Değiştir"
+
+msgid "Replace %s?"
+msgstr "%s değiştirilsin mi?"
+
+msgid "Replace with your progress now"
+msgstr "Şimdiki ilerlemenizle değiştir"
+
+msgid "Restore"
+msgstr "Geri Yükle"
+
+msgid "Restored Wii VC"
+msgstr ""
+
+msgid "SD"
+msgstr ""
+
+msgid "SD Gecko Slot A"
+msgstr ""
+
+msgid "SD Gecko Slot B"
+msgstr ""
+
+msgid "SD in SP2"
+msgstr ""
+
+msgid "START"
+msgstr ""
+
+msgid "SYSTEM"
+msgstr "SİSTEM"
+
+msgid "Save Mode"
+msgstr "Kayıt Modu"
+
+msgid "Save Mode: %s"
+msgstr "Kayıt Modu: %s"
+
+msgid "Save Now"
+msgstr "Şimdi Kaydet"
+
+msgid "Save a new Preview Screenshot? Current Screenshot image will be overwritten."
+msgstr "Yeni bir Önizleme Ekran Görüntüsü kaydedilsin mi? Mevcut ekran görüntüsünün üzerine yazılacak."
+
+msgid "Save this moment"
+msgstr "Bu anı kaydet"
+
+msgid "Saved %s"
+msgstr "Kaydedildi: %s"
+
+msgid "Saved inside your snapshots"
+msgstr "Enstantanelerinizin içine kaydedildi"
+
+msgid "Saved when you leave the game, or when you save it."
+msgstr "Oyundan çıktığınızda veya kaydettiğinizde kaydedilir."
+
+msgid "Saved when you leave the game, or when you update it."
+msgstr "Oyundan çıktığınızda veya güncellediğinizde kaydedilir."
+
+msgid "Saves"
+msgstr "Kayıtlar"
+
+msgid "Saves when you do"
+msgstr "Siz yaptığınızda kaydeder"
+
+msgid "Scale2x"
+msgstr ""
+
+msgid "Scanline Overlay"
+msgstr "Tarama Çizgisi Kaplaması"
+
+msgid "Scanlines"
+msgstr ""
+
+msgid "Screenshot"
+msgstr "Ekran Görüntüsü"
+
+msgid "Screenshots"
+msgstr "Ekran Görüntüleri"
+
+msgid "Screenshots Folder"
+msgstr "Ekran Görüntüleri Dizini"
+
+msgid "Settings - Network Share"
+msgstr "Ayarlar - Ağ Paylaşımı"
+
+msgid "Settings - Storage"
+msgstr "Ayarlar - Depolama"
+
+msgid "Share IP is blank."
+msgstr "Paylaşımın IP adresi boş."
+
+msgid "Share name is blank."
+msgstr "Paylaşımın adı boş."
+
+msgid "Sharp"
+msgstr "Keskin"
+
+msgid "Smooth (FBX)"
+msgstr ""
+
+msgid "Snapshot %d"
+msgstr "Enstantane %d"
+
+msgid "Snapshot not found"
+msgstr "Enstantane bulunamadı"
+
+msgid "Soft"
+msgstr "Yumuşak"
+
+msgid "SoftDev, askot,"
+msgstr ""
+
+msgid "Sony CXA"
+msgstr ""
+
+msgid "Start fresh next time"
+msgstr "Bir dahaki sefere sıfırdan başla"
+
+msgid "Storage"
+msgstr "Depolama"
+
+msgid "Storage device not found!"
+msgstr "Depolama aygıtı bulunamadı!"
+
+msgid "Swedish"
+msgstr "İsveççe"
+
+msgid "The Auto Snapshot couldn't be loaded. The Cartridge Save was loaded instead."
+msgstr "Otomatik Enstantane yüklenemedi. Bunun yerine Kartuş Kaydı yüklendi."
+
+msgid "The Auto Snapshot couldn't be loaded. The game starts from the beginning."
+msgstr "Otomatik Enstantane yüklenemedi. Oyun baştan başlıyor."
+
+msgid "The Snapshot couldn't be loaded"
+msgstr "Enstantane yüklenemedi"
+
+msgid "This can't be undone."
+msgstr "Bu işlem geri alınamaz."
+
+msgid "This game doesn't have its own save feature. Use snapshots to save."
+msgstr "Bu oyunun kendi kayıt özelliği yok. Kaydetmek için enstantaneleri kullanın."
+
+msgid "This is the snapshot you started from. This can't be undone."
+msgstr "Bu, başladığınız enstantane. Bu işlem geri alınamaz."
+
+msgid "This software is open source and may be copied, distributed, or modified"
+msgstr "Bu yazılım açık kaynaklıdır ve kopyalanabilir, dağıtılabilir veya değiştirilebilir"
+
+msgid "Turbo Mode"
+msgstr "Turbo Modu"
+
+msgid "Turbo Mode Button"
+msgstr "Turbo Modu Butonu"
+
+msgid "Turbo mode and the menu toggle"
+msgstr "Turbo modu ve menüyü açma"
+
+msgid "Two controllers, for one or two players."
+msgstr "İki kumanda, bir veya iki oyuncu için."
+
+msgid "USB"
+msgstr ""
+
+msgid "USB Mass Storage 2"
+msgstr "USB Yığın Depolama Aygıtı 2"
+
+msgid "USB Mass Storage 3"
+msgstr "USB Yığın Depolama Aygıtı 3"
+
+msgid "USB Storage 1"
+msgstr "USB Depolama 1"
+
+msgid "USB Storage 2"
+msgstr "USB Depolama 2"
+
+msgid "USB Storage 3"
+msgstr "USB Depolama 3"
+
+msgid "USB drive 2 not found!"
+msgstr "USB aygıtı 2 bulunamadı!"
+
+msgid "USB drive 3 not found!"
+msgstr "USB aygıtı 3 bulunamadı!"
+
+msgid "USING"
+msgstr "KULLANILAN"
+
+msgid "Unable to mount device."
+msgstr "Aygıt bağlanamadı."
+
+msgid "Unassign"
+msgstr "Kaldır"
+
+msgid "Unsupported drive format. Use FAT32, exFAT or NTFS."
+msgstr "Desteklenmeyen sürücü formatı. FAT32, exFAT veya NTFS kullanın."
+
+msgid "Unsupported format - FAT32 is recommended."
+msgstr "Desteklenmeyen format - FAT32 önerilir."
+
+msgid "Unsupported format - please use FAT32/exFAT."
+msgstr "Desteklenmeyen format - lütfen FAT32/exFAT kullanın."
+
+msgid "Unsupported format."
+msgstr "Desteklenmeyen format."
+
+msgid "Unsupported language!"
+msgstr "Dil desteklenmiyor!"
+
+msgid "Update"
+msgstr "Güncelle"
+
+msgid "Upscaling"
+msgstr "Ölçek Büyütme"
+
+msgid "Use the saved file in the game"
+msgstr "Kayıtlı dosyayı oyunda kullan"
+
+msgid "Use this as the cartridge's save"
+msgstr "Bunu kartuşun kaydı olarak kullan"
+
+msgid "Username"
+msgstr "Kullanıcı Adı"
+
+msgid "Waiting for a button..."
+msgstr "Bir buton bekleniyor..."
+
+msgid "Wavebeam"
+msgstr ""
+
+msgid "What should %s use?"
+msgstr "%s neyi kullansın?"
+
+msgid "Which controller is being emulated?"
+msgstr "Hangi kumanda öykünülüyor?"
+
+msgid "Which controller is being mapped?"
+msgstr "Hangi kumanda ayarlanıyor?"
+
+msgid "Which device is being emulated?"
+msgstr "Hangi aygıt öykünülüyor?"
+
+msgid "Wii U Gamepad"
+msgstr ""
+
+msgid "Wii U Pro Controller"
+msgstr ""
+
+msgid "Wii Virtual Console"
+msgstr ""
+
+msgid "Write the save to its file"
+msgstr "Kaydı dosyasına yaz"
+
+msgid "ZAPPER"
+msgstr ""
+
+msgid "can jump back to it any time."
+msgstr "o ana geri dönebilirsiniz."
+
+msgid "dsbomb, others"
+msgstr "dsbomb ve diğerleri"
+
+msgid "gg.rom has no graphics data!"
+msgstr "gg.rom grafik verisi içermiyor!"
+
+msgid "gg.rom is not a Game Genie ROM!"
+msgstr "gg.rom bir Game Genie ROM'u değil!"
+
+msgid "gg.rom is not a valid Game Genie ROM!"
+msgstr "gg.rom geçerli bir Game Genie ROM'u değil!"
+
+msgid "gg.rom is too small!"
+msgstr "gg.rom çok küçük!"
+
+msgid "hq2x"
+msgstr ""
+
+msgid "hq2x Bold"
+msgstr ""
+
+msgid "hq2x Soft"
+msgstr ""
+
+msgid "libogc / devkitPPC"
+msgstr ""
+
+msgid "under the terms of the GNU General Public License (GPL) Version 2."
+msgstr "GNU General Public License (GPL) Sürüm 2 koşulları altında."
+
+msgid "Browse"
+msgstr "Gözat"
+
+msgid "Favorites"
+msgstr "Favoriler"
+
+msgid "Recent"
+msgstr "Son Oynanan"
+
+msgid "Favorite"
+msgstr "Favori"
+
+msgid "Unfavorite"
+msgstr "Favori değil"
+
+msgid "Remove"
+msgstr "Kaldır"
+
+msgid "Open"
+msgstr "Aç"
+
+msgid "Change View"
+msgstr "Görünümü değiştir"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "Cover Flow"
+msgstr "Cover Flow"
+
+msgid "Grid"
+msgstr "Izgara"
+
+msgid "Game List View"
+msgstr "Oyun Listesi Görünümü"
+
+msgid "No favorites yet"
+msgstr "Henüz favori yok"
+
+msgid "Highlight a game in Browse"
+msgstr "Gözat'ta bir oyun seçin"
+
+msgid "and press + to add it here."
+msgstr "ve buraya eklemek için + tuşuna basın."
+
+msgid "No recent games yet"
+msgstr "Henüz son oynanan oyun yok"
+
+msgid "The games you play show up here."
+msgstr "Oynadığınız oyunlar burada görünür."
+
+msgid "Nothing here yet"
+msgstr "Henüz burada bir şey yok"
+
+msgid "1 game, A to Z"
+msgstr "1 oyun, A'dan Z'ye"
+
+msgid "%d games, A to Z"
+msgstr "%d oyun, A'dan Z'ye"
+
+msgid "Last played first"
+msgstr "Son oynanan en üstte"
+
+msgid "Choose a location"
+msgstr "Bir konum seçin"
+
+msgid "of %d"
+msgstr "/ %d"
+
+msgid "Favorites list is full!"
+msgstr "Favori listesi dolu!"
+
+msgid "Favorites can't be used: settings location not available!"
+msgstr "Favoriler kullanılamıyor: ayarların konumu erişilemiyor!"
+
+msgid "Could not save favorites!"
+msgstr "Favoriler kaydedilemedi!"
+
+msgid "Invalid favorite entry!"
+msgstr "Geçersiz favori girişi!"
+
+msgid "Empty or invalid ZIP file!"
+msgstr "Boş veya geçersiz ZIP dosyası!"
+
+msgid "Error extracting ZIP file!"
+msgstr "ZIP dosyası çıkarılamadı!"
+
+msgid "Compressed ROM file is too large to decompress!"
+msgstr "Sıkıştırılmış ROM dosyası açılamayacak kadar büyük!"
+
+msgid "Unsupported file size!"
+msgstr "Desteklenmeyen dosya boyutu!"
+
+msgid "Players"
+msgstr "Oyuncular"
+
+msgid "Done"
+msgstr "Tamam"
+
+msgid "Player 1"
+msgstr "Oyuncu 1"
+
+msgid "Player 2"
+msgstr "Oyuncu 2"
+
+msgid "Player 3"
+msgstr "Oyuncu 3"
+
+msgid "Player 4"
+msgstr "Oyuncu 4"
+
+msgid "Not playing"
+msgstr "Oynamıyor"
+
+msgid "Players 3 and 4 need the Four Score."
+msgstr "3. ve 4. oyuncular için Four Score gerekir."
+
+msgid "Turn on"
+msgstr "Aç"
+
+msgid "Stretch to Fit"
+msgstr "Uzat"
+
+msgid "Square Pixels"
+msgstr "Kare Pikseller"
+
+msgid "Pixel Perfect"
+msgstr "Piksel Mükemmel"
+
+msgid "Original"
+msgstr "Orijinal"
+
+msgid "TV Shape"
+msgstr "TV Biçimi"

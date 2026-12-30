@@ -1,0 +1,10 @@
+build/
+build-san/
+out/
+out-wide/
+diff/
+__pycache__/
+build-sd/
+build-sd-san/
+out-sd/
+out-sd-wide/
