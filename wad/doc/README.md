@@ -3,7 +3,10 @@
 
 资源里的这些频道，使用的图片素材各有不同，但作用都是一样的，根据个人喜好，选择一个安装就好。
 
-这些频道只是 APP 的快捷方式，并不包含 APP 的本体，点开频道之后，程序会依次在 SD 卡和 USB 设备的 apps 文件夹里找 APP 的本体，找到就启动 APP，找不到就返回。
+这些频道只是 App 的快捷方式，并不包含 App 的本体，点开频道之后，程序会依次使用以下文件路径来启动 App，如果所有路径都无效则返回主界面：
+
+1. sd:/apps/fceugx/boot.dol
+2. usb:/apps/fceugx/boot.dol
 
 
 ## FCEUltraGX-Channel-Installer.zip
